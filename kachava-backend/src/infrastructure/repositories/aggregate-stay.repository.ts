@@ -63,6 +63,7 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
   abstract pageConversations(query: ConversationPageQuery): Promise<PaginatedResult<StayAggregate>>;
   abstract listUnreadConversations(): Promise<StayAggregate[]>;
   abstract hasStaysForVilla(villaId: string): Promise<boolean>;
+  abstract findByPmsReservationId(reservationId: string): Promise<StayAggregate | null>;
   abstract listOpenStaysEndingAfter(date: string, villaId?: string): Promise<StayAggregate[]>;
 
   findByGuestTokenUuid(guestTokenUuid: string): Promise<StayAggregate | null> {
@@ -78,12 +79,16 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
     return structuredClone(stay);
   }
 
-  updateStay(stayId: string, change: (current: StayAggregate) => StayAggregate): Promise<StayAggregate> {
+  updateStay(
+    stayId: string,
+    change: (current: StayAggregate) => StayAggregate,
+    alertOf?: StayAlertFactory<StayAggregate>,
+  ): Promise<StayAggregate> {
     return this.mutateStay(stayId, (draft) => {
       const next = change(structuredClone(draft));
       Object.assign(draft, next, { stayId });
       return structuredClone(draft);
-    });
+    }, alertOf);
   }
 
   updateStayToken(stayId: string, newUuid: string): Promise<StayRecord> {

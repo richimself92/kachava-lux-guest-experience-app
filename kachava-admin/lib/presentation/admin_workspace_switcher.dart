@@ -246,6 +246,9 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
         onOpenTrips: _openTrips,
         onOpenTrip: (id) =>
             controller.openRecord(AdminWorkspaceTab.adminTransportation, id),
+        pms: ops.pms,
+        canSyncPms: ops.canSyncPms?.call() ?? false,
+        settings: resortSettings,
       );
 
   Widget _catalog(AdminWorkspaceTab tab, AdminOpenRequest? request) {
@@ -282,6 +285,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           staff: controller.staffRoster,
           onStaffChanged: controller.loadStaff,
           queries: controller.listQueries,
+          zoneResolver: zoneResolver,
         );
     }
   }

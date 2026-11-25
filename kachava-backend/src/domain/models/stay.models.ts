@@ -1,3 +1,4 @@
+import { StayPmsLink } from '../pms/pms.models';
 export type StayLifecycleStatus =
   | 'PRE_ARRIVAL'
   | 'ACTIVE_STAY'
@@ -174,6 +175,8 @@ export interface StayRecord {
   skippedTaskIds?: string[];
   /** Guest journey tasks the guest marked done without a request (e.g. "I arrange my own"). */
   completedTaskIds?: string[];
+  /** Cloudbeds reservation this stay was created from; absent on stays created in Kachava. */
+  pms?: StayPmsLink;
   createdAt: string;
   updatedAt: string;
 }

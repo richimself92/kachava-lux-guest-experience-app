@@ -42,3 +42,20 @@ export function resolveSecret(name: SecretName, env: RuntimeEnv = process.env): 
 export function assertProductionSecrets(env: RuntimeEnv = process.env): void {
   for (const name of REQUIRED_SECRET_NAMES) resolveSecret(name, env);
 }
+
+/**
+ * Secrets of optional integrations (Cloudbeds sync). The service starts without them; a missing
+ * value disables only that feature. The sync token is ignored unless it is strong.
+ */
+export const OPTIONAL_SECRET_NAMES = ['CLOUDBEDS_API_KEY', 'PMS_SYNC_TOKEN'] as const;
+export type OptionalSecretName = (typeof OPTIONAL_SECRET_NAMES)[number];
+
+const MIN_OPTIONAL_LENGTH: Record<OptionalSecretName, number> = {
+  CLOUDBEDS_API_KEY: 1,
+  PMS_SYNC_TOKEN: MIN_SECRET_LENGTH,
+};
+
+export function resolveOptionalSecret(name: OptionalSecretName, env: RuntimeEnv = process.env): string | null {
+  const value = env[name]?.trim() ?? '';
+  return value.length >= MIN_OPTIONAL_LENGTH[name] ? value : null;
+}

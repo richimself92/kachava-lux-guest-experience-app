@@ -17,6 +17,7 @@ import 'core/time_zone_catalog.dart';
 import 'data/admin_api_client.dart';
 import 'data/http_catalog_repositories.dart';
 import 'data/http_operations_repositories.dart';
+import 'data/http_pms_repository.dart';
 import 'data/http_service_catalog_repository.dart';
 import 'data/http_service_request_repository.dart';
 import 'data/http_stay_repositories.dart';
@@ -62,6 +63,8 @@ void main() {
           tasks: HttpTaskRepository(api),
           notifications: HttpNotificationRepository(api),
           conversations: HttpConversationRepository(api),
+          pms: HttpPmsRepository(api),
+          canSyncPms: () => api.session.staff?.rbacRole == StaffRole.hostAdmin,
         ),
         staff: HttpStaffDirectoryRepository(api),
         staffRoster: HttpStaffRosterRepository(api),

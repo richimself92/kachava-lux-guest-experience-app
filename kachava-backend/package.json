@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "migrate:flight-transfers": "ts-node src/scripts/migrate-flight-transfers.ts",
     "backfill:service-requests": "ts-node src/scripts/backfill-service-requests.ts",
-    "import:prestocking": "ts-node src/scripts/import-prestocking.ts"
+    "import:prestocking": "ts-node src/scripts/import-prestocking.ts",
+    "fake:cloudbeds": "ts-node test/tools/fake-cloudbeds.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../application/list_query_store.dart';
 import '../../../application/paged_list_controller.dart';
+import '../../../application/resort_settings_controller.dart';
 import '../../../core/admin_i18n.dart';
 import '../../../core/resort_time.dart';
 import '../../../core/stay_strings.dart';
@@ -11,17 +12,20 @@ import '../../../domain/admin_trip.dart';
 import '../../../domain/admin_villa.dart';
 import '../../../domain/guest_profile.dart';
 import '../../../domain/list_query.dart';
+import '../../../domain/pms.dart';
 import '../../../domain/reservation.dart';
 import '../../../domain/staff_member.dart';
 import '../../components/components.dart';
 import '../operations_scope.dart';
 import 'reservation_create_panel.dart';
 import 'reservation_detail_panel.dart';
+import 'reservations_pms_view.dart';
 
 /// GUEST OPERATIONS › Reservations: Guest, Villa, Arrival, Departure,
 /// Status, Resort Host; filters status / villa / dates, guest search, sort
 /// by arrival or departure, pages; "+ New reservation"; detail with
-/// Summary, Preferences, Trips and Folio.
+/// Summary, Preferences, Trips and Folio. With [pms], tabs Reservations ·
+/// To assign (Cloudbeds) and the sync bar ([ReservationsPmsView]).
 class ReservationsScreen extends StatefulWidget {
   const ReservationsScreen({
     super.key,
@@ -35,7 +39,13 @@ class ReservationsScreen extends StatefulWidget {
     this.openId,
     this.onOpenTrips,
     this.onOpenTrip,
+    this.pms,
+    this.canSyncPms = false,
+    this.settings,
+    this.clock = DateTime.now,
   });
+
+  static const Key workspaceKey = Key('workspace-admin-stays');
 
   static const String storeKey = 'reservations';
   static const ListQuery villasQuery =
@@ -57,6 +67,16 @@ class ReservationsScreen extends StatefulWidget {
   /// Transportation filtered by the stay's guest.
   final ValueChanged<ReservationRow>? onOpenTrips;
   final ValueChanged<String>? onOpenTrip;
+
+  /// Cloudbeds sync; `null` hides the To assign tab and the sync bar.
+  final PmsRepository? pms;
+
+  /// HOST_ADMIN: may run "Sync with Cloudbeds".
+  final bool canSyncPms;
+
+  /// Source of `pms.lastSyncAt` ("Last sync X min ago").
+  final ResortSettingsController? settings;
+  final DateTime Function() clock;
 
   @override
   State<ReservationsScreen> createState() => _ReservationsScreenState();
@@ -107,14 +127,33 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       day == null ? '—' : ResortTime.dayLabel(day, isEs: widget.isEs);
 
   @override
-  Widget build(BuildContext context) => OpenRecordLoader<ReservationRow>(
-        id: widget.openId,
+  Widget build(BuildContext context) {
+    final pms = widget.pms;
+    if (pms == null) {
+      return _all(widget.openId, ReservationsScreen.workspaceKey);
+    }
+    return ReservationsPmsView(
+      key: ReservationsScreen.workspaceKey,
+      pms: pms,
+      villas: widget.villas,
+      canSync: widget.canSyncPms,
+      reservations: (openStayId) => _all(openStayId ?? widget.openId),
+      onChanged: _list.load,
+      queries: widget.queries,
+      settings: widget.settings,
+      clock: widget.clock,
+      isEs: widget.isEs,
+    );
+  }
+
+  Widget _all(String? openId, [Key? key]) => OpenRecordLoader<ReservationRow>(
+        key: key,
+        id: openId,
         load: (id) async => (await widget.reservations.get(id)).row,
         builder: (context, initial) => _screen(initial),
       );
 
   Widget _screen(ReservationRow? initial) => AdminListScreen<ReservationRow>(
-        key: const Key('workspace-admin-stays'),
         entity: 'reservations',
         title: _s.reservations,
         controller: _list,

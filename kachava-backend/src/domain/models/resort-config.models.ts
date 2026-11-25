@@ -1,4 +1,5 @@
 import { AuditTrail } from '../catalog/catalog.models';
+import { defaultPmsSettings, PmsSettings } from '../pms/pms.models';
 
 /** Configuration entities created from the admin. Nothing here has a value preloaded in code. */
 export const VILLA_OPERATIONAL_STATUSES = ['AVAILABLE', 'OCCUPIED', 'CLEANING', 'MAINTENANCE', 'BLOCKED'] as const;
@@ -45,6 +46,8 @@ export interface ResortSettings {
   timeZone: string | null;
   airports: AirportSetting[];
   transportAlertLeadHours: number | null;
+  /** Cloudbeds sync: staff options plus the last run's outcome (the only fields with defaults). */
+  pms: PmsSettings;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -56,6 +59,7 @@ export function unconfiguredSettings(): ResortSettings {
     timeZone: null,
     airports: [],
     transportAlertLeadHours: null,
+    pms: defaultPmsSettings(),
     updatedAt: null,
     updatedBy: null,
   };

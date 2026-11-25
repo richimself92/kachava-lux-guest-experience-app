@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/pms_strings.dart';
 import '../../../core/stay_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
 import '../../../domain/guest_profile.dart';
@@ -196,7 +197,8 @@ const Set<String> _folioTopics = {
 };
 
 /// "Stay summary": acquired services, rating, charges and total. Payments
-/// are not simulated: "No PMS integration".
+/// are not simulated: "Managed in Cloudbeds" when linked, else "No PMS
+/// integration".
 class StayFolioTab extends StatelessWidget {
   const StayFolioTab({
     super.key,
@@ -241,7 +243,11 @@ class StayFolioTab extends StatelessWidget {
           _line(charge.title,
               charge.isComplimentary ? s.included : s.money(charge.amountUSD)),
         FactRow(label: s.total, value: s.money(folio.totalUSD)),
-        FactRow(label: s.payments, value: s.noPms),
+        FactRow(
+            label: s.payments,
+            value: folio.pmsIntegrated
+                ? PmsStrings(isEs).paymentsInCloudbeds
+                : s.noPms),
       ],
     );
   }

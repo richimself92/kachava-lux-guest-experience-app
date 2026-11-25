@@ -143,6 +143,13 @@ export class FirestoreStayRepository extends AggregateStayRepository {
     return this.bounded(open.where(DEPARTURE_FIELD, '>', date));
   }
 
+  async findByPmsReservationId(reservationId: string): Promise<StayAggregate | null> {
+    const snapshot = await this.stays().where('pms.reservationId', '==', reservationId).limit(1).get();
+    if (snapshot.empty) return null;
+    const [doc] = snapshot.docs;
+    return toStayAggregate(doc.id, doc.data());
+  }
+
   async hasStaysForVilla(villaId: string): Promise<boolean> {
     const snapshot = await this.stays().where('villaId', '==', villaId).limit(1).get();
     return !snapshot.empty;

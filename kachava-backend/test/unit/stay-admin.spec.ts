@@ -72,8 +72,18 @@ describe('admin stay views', () => {
     expect(toReservationRow(stay, LINK)).toEqual({
       id: 'stay-test-1', guestName: 'Test Guest', villaId: 'villa-a', villaName: 'Test Villa',
       checkIn: '2026-12-01', checkOut: '2026-12-05', status: 'PRE_ARRIVAL', resortHostName: 'Laura',
-      magicLinkUrl: `${LINK}${stay.guestTokenUuid}`,
+      magicLinkUrl: `${LINK}${stay.guestTokenUuid}`, pms: null,
     });
+  });
+
+  it('test_cloudbedsStay_exposesItsPmsLink_andFolioIsPmsIntegrated', () => {
+    const pms = { provider: 'CLOUDBEDS' as const, reservationId: 'CB-1', syncedAt: '2026-11-25T00:00:00.000Z', conflict: null };
+    const stay = stayFixture({ pms });
+
+    expect(toReservationRow(stay, LINK).pms).toEqual(pms);
+    expect(toStayDetail(stay, LINK).pms).toEqual(pms);
+    expect(buildStayFolio(stay, []).pmsIntegrated).toBe(true);
+    expect(buildStayFolio(stayFixture(), []).pmsIntegrated).toBe(false);
   });
 
   it('test_unassignedHost_isNull', () => {

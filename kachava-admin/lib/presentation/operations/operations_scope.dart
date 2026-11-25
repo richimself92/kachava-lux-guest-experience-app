@@ -5,6 +5,7 @@ import '../../domain/admin_task.dart';
 import '../../domain/conversation.dart';
 import '../../domain/dashboard_view.dart';
 import '../../domain/guest_profile.dart';
+import '../../domain/pms.dart';
 import '../../domain/reservation.dart';
 
 /// Ports of Dashboard, Reservations, Guests (+ Messages), Tasks and
@@ -17,6 +18,8 @@ class OperationsDeps {
     required this.tasks,
     required this.notifications,
     required this.conversations,
+    this.pms,
+    this.canSyncPms,
   });
 
   final DashboardRepository dashboard;
@@ -25,6 +28,12 @@ class OperationsDeps {
   final TaskRepository tasks;
   final NotificationRepository notifications;
   final ConversationRepository conversations;
+
+  /// Cloudbeds sync (`/admin/pms`); `null` hides it in Reservations.
+  final PmsRepository? pms;
+
+  /// Whether the signed-in staff may run a sync (HOST_ADMIN).
+  final bool Function()? canSyncPms;
 }
 
 /// Provides [OperationsDeps]; screens without it show one error line.

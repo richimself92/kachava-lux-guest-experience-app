@@ -5,6 +5,7 @@ import {
   EntityNotFoundError,
   ListScanLimitError,
 } from '../../domain/domain-errors';
+import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import {
   StayDocumentTooLargeError,
   StayLimitExceededError,
@@ -57,6 +58,17 @@ function isDocumentSizeRejection(exception: unknown): boolean {
   );
 }
 
+/** Integration failures whose message is ours (or Cloudbeds'), safe for staff clients. */
+function classifyPmsError(exception: unknown): ClassifiedError | null {
+  if (exception instanceof PmsNotConfiguredError) {
+    return { status: HttpStatus.SERVICE_UNAVAILABLE, error: 'ServiceUnavailable', message: exception.message };
+  }
+  if (exception instanceof PmsUnavailableError) {
+    return { status: HttpStatus.BAD_GATEWAY, error: 'BadGateway', message: exception.message };
+  }
+  return null;
+}
+
 function classifyDomainError(exception: unknown): ClassifiedError | null {
   if (exception instanceof EntityNotFoundError) {
     return { status: HttpStatus.NOT_FOUND, error: 'NotFound', message: exception.message };
@@ -86,7 +98,7 @@ function classifyDomainError(exception: unknown): ClassifiedError | null {
 /** Maps any thrown value to the HTTP answer the client receives. */
 export function classifyError(exception: unknown): ClassifiedError {
   if (exception instanceof HttpException) return classifyHttpException(exception);
-  const domainError = classifyDomainError(exception);
+  const domainError = classifyDomainError(exception) ?? classifyPmsError(exception);
   if (domainError) return domainError;
   if (exception instanceof StayNotFoundError) {
     return { status: HttpStatus.NOT_FOUND, error: 'NotFound', message: 'Stay not found.' };

@@ -6,6 +6,8 @@ type RouteRule = readonly [pattern: RegExp, topic: RealtimeTopic | null];
 const API_PREFIX = /^\/?api\/v1\//;
 const GUEST_PREFIX = /^stays\/:guestUuid(\/|$)/;
 const ADMIN_PREFIX = /^admin\//;
+/** Machine routes (scheduler): their services publish explicitly. */
+const INTERNAL_PREFIX = /^internal\//;
 
 /** Matched against the route template after `stays/:guestUuid/`; first match wins. */
 const GUEST_RULES: readonly RouteRule[] = [
@@ -21,6 +23,8 @@ const GUEST_RULES: readonly RouteRule[] = [
 /** Matched against the route template after `admin/`; first match wins. */
 const ADMIN_RULES: readonly RouteRule[] = [
   [/^(auth|uploads)\//, null],
+  [/^pms\/sync$/, null],
+  [/^pms\/reservations\/:reservationId\/assign$/, 'stay'],
   [/^conversations\//, 'messages'],
   [/^notifications\b/, 'notifications'],
   [/^requests\b/, 'requests'],
@@ -47,6 +51,7 @@ export function routeTopic(routePath: string): RealtimeTopic | null | undefined 
   const path = routePath.replace(API_PREFIX, '');
   if (GUEST_PREFIX.test(path)) return firstMatch(GUEST_RULES, path.replace(GUEST_PREFIX, ''));
   if (ADMIN_PREFIX.test(path)) return firstMatch(ADMIN_RULES, path.replace(ADMIN_PREFIX, ''));
+  if (INTERNAL_PREFIX.test(path)) return null;
   return undefined;
 }
 

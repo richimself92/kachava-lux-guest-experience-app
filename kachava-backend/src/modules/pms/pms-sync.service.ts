@@ -1,0 +1,170 @@
+import { Inject, Injectable } from '@nestjs/common';
+import * as crypto from 'crypto';
+import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
+import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
+import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
+import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
+import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary } from '../../domain/pms/pms.models';
+import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
+import {
+  PMS_RESERVATION_REPOSITORY_PORT,
+  PMS_RESERVATIONS_PORT,
+  PmsFetchWindow,
+  PmsReservationRepositoryPort,
+  PmsReservationsPort,
+} from '../../domain/ports/pms.ports';
+import {
+  SETTINGS_REPOSITORY_PORT,
+  SettingsRepositoryPort,
+  STAY_REPOSITORY_PORT,
+  StayRepositoryPort,
+} from '../../domain/ports/repository.ports';
+import { RealtimeChange } from '../../domain/realtime/realtime-signal';
+import { resortDate } from '../../domain/time/zoned-time';
+import { RealtimePublisher } from '../realtime/realtime-publisher.service';
+import { VillaAvailabilityService } from '../villas/villa-availability.service';
+
+/** Changes made between two runs are re-read: Cloudbeds' modified stamps may lag a little. */
+export const SYNC_OVERLAP_MS = 10 * 60_000;
+const MS_PER_MINUTE = 60_000;
+
+export type PmsSyncResult = PmsSyncSummary & { lastSyncAt: string };
+export type ScheduledSyncResult = { ran: false } | { ran: true; summary: PmsSyncSummary };
+
+/** One sync run: what changed (for counters and realtime signals). */
+interface SyncRun {
+  at: string;
+  summary: PmsSyncSummary;
+  changes: RealtimeChange[];
+}
+
+/**
+ * Pulls Cloudbeds reservations into `pms_reservations` and applies them to linked stays
+ * (docs/cloudbeds-sync/PLAN.md). Runs from the admin button or the scheduler route.
+ */
+@Injectable()
+export class PmsSyncService {
+  constructor(
+    @Inject(PMS_RESERVATIONS_PORT) private readonly cloudbeds: PmsReservationsPort,
+    @Inject(PMS_RESERVATION_REPOSITORY_PORT) private readonly reservations: PmsReservationRepositoryPort,
+    @Inject(STAY_REPOSITORY_PORT) private readonly stays: StayRepositoryPort,
+    @Inject(SETTINGS_REPOSITORY_PORT) private readonly settings: SettingsRepositoryPort,
+    @Inject(CLOCK_PORT) private readonly clock: ClockPort,
+    private readonly availability: VillaAvailabilityService,
+    private readonly publisher: RealtimePublisher,
+  ) {}
+
+  /** 503 without an API key, 502 (recorded in settings) when Cloudbeds fails. */
+  async syncNow(): Promise<PmsSyncResult> {
+    if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
+    const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
+    const fetched = await this.fetch(await this.settings.get());
+    run.summary.fetched = fetched.length;
+    for (const raw of fetched) await this.syncOne(raw, run);
+    await this.recordOutcome({ lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null });
+    for (const change of dedupe(run.changes)) await this.publisher.publish(change);
+    return { ...run.summary, lastSyncAt: run.at };
+  }
+
+  /** Scheduler entry: runs only with auto-sync on and once `intervalMinutes` have passed. */
+  async syncIfDue(): Promise<ScheduledSyncResult> {
+    const { pms } = await this.settings.get();
+    if (!pms.autoSync || !this.cloudbeds.isConfigured() || !isDue(pms, this.clock.now())) return { ran: false };
+    const { lastSyncAt: _lastSyncAt, ...summary } = await this.syncNow();
+    return { ran: true, summary };
+  }
+
+  private async fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
+    try {
+      return await this.cloudbeds.fetchReservations(this.windowFor(current));
+    } catch (error) {
+      const message = error instanceof PmsUnavailableError ? error.message : 'Cloudbeds request failed';
+      await this.recordOutcome({ lastSyncStatus: 'ERROR', lastError: message });
+      throw error instanceof PmsUnavailableError ? error : new PmsUnavailableError(message);
+    }
+  }
+
+  private windowFor({ timeZone, pms }: { timeZone: string | null; pms: PmsSettings }): PmsFetchWindow {
+    if (!pms.lastSyncAt) return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
+    return { modifiedFrom: new Date(Date.parse(pms.lastSyncAt) - SYNC_OVERLAP_MS).toISOString() };
+  }
+
+  private async syncOne(raw: CloudbedsReservation, run: SyncRun): Promise<void> {
+    const reservationId = String(raw.reservationID);
+    const [previous, stay] = await Promise.all([
+      this.reservations.findById(reservationId),
+      this.stays.findByPmsReservationId(reservationId),
+    ]);
+    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null });
+    if (stay) count(run, await this.applyToStay(stay, next, run));
+    else countInbox(run, previous, next);
+    await this.reservations.save(next);
+  }
+
+  private async applyToStay(stay: StayAggregate, reservation: PmsReservation, run: SyncRun): Promise<StaySyncOutcome> {
+    const range = { checkIn: reservation.checkIn, checkOut: reservation.checkOut };
+    const datesMoved = stay.checkInDate !== range.checkIn || stay.checkOutDate !== range.checkOut;
+    const datesOverlap = datesMoved && (await this.availability.isTakenByAnotherStay(stay.villaId, range, stay.stayId));
+    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap });
+    if (!plan.next) return plan.outcome;
+    const next = plan.next;
+    const alertOf = plan.raiseConflictAlert ? () => conflictAlert(next, reservation, run.at) : undefined;
+    await this.stays.updateStay(stay.stayId, () => next, alertOf);
+    if (plan.outcome !== 'UNCHANGED') run.changes.push({ scope: 'stay', stayId: stay.stayId, topic: 'stay' });
+    if (alertOf) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
+    return plan.outcome;
+  }
+
+  private recordOutcome(outcome: Partial<PmsSettings>): Promise<unknown> {
+    return this.settings.update((current) => ({ ...current, pms: { ...current.pms, ...outcome } }));
+  }
+}
+
+function isDue(pms: PmsSettings, now: Date): boolean {
+  if (!pms.lastSyncAt) return true;
+  return now.getTime() - Date.parse(pms.lastSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE;
+}
+
+const OUTCOME_COUNTER: Record<StaySyncOutcome, keyof PmsSyncSummary | null> = {
+  UNCHANGED: null, UPDATED: 'updated', CANCELLED: 'cancelled', CONFLICT: 'conflicts',
+};
+
+function count(run: SyncRun, outcome: StaySyncOutcome): void {
+  const counter = OUTCOME_COUNTER[outcome];
+  if (counter) run.summary[counter] += 1;
+}
+
+/** Inbox moves: a reservation newly waiting for a villa, or newly closed without one. */
+function countInbox(run: SyncRun, previous: PmsReservation | null, next: PmsReservation): void {
+  if (previous?.inboxStatus === next.inboxStatus) return;
+  if (next.inboxStatus === 'PENDING') run.summary.newPending += 1;
+  if (next.inboxStatus === 'DISMISSED') run.summary.dismissed += 1;
+  run.changes.push({ scope: 'admin-only', topic: 'stay' });
+}
+
+function dedupe(changes: RealtimeChange[]): RealtimeChange[] {
+  const byKey = new Map(changes.map((c) => [`${c.scope}:${c.stayId ?? ''}:${c.topic}`, c]));
+  return [...byKey.values()];
+}
+
+function conflictAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {
+  return {
+    alertId: `alt_${crypto.randomUUID()}`,
+    stayId: stay.stayId,
+    villaId: stay.villaId,
+    villaName: stay.villaName,
+    guestNames: stay.guestProfile.name,
+    category: 'RESERVATION',
+    severity: 'HIGH',
+    title: `${stay.villaName}: Cloudbeds dates overlap another stay`,
+    summary: `Cloudbeds #${reservation.reservationId} moved to ${reservation.checkIn} – ${reservation.checkOut}; dates not applied`,
+    sourceDocumentPath: `stays/${stay.stayId}`,
+    assignedDepartment: null,
+    isAcknowledged: false,
+    acknowledgedByStaffId: null,
+    acknowledgedAt: null,
+    createdAt: at,
+    targetRef: { type: 'STAY', id: stay.stayId },
+    event: 'ITINERARY_CHANGE',
+  };
+}

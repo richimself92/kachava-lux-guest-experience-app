@@ -155,10 +155,16 @@ export interface StayRepositoryPort {
    */
   listOpenStaysEndingAfter(date: string, villaId?: string): Promise<StayAggregate[]>;
   hasStaysForVilla(villaId: string): Promise<boolean>;
+  /** The stay created from this Cloudbeds reservation (`pms.reservationId`), if any. */
+  findByPmsReservationId(reservationId: string): Promise<StayAggregate | null>;
   /** Creates the stay and, in the same transaction, its alert. */
   createStay(stay: StayAggregate, alert?: OperationalAlert | null): Promise<StayAggregate>;
-  /** Read-modify-write of one stay in a transaction (StayNotFoundError when absent). */
-  updateStay(stayId: string, change: (current: StayAggregate) => StayAggregate): Promise<StayAggregate>;
+  /** Read-modify-write of one stay in a transaction (StayNotFoundError when absent); optional alert. */
+  updateStay(
+    stayId: string,
+    change: (current: StayAggregate) => StayAggregate,
+    alertOf?: StayAlertFactory<StayAggregate>,
+  ): Promise<StayAggregate>;
   updateStayToken(stayId: string, newUuid: string): Promise<StayRecord>;
   updatePersonalization(
     stayId: string,

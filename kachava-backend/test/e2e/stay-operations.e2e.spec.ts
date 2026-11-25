@@ -49,7 +49,7 @@ describe('Stays, guest orders/bookings and admin operations', () => {
   describe('admin stays list (GET /admin/stays)', () => {
     beforeEach(async () => {
       await createVillaAndStay(t, { villaName: 'Villa 8', guestName: 'Bruno Peña', checkIn: '2026-12-10', checkOut: '2026-12-12' });
-      await createVillaAndStay(t, { villaName: 'Villa 9', guestName: 'Carla Peña', checkIn: '2026-11-20', checkOut: '2026-11-22' });
+      await createVillaAndStay(t, { villaName: 'Villa 9', guestName: 'Carla Peña', checkIn: '2026-11-28', checkOut: '2026-11-30' });
     });
 
     const guests = (res: request.Response) => res.body.data.map((s: { guestName: string }) => s.guestName);
@@ -68,7 +68,7 @@ describe('Stays, guest orders/bookings and admin operations', () => {
     it('test_listStays_filtersAndSearch', async () => {
       const byVilla = await request(t.server()).get(`${ADMIN}/stays?villaId=${created.villaId}`).set(admin);
       const byStatus = await request(t.server()).get(`${ADMIN}/stays?status=ACTIVE_STAY`).set(admin);
-      const byRange = await request(t.server()).get(`${ADMIN}/stays?from=2026-11-25&to=2026-12-05`).set(admin);
+      const byRange = await request(t.server()).get(`${ADMIN}/stays?from=2026-11-30&to=2026-12-05`).set(admin);
       const search = await request(t.server()).get(`${ADMIN}/stays?q=pena`).set(admin);
 
       expect(guests(byVilla)).toEqual(['Ana Test']);

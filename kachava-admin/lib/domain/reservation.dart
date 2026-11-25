@@ -2,6 +2,7 @@ import 'admin_catalog_repositories.dart';
 import 'json_read.dart';
 import 'list_query.dart';
 import 'paged_result.dart';
+import 'pms.dart';
 import 'reservation_folio.dart';
 
 export 'reservation_folio.dart';
@@ -122,6 +123,7 @@ class StayDetail {
     required this.internalNotes,
     required this.cancellationReason,
     required this.statusHistory,
+    this.pms,
   });
 
   factory StayDetail.fromJson(Map<String, dynamic> json) {
@@ -144,6 +146,7 @@ class StayDetail {
         for (final c in JsonRead.objects(json, 'statusHistory'))
           StayStatusChange.fromJson(c),
       ],
+      pms: StayPmsLink.tryParse(json['pms']),
     );
   }
 
@@ -160,6 +163,9 @@ class StayDetail {
   final String internalNotes;
   final String? cancellationReason;
   final List<StayStatusChange> statusHistory;
+
+  /// The linked Cloudbeds reservation, `null` for stays created here.
+  final StayPmsLink? pms;
 
   String get id => row.id;
 }

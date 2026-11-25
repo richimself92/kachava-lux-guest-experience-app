@@ -37,7 +37,9 @@ steps:
       - '--concurrency=80'
       - '--cpu-throttling'
       - '--update-env-vars=^|^NODE_ENV=production|USE_FIRESTORE=true|FIREBASE_PROJECT_ID=$PROJECT_ID|FIRESTORE_DATABASE_ID=${_FIRESTORE_DB}|FIREBASE_STORAGE_BUCKET=${_STORAGE_BUCKET}|GUEST_PORTAL_URL=${_GUEST_PORTAL_URL}|ADMIN_PORTAL_URL=${_ADMIN_PORTAL_URL}|ADMIN_SERVICE_EMAIL=${_ADMIN_SERVICE_EMAIL}|CORS_ALLOWED_ORIGINS=${_GUEST_PORTAL_URL},${_ADMIN_PORTAL_URL}'
-      - '--update-secrets=STAFF_JWT_SECRET=${_JWT_SECRET_NAME}:latest,REALTIME_ADMIN_CHANNEL=${_REALTIME_SECRET_NAME}:latest'
+      # _PMS_SECRETS: optional Cloudbeds mounts appended by deploy/deploy-backend.sh only when the
+      # secrets exist (",CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key:latest,PMS_SYNC_TOKEN=..."); empty = sync off.
+      - '--update-secrets=STAFF_JWT_SECRET=${_JWT_SECRET_NAME}:latest,REALTIME_ADMIN_CHANNEL=${_REALTIME_SECRET_NAME}:latest${_PMS_SECRETS}'
 
 images:
   - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:$BUILD_ID'
@@ -54,6 +56,7 @@ substitutions:
   _ADMIN_SERVICE_EMAIL: ''
   _JWT_SECRET_NAME: 'kachava-staff-jwt-secret'
   _REALTIME_SECRET_NAME: 'kachava-realtime-admin-channel'
+  _PMS_SECRETS: ''
 
 options:
   logging: CLOUD_LOGGING_ONLY

@@ -8,6 +8,12 @@ import { buildThrottlerOptions } from './common/throttling/throttle-tracker';
 import { FirebaseIdTokenVerifier } from './common/services/firebase-id-token.verifier';
 import { SecurityTokenService } from './common/services/security-token.service';
 import { CLOCK_PORT } from './domain/ports/clock.port';
+import { PMS_RESERVATIONS_PORT } from './domain/ports/pms.ports';
+import { createCloudbedsClient } from './infrastructure/pms/cloudbeds.client';
+import { PmsSyncTokenGuard } from './common/guards/pms-sync-token.guard';
+import { AdminPmsController, InternalPmsController } from './modules/pms/pms.controllers';
+import { PmsInboxService } from './modules/pms/pms-inbox.service';
+import { PmsSyncService } from './modules/pms/pms-sync.service';
 import { FirebaseInfrastructureModule } from './infrastructure/firebase/firebase-admin.module';
 import { SystemClock } from './infrastructure/time/system-clock';
 import { AdminFulfillmentService } from './modules/admin/admin-fulfillment.service';
@@ -82,6 +88,8 @@ import { StaffService } from './modules/staff/staff.service';
     ConversationsController,
     RequestsController,
     StaffController,
+    AdminPmsController,
+    InternalPmsController,
   ],
   providers: [
     SecurityTokenService,
@@ -115,6 +123,10 @@ import { StaffService } from './modules/staff/staff.service';
     RealtimePublisher,
     RealtimeChannels,
     RealtimeEmissionInterceptor,
+    PmsSyncService,
+    PmsInboxService,
+    PmsSyncTokenGuard,
+    { provide: PMS_RESERVATIONS_PORT, useFactory: () => createCloudbedsClient() },
     { provide: CLOCK_PORT, useClass: SystemClock },
     GuestTokenGuard,
     AdminAuthGuard,

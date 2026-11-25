@@ -33,6 +33,10 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
       timeZone: null,
       airports: [],
       transportAlertLeadHours: null,
+      pms: {
+        autoSync: false, intervalMinutes: 60, lastSyncAt: null, lastSyncStatus: null,
+        lastSyncSummary: null, lastError: null, configured: false,
+      },
       updatedAt: null,
       updatedBy: null,
     });

@@ -19,6 +19,16 @@ for SECRET in kachava-staff-jwt-secret kachava-realtime-admin-channel; do
   }
 done
 
+# Optional Cloudbeds sync secrets: mounted only when present, so the backend still deploys (sync off).
+PMS_SECRETS=""
+for PAIR in CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key PMS_SYNC_TOKEN=kachava-pms-sync-token; do
+  if gcloud secrets describe "${PAIR#*=}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    PMS_SECRETS="${PMS_SECRETS},${PAIR}:latest"
+  else
+    echo "WARN: secret ${PAIR#*=} not found; ${PAIR%%=*} stays unset (Cloudbeds sync disabled)." >&2
+  fi
+done
+
 echo "==> [1/4] Enabling required Google Cloud APIs & IAM permissions on project ${PROJECT_ID}..."
 gcloud services enable \
   run.googleapis.com \
@@ -47,7 +57,7 @@ echo "==> [3/4] Submitting Cloud Build to build & deploy ${SERVICE_NAME}..."
 cd "${REPO_ROOT}"
 gcloud builds submit \
   --config=deploy/cloudbuild.yaml \
-  --substitutions="_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL}" \
+  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS}" \
   --project="${PROJECT_ID}" \
   .
 
