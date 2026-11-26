@@ -15,6 +15,30 @@ describe('Cloudbeds reservation mapping', () => {
     });
   });
 
+  it('test_toPmsReservation_roomGuest_isTheStayingGuestAndFallsBackToHolderPhone', () => {
+    // Real Cloudbeds shape: the holder booked; the room guest stays in the villa.
+    const raw = cloudbedsReservation({
+      guestName: 'Test 1 Test 2',
+      guestList: {
+        '195524741': { guestEmail: 'holder@example.com', guestPhone: '+52 (984) 125 1623', guestCellPhone: '', isMainGuest: true },
+        '195524742': { guestEmail: 'paul@example.com', guestPhone: '', guestCellPhone: '', isMainGuest: false },
+      },
+      rooms: [{ roomID: '668083-7', roomName: 'KAN(2)', roomTypeName: "Villa Ka'an — Heaven", guestID: '195524742', guestName: 'Paul Mccartney' }],
+    });
+
+    const mapped = toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null });
+
+    expect(mapped).toMatchObject({ guestName: 'Paul Mccartney', email: 'paul@example.com', phone: '+52 (984) 125 1623' });
+  });
+
+  it('test_toPmsReservation_roomWithoutGuest_usesTheHolder', () => {
+    const raw = cloudbedsReservation({ rooms: [{ roomTypeName: 'Ocean Villa', guestID: '', guestName: '' }] });
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null })).toMatchObject({
+      guestName: 'Lucia Ferrer', email: 'lucia@example.com', phone: '+34 600 000 000',
+    });
+  });
+
   it('test_toPmsReservation_withoutGuestListOrRooms_usesNulls', () => {
     const raw = cloudbedsReservation({ guestList: undefined, rooms: [], sourceName: undefined, adults: 'x', children: '' });
 
