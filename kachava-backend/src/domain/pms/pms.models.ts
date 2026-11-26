@@ -27,7 +27,14 @@ export interface CloudbedsReservation {
   sourceName?: string | null;
   guestList?: Record<string, CloudbedsGuest>;
   /** `roomID` is "" while Cloudbeds has not assigned a physical room yet. */
-  rooms?: Array<{ roomID?: string | null; roomName?: string | null; roomTypeName?: string | null }>;
+  /** Each room carries the guest staying in it (`guestID` keys `guestList`); the holder may differ. */
+  rooms?: Array<{
+    roomID?: string | null;
+    roomName?: string | null;
+    roomTypeName?: string | null;
+    guestID?: string | null;
+    guestName?: string | null;
+  }>;
 }
 
 /** One physical room from `getRooms` (Cloudbeds API v1.3). */

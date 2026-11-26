@@ -19,14 +19,14 @@ export function toPmsReservation(
   raw: CloudbedsReservation,
   link: { syncedAt: string; stayId: string | null },
 ): PmsReservation {
-  const guest = mainGuest(raw.guestList);
+  const { name, guest, holder } = stayingGuest(raw);
   return {
     reservationId: String(raw.reservationID),
     provider: PMS_PROVIDER,
     status: raw.status,
-    guestName: raw.guestName?.trim() ?? '',
-    email: textOrNull(guest?.guestEmail),
-    phone: textOrNull(guest?.guestCellPhone) ?? textOrNull(guest?.guestPhone),
+    guestName: name,
+    email: textOrNull(guest?.guestEmail) ?? textOrNull(holder?.guestEmail),
+    phone: phoneOf(guest) ?? phoneOf(holder),
     adults: countOf(raw.adults),
     children: countOf(raw.children),
     checkIn: raw.startDate,
@@ -54,6 +54,22 @@ function firstRoomId(rooms: CloudbedsReservation['rooms']): string | null {
     if (roomId) return roomId;
   }
   return null;
+}
+
+/**
+ * The guest staying in the villa is the room guest; the reservation holder (who booked) is the
+ * fallback for the name when no room guest is set, and for missing contact fields.
+ */
+function stayingGuest(raw: CloudbedsReservation): { name: string; guest?: CloudbedsGuest; holder?: CloudbedsGuest } {
+  const holder = mainGuest(raw.guestList);
+  const room = (raw.rooms ?? []).find((r) => textOrNull(r.guestName));
+  if (!room) return { name: raw.guestName?.trim() ?? '', guest: holder, holder };
+  const guest = raw.guestList?.[textOrNull(room.guestID) ?? ''];
+  return { name: textOrNull(room.guestName) ?? '', guest, holder };
+}
+
+function phoneOf(guest: CloudbedsGuest | undefined): string | null {
+  return textOrNull(guest?.guestCellPhone) ?? textOrNull(guest?.guestPhone);
 }
 
 function mainGuest(list: CloudbedsReservation['guestList']): CloudbedsGuest | undefined {
