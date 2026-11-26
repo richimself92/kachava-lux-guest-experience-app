@@ -72,13 +72,14 @@ describe('Cloudbeds reservation sync', () => {
       });
     });
 
-    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusTenMinutes', async () => {
+    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusTenMinutes_inResortWallTime', async () => {
       await sync();
       clock.current = new Date('2026-11-20T13:00:00.000Z');
 
       await sync();
 
-      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20T11:50:00.000Z' });
+      // Cloudbeds reads modifiedFrom in the property's local time: 11:50Z is 06:50 in Cancun (UTC-5).
+      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20 06:50:00' });
     });
 
     it('test_sync_sameReservationTwice_isNotNewPendingAgain', async () => {

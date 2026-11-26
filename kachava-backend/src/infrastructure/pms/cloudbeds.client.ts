@@ -99,7 +99,7 @@ export class CloudbedsClient implements PmsReservationsPort {
 
   private reservationsUrl(window: PmsFetchWindow, pageNumber: number): string {
     const params = new URLSearchParams();
-    if (window.modifiedFrom) params.set('modifiedFrom', toCloudbedsDateTime(window.modifiedFrom));
+    if (window.modifiedFrom) params.set('modifiedFrom', window.modifiedFrom);
     if (window.checkOutFrom) params.set('checkOutFrom', window.checkOutFrom);
     setPage(params, pageNumber);
     params.set('includeGuestsDetails', 'true');
@@ -155,10 +155,6 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** `2026-11-25T09:05:00.000Z` -> `2026-11-25 09:05:00` (UTC). */
-function toCloudbedsDateTime(iso: string): string {
-  return new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
-}
 
 /** Runtime client: key from `CLOUDBEDS_API_KEY` (optional), base URL overridable via `CLOUDBEDS_BASE_URL`. */
 export function createCloudbedsClient(env: Readonly<Record<string, string | undefined>> = process.env): CloudbedsClient {

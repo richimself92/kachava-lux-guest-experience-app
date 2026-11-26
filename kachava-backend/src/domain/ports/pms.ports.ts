@@ -7,6 +7,7 @@ export const PMS_RESERVATION_REPOSITORY_PORT = Symbol('PMS_RESERVATION_REPOSITOR
 
 /** What to fetch: changes since an instant (ISO), or (first run) stays leaving on/after a date. */
 export interface PmsFetchWindow {
+  /** Property wall time `YYYY-MM-DD HH:mm:ss`: Cloudbeds reads it in the property's time zone, not UTC. */
   modifiedFrom?: string;
   checkOutFrom?: string;
 }

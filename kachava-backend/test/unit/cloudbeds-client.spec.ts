@@ -46,12 +46,12 @@ describe('CloudbedsClient (getReservations)', () => {
     });
   });
 
-  it('test_fetch_modifiedFrom_isSentAsCloudbedsDateTime', async () => {
+  it('test_fetch_modifiedFrom_isSentVerbatimAsPropertyWallTime', async () => {
     const { fn, calls } = scriptedFetch([jsonResponse(200, page([], 0))]);
 
-    await client(fn).fetchReservations({ modifiedFrom: '2026-11-25T09:05:00.000Z' });
+    await client(fn).fetchReservations({ modifiedFrom: '2026-11-25 04:05:00' });
 
-    expect(calls[0].url.searchParams.get('modifiedFrom')).toBe('2026-11-25 09:05:00');
+    expect(calls[0].url.searchParams.get('modifiedFrom')).toBe('2026-11-25 04:05:00');
     expect(calls[0].url.searchParams.has('checkOutFrom')).toBe(false);
   });
 

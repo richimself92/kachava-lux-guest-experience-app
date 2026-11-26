@@ -20,7 +20,7 @@ import {
   StayRepositoryPort,
 } from '../../domain/ports/repository.ports';
 import { RealtimeChange } from '../../domain/realtime/realtime-signal';
-import { resortDate } from '../../domain/time/zoned-time';
+import { resortDate, resortWallTime } from '../../domain/time/zoned-time';
 import { RealtimePublisher } from '../realtime/realtime-publisher.service';
 import { VillaAvailabilityService } from '../villas/villa-availability.service';
 
@@ -89,7 +89,8 @@ export class PmsSyncService {
 
   private windowFor({ timeZone, pms }: { timeZone: string | null; pms: PmsSettings }): PmsFetchWindow {
     if (!pms.lastSyncAt) return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
-    return { modifiedFrom: new Date(Date.parse(pms.lastSyncAt) - SYNC_OVERLAP_MS).toISOString() };
+    const since = new Date(Date.parse(pms.lastSyncAt) - SYNC_OVERLAP_MS);
+    return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
 
   private async syncOne(raw: CloudbedsReservation, run: SyncRun): Promise<void> {
