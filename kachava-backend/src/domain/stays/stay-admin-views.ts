@@ -1,3 +1,4 @@
+import { StayPmsLink } from '../pms/pms.models';
 import { LocalizedText, ServiceSnapshot } from '../catalog/catalog.models';
 import {
   FolioItem,
@@ -32,6 +33,8 @@ export interface ReservationRow {
   status: StayLifecycleStatus;
   resortHostName: string | null;
   magicLinkUrl: string;
+  /** Cloudbeds reservation link (`Cloudbeds #ID` chip, `DATES_OVERLAP` warning); null for Kachava stays. */
+  pms: StayPmsLink | null;
 }
 
 export interface StayDetail extends ReservationRow {
@@ -69,6 +72,7 @@ export function toReservationRow(stay: StayAggregate, magicLinkBase: string): Re
     status: stay.status,
     resortHostName: assignedHost(stay.hostInfo)?.name ?? null,
     magicLinkUrl: `${magicLinkBase}${stay.guestTokenUuid}`,
+    pms: stay.pms ? { ...stay.pms } : null,
   };
 }
 
@@ -114,7 +118,8 @@ export interface StayFolio {
   rating: { rating: number | null; sentiment: string; note: string; createdAt: string } | null;
   charges: { items: FolioItem[]; summary: FolioSummary; totalUSD: number };
   /** No PMS is integrated: reservation origin and payments are never simulated. */
-  pmsIntegrated: false;
+  /** The stay was created from (and syncs with) a Cloudbeds reservation. */
+  pmsIntegrated: boolean;
 }
 
 function orderServices(stay: StayAggregate): FolioService[] {
@@ -173,7 +178,7 @@ export function buildStayFolio(stay: StayAggregate, trips: Trip[]): StayFolio {
       summary: structuredClone(stay.folioSummary),
       totalUSD: stay.folioSummary.finalSettledTotalUSD,
     },
-    pmsIntegrated: false,
+    pmsIntegrated: !!stay.pms,
   };
 }
 

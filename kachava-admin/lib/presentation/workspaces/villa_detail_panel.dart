@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/admin_i18n.dart';
+import '../../core/pms_strings.dart';
 import '../../core/resort_strings.dart';
 import '../../core/theme/kachava_tokens.dart';
 import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_villa.dart';
+import '../../domain/pms.dart';
 import '../components/components.dart';
+import 'villa_pms_room_field.dart';
 
 /// Create/edit one villa in the side panel (mobile: full-screen sheet).
 ///
-/// Main fields: name, category, capacity, status, housekeeping. Optional
+/// Main fields: name, category, capacity, status, housekeeping and, with
+/// Cloudbeds wired ([pmsRooms]), the Cloudbeds room. Optional
 /// ones (Wi-Fi, maintenance) sit in a collapsed "More". Secondary actions
 /// (Deactivate/Activate, Delete) live in the header ⋮ menu.
 class VillaDetailPanel extends StatefulWidget {
@@ -21,6 +25,7 @@ class VillaDetailPanel extends StatefulWidget {
     required this.onClose,
     required this.onChanged,
     required this.isEs,
+    this.pmsRooms,
   });
 
   /// `null` creates a new villa.
@@ -31,6 +36,9 @@ class VillaDetailPanel extends StatefulWidget {
   /// Runs after any server-confirmed change (reload the list).
   final VoidCallback onChanged;
   final bool isEs;
+
+  /// Cloudbeds rooms (`GET /admin/pms/rooms`); `null` hides the field.
+  final Future<List<PmsRoom>> Function()? pmsRooms;
 
   @override
   State<VillaDetailPanel> createState() => _VillaDetailPanelState();
@@ -52,6 +60,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
   late String _wifiSsid = _v?.wifiSsid ?? '';
   late String _wifiPassword = _v?.wifiPassword ?? '';
   late String _note = _v?.maintenanceNote ?? '';
+  late PmsRoom? _pmsRoom = _v?.pmsRoom;
 
   ResortStrings get _s => ResortStrings(widget.isEs);
 
@@ -71,6 +80,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
         maintenanceStatus: _maintenance,
         maintenanceNote: _note.trim(),
         isActive: _v?.isActive ?? true,
+        pmsRoom: _pmsRoom,
       );
 
   /// Throws on failure so the form shows "Couldn't save" and stays open.
@@ -84,6 +94,13 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
     widget.onChanged();
     if (mounted) showAdminToast(context, _s.villaSaved);
   }
+
+  /// 409: that Cloudbeds room belongs to another villa (server text first).
+  String? _failure(Object error) => switch (error) {
+        PmsRoomTakenException(:final message) =>
+          message.isEmpty ? PmsStrings(widget.isEs).roomTaken : message,
+        _ => null,
+      };
 
   String? _validateCapacity(String? value) {
     final n = int.tryParse((value ?? '').trim());
@@ -103,6 +120,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
     return AdminFormPanel(
       title: _v?.name ?? _s.newVilla,
       onSave: _save,
+      failureMessage: _failure,
       onClose: widget.onClose,
       isEs: widget.isEs,
       actions: [
@@ -181,6 +199,13 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
           onChanged: (v) => _housekeeping = v ?? _housekeeping,
           isEs: widget.isEs,
         ),
+        if (widget.pmsRooms case final load?)
+          VillaPmsRoomField(
+            loadRooms: load,
+            initial: _pmsRoom,
+            onChanged: (room) => _pmsRoom = room,
+            isEs: widget.isEs,
+          ),
       ];
 
   List<Widget> _moreFields() => [

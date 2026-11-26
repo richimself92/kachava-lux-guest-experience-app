@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -17,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { SHORT_TEXT_MAX, TIME_OF_DAY_PATTERN } from '../../common/validation/field-limits';
+import { PMS_SYNC_INTERVALS, PmsSyncInterval } from '../../domain/pms/pms.models';
 
 export const AIRPORTS_MAX = 20;
 const IATA_CODE = /^[A-Z]{3}$/;
@@ -39,6 +41,17 @@ export class AirportSettingDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+}
+
+/** Staff-editable Cloudbeds options; the last-sync fields and `configured` are read-only. */
+export class UpdatePmsSettingsDto {
+  @IsOptional()
+  @IsBoolean()
+  autoSync?: boolean;
+
+  @IsOptional()
+  @IsIn(PMS_SYNC_INTERVALS, { message: `intervalMinutes must be one of ${PMS_SYNC_INTERVALS.join(', ')}` })
+  intervalMinutes?: PmsSyncInterval;
 }
 
 /** Partial update; `null` clears a value back to "not configured". */
@@ -71,4 +84,9 @@ export class UpdateSettingsDto {
   @Min(1)
   @Max(168)
   transportAlertLeadHours?: number | null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UpdatePmsSettingsDto)
+  pms?: UpdatePmsSettingsDto;
 }

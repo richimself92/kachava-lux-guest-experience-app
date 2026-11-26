@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/admin_catalog_repositories.dart';
 import '../domain/admin_settings.dart';
+import '../domain/pms.dart';
 
 /// Load state of the resort settings.
 enum ResortSettingsStatus { loading, ready, error }
@@ -64,6 +65,27 @@ class ResortSettingsController extends ChangeNotifier {
     _error = null;
     _notify();
     return saved;
+  }
+
+  /// Saves only the Cloudbeds auto-sync choice; failures propagate.
+  Future<AdminSettings> savePms(PmsSettingsPatch patch) async {
+    final saved = await _repository.updatePms(patch);
+    _settings = saved;
+    _error = null;
+    _notify();
+    return saved;
+  }
+
+  /// Re-fetches without a loading state (e.g. after a Cloudbeds sync); a
+  /// failure keeps the current values.
+  Future<void> refresh() async {
+    try {
+      _settings = await _repository.fetch();
+      _error = null;
+      _notify();
+    } catch (error) {
+      debugPrint('Settings refresh failed: $error');
+    }
   }
 
   void _notify() {

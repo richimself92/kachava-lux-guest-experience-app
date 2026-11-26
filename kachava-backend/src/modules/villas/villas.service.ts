@@ -4,13 +4,14 @@ import { paginateInMemory, PaginatedResult, toListQuery } from '../../common/lis
 import { creationAudit, definedFields, updateAudit } from '../../common/validation/patch';
 import { EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
 import { Villa } from '../../domain/models/resort-config.models';
+import { PmsRoom } from '../../domain/pms/pms.models';
 import {
   STAY_REPOSITORY_PORT,
   StayRepositoryPort,
   VILLA_REPOSITORY_PORT,
   VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
-import { CreateVillaDto, UpdateVillaDto, VillaListQueryDto } from './villa.dto';
+import { CreateVillaDto, UpdateVillaDto, VillaListQueryDto, VillaPmsRoomDto } from './villa.dto';
 
 /** Wire shape: the villa plus `id` and the read-only name of the in-house guest (or null). */
 export type VillaView = Villa & { id: string; currentGuestName: string | null };
@@ -50,6 +51,7 @@ export class VillasService {
   }
 
   async create(dto: CreateVillaDto, actor: string): Promise<VillaView> {
+    await this.assertRoomFree(dto.pmsRoom, null);
     const created = await this.villas.create({
       villaId: crypto.randomUUID(),
       name: dto.name.trim(),
@@ -61,17 +63,20 @@ export class VillasService {
       maintenanceStatus: dto.maintenanceStatus,
       maintenanceNote: dto.maintenanceNote?.trim() ?? '',
       isActive: dto.isActive ?? true,
+      pmsRoom: toPmsRoom(dto.pmsRoom),
       ...creationAudit(actor),
     });
     return toView(created, new Map());
   }
 
   async update(villaId: string, dto: UpdateVillaDto, actor: string): Promise<VillaView> {
-    const patch = definedFields(dto);
+    await this.assertRoomFree(dto.pmsRoom, villaId);
+    const { pmsRoom, ...patch } = definedFields(dto);
     const updated = await this.villas.update(villaId, (current) => ({
       ...current,
       ...patch,
       wifi: patch.wifi ? { ...patch.wifi } : current.wifi,
+      pmsRoom: pmsRoom === undefined ? current.pmsRoom ?? null : toPmsRoom(pmsRoom),
       ...updateAudit(actor),
     }));
     return toView(updated, await this.inHouseGuests());
@@ -85,6 +90,16 @@ export class VillasService {
     }
     await this.villas.delete(villaId);
     return { deleted: true, id: villaId };
+  }
+
+  /** One villa per Cloudbeds room (409 when another villa already has `roomId`). */
+  private async assertRoomFree(pmsRoom: VillaPmsRoomDto | null | undefined, villaId: string | null): Promise<void> {
+    if (!pmsRoom) return;
+    const roomId = pmsRoom.roomId.trim();
+    const owner = (await this.villas.list()).find((v) => v.pmsRoom?.roomId === roomId && v.villaId !== villaId);
+    if (owner) {
+      throw new EntityConflictError(`Cloudbeds room ${pmsRoom.roomName || pmsRoom.roomId} is already used by ${owner.name}`);
+    }
   }
 
   private async require(villaId: string): Promise<Villa> {
@@ -101,5 +116,13 @@ export class VillasService {
 }
 
 function toView(villa: Villa, guests: Map<string, string>): VillaView {
-  return { id: villa.villaId, ...villa, currentGuestName: guests.get(villa.villaId) ?? null };
+  return {
+    id: villa.villaId, ...villa, pmsRoom: villa.pmsRoom ?? null, currentGuestName: guests.get(villa.villaId) ?? null,
+  };
+}
+
+/** Only the three room fields are stored (extra Cloudbeds fields are dropped). */
+function toPmsRoom(dto: VillaPmsRoomDto | null | undefined): PmsRoom | null {
+  if (!dto) return null;
+  return { roomId: dto.roomId.trim(), roomName: dto.roomName.trim(), roomTypeName: dto.roomTypeName.trim() };
 }

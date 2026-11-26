@@ -71,7 +71,8 @@ class FolioCharge {
 }
 
 /// "Stay summary" (`GET /admin/stays/:id/folio`): services, the latest
-/// rating and the charges. Payments never appear: no PMS is integrated.
+/// rating and the charges. Payments never appear here; [pmsIntegrated]
+/// says they live in Cloudbeds.
 class StayFolio {
   const StayFolio({
     required this.services,
@@ -79,6 +80,7 @@ class StayFolio {
     required this.ratingNote,
     required this.charges,
     required this.totalUSD,
+    this.pmsIntegrated = false,
   });
 
   factory StayFolio.fromJson(Map<String, dynamic> json) {
@@ -96,6 +98,7 @@ class StayFolio {
           FolioCharge.fromJson(c),
       ],
       totalUSD: JsonRead.doubleOrNull(charges, 'totalUSD') ?? 0,
+      pmsIntegrated: JsonRead.flag(json, 'pmsIntegrated'),
     );
   }
 
@@ -106,6 +109,9 @@ class StayFolio {
   final String ratingNote;
   final List<FolioCharge> charges;
   final double totalUSD;
+
+  /// The stay is linked to a Cloudbeds reservation.
+  final bool pmsIntegrated;
 
   List<FolioService> get trips =>
       services.where((s) => s.type == 'TRIP').toList();

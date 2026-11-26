@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../../application/list_query_store.dart';
 import '../../application/resort_settings_controller.dart';
 import '../../core/admin_list_strings.dart';
+import '../../core/pms_strings.dart';
 import '../../core/resort_strings.dart';
+import '../../core/resort_time.dart';
 import '../../core/staff_strings.dart';
 import '../../core/theme/kachava_tokens.dart';
 import '../../core/time_zone_catalog.dart';
@@ -12,6 +14,7 @@ import '../../domain/admin_settings.dart';
 import '../../domain/staff_member.dart';
 import '../components/components.dart';
 import 'settings_airports.dart';
+import 'settings_cloudbeds.dart';
 import 'staff_tab.dart';
 
 /// Settings (top bar gear), in two tabs:
@@ -19,6 +22,7 @@ import 'staff_tab.dart';
 ///   lead time, in one form with one Save. Unset values show "Not set";
 ///   nothing is pre-filled.
 /// - Staff: the roster that feeds every owner picker ([StaffTab]).
+/// - Cloudbeds: auto-sync and the last sync ([SettingsCloudbedsSection]).
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
@@ -28,6 +32,7 @@ class SettingsWorkspace extends StatefulWidget {
     this.staff,
     this.onStaffChanged,
     this.queries,
+    this.zoneResolver,
   });
 
   final ResortSettingsController settings;
@@ -41,13 +46,16 @@ class SettingsWorkspace extends StatefulWidget {
   final VoidCallback? onStaffChanged;
   final ListQueryStore? queries;
 
+  /// Resort time of the last Cloudbeds sync (platform resolver by default).
+  final ZoneOffsetResolver? zoneResolver;
+
   @override
   State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
 }
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this)
+  late final TabController _tabs = TabController(length: 3, vsync: this)
     ..addListener(_onTab);
 
   void _onTab() {
@@ -80,9 +88,17 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
             tabs: [
               Tab(key: const Key('settings-tab-general'), text: s.general),
               Tab(key: const Key('settings-tab-staff'), text: s.staff),
+              Tab(
+                  key: const Key('settings-tab-cloudbeds'),
+                  text: PmsStrings(widget.isEs).cloudbeds),
             ],
           ),
-          Expanded(child: _tabs.index == 0 ? _general() : _staff(s)),
+          Expanded(
+              child: switch (_tabs.index) {
+            0 => _general(),
+            1 => _staff(s),
+            _ => _cloudbeds(),
+          }),
         ],
       ),
     );
@@ -106,6 +122,14 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
       isEs: widget.isEs,
     );
   }
+
+  Widget _cloudbeds() => SettingsCloudbedsSection(
+        settings: widget.settings,
+        resortTime: ResortTime(
+            timeZone: widget.settings.settings?.timeZone,
+            resolver: widget.zoneResolver ?? createZoneOffsetResolver()),
+        isEs: widget.isEs,
+      );
 
   Widget _general() {
     final settings = widget.settings;

@@ -96,6 +96,13 @@ describe('AdminService reservations & magic link URL', () => {
     await expect(adminService.createReservation(dto, STAFF)).rejects.toBeInstanceOf(BusinessRuleError);
   });
 
+  it('test_createReservation_overCapacity_namesTheVillaOnce', async () => {
+    const adminService = await adminServiceOver(new FakeFirestore(), villaFixture({ name: 'Villa Brisa', capacity: 2 }));
+
+    await expect(adminService.createReservation({ ...RESERVATION, guestsCount: 3 }, STAFF))
+      .rejects.toThrow(/^Villa Brisa hosts at most 2 guests$/);
+  });
+
   it('test_createReservation_storeWriteFails_rejectsInsteadOfReturningUnusableLink', async () => {
     const fake = new FakeFirestore();
     const adminService = await adminServiceOver(fake);

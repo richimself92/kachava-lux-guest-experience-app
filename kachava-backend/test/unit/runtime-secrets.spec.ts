@@ -4,6 +4,7 @@ import { AppModule } from '../../src/app.module';
 import {
   assertProductionSecrets,
   MIN_SECRET_LENGTH,
+  resolveOptionalSecret,
   resolveSecret,
 } from '../../src/common/config/runtime-secrets';
 import { FIRESTORE_DB, OBJECT_URL_SIGNER } from '../../src/infrastructure/firebase/firebase-admin.module';
@@ -53,6 +54,29 @@ describe('resolveSecret / assertProductionSecrets', () => {
   it('test_assertProductionSecrets_allStrongOrLocal_passes', () => {
     expect(() => assertProductionSecrets({ NODE_ENV: 'production', ...ALL_STRONG })).not.toThrow();
     expect(() => assertProductionSecrets({ NODE_ENV: 'development' })).not.toThrow();
+  });
+});
+
+describe('resolveOptionalSecret (Cloudbeds sync)', () => {
+  it.each([{}, { NODE_ENV: 'production' }, { USE_FIRESTORE: 'true' }])(
+    'test_resolveOptionalSecret_env%j_missing_isNullWithoutThrowing',
+    (env) => {
+      expect(resolveOptionalSecret('CLOUDBEDS_API_KEY', env)).toBeNull();
+      expect(resolveOptionalSecret('PMS_SYNC_TOKEN', env)).toBeNull();
+    },
+  );
+
+  it('test_resolveOptionalSecret_configured_isTrimmedValue', () => {
+    expect(resolveOptionalSecret('CLOUDBEDS_API_KEY', { CLOUDBEDS_API_KEY: ' cbat_key \n' })).toBe('cbat_key');
+  });
+
+  it('test_resolveOptionalSecret_weakSyncToken_isNull', () => {
+    expect(resolveOptionalSecret('PMS_SYNC_TOKEN', { PMS_SYNC_TOKEN: 'short' })).toBeNull();
+    expect(resolveOptionalSecret('PMS_SYNC_TOKEN', { PMS_SYNC_TOKEN: STRONG })).toBe(STRONG);
+  });
+
+  it('test_assertProductionSecrets_productionWithoutPmsSecrets_passes', () => {
+    expect(() => assertProductionSecrets({ NODE_ENV: 'production', ...ALL_STRONG })).not.toThrow();
   });
 });
 

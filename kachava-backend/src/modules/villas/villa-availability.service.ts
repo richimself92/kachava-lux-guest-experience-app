@@ -48,20 +48,38 @@ export class VillaAvailabilityService {
       .map((v) => ({ id: v.villaId, ...v }));
   }
 
-  /** 422 for a past or empty range, 409 when another open stay holds one of the nights. */
-  async assertVillaFree(villa: Villa, range: StayNights): Promise<void> {
-    const today = await this.assertRange(range);
-    const open = (await this.candidateStays(range)).filter((s) => s.villaId === villa.villaId);
-    if (open.some((s) => stayBlocksRange(s, range, today))) {
+  /**
+   * 422 for a past or empty range, 409 when another open stay holds one of the nights.
+   * `allowPastCheckIn` (Cloudbeds assign: the guest may already be in house) keeps every other rule.
+   */
+  async assertVillaFree(villa: Villa, range: StayNights, options: { allowPastCheckIn?: boolean } = {}): Promise<void> {
+    const today = await this.assertRange(range, options.allowPastCheckIn ?? false);
+    if (await this.isHeldByAnotherStay(villa.villaId, range, today)) {
       throw new EntityConflictError(`Villa ${villa.name} is already booked for these dates`);
     }
   }
 
+  /** Another open stay of the villa (not `excludeStayId`) holds one of the nights (Cloudbeds date moves). */
+  async isTakenByAnotherStay(villaId: string, range: StayNights, excludeStayId: string): Promise<boolean> {
+    const { timeZone } = await this.settings.get();
+    return this.isHeldByAnotherStay(villaId, range, resortDate(this.clock.now(), timeZone), excludeStayId);
+  }
+
+  private async isHeldByAnotherStay(
+    villaId: string,
+    range: StayNights,
+    today: string,
+    excludeStayId?: string,
+  ): Promise<boolean> {
+    const open = (await this.candidateStays(range)).filter((s) => s.villaId === villaId && s.stayId !== excludeStayId);
+    return open.some((s) => stayBlocksRange(s, range, today));
+  }
+
   /** Resort today, once the range is valid. */
-  private async assertRange(range: StayNights): Promise<string> {
+  private async assertRange(range: StayNights, allowPastCheckIn = false): Promise<string> {
     const { timeZone } = await this.settings.get();
     const today = resortDate(this.clock.now(), timeZone);
-    assertBookableRange(range, today);
+    assertBookableRange(range, allowPastCheckIn ? range.checkIn : today);
     return today;
   }
 

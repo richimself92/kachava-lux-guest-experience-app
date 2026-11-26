@@ -1,5 +1,6 @@
 import 'catalog_values.dart';
 import 'json_read.dart';
+import 'pms.dart';
 
 /// Wire enums of a villa (`backend/.../resort-config.models.ts`). They are
 /// the contract's allowed values, not business data.
@@ -37,6 +38,7 @@ class AdminVilla {
     this.maintenanceNote = '',
     this.isActive = true,
     this.currentGuestName,
+    this.pmsRoom,
     this.audit = const AuditInfo(),
   });
 
@@ -55,6 +57,7 @@ class AdminVilla {
       maintenanceNote: JsonRead.text(json, 'maintenanceNote'),
       isActive: JsonRead.flag(json, 'isActive', fallback: true),
       currentGuestName: JsonRead.textOrNull(json, 'currentGuestName'),
+      pmsRoom: PmsRoom.tryParse(json['pmsRoom']),
       audit: AuditInfo.fromJson(json),
     );
   }
@@ -82,6 +85,9 @@ class AdminVilla {
 
   /// Server-derived from the in-house stay; read-only.
   final String? currentGuestName;
+
+  /// Cloudbeds room this villa stands for; `null` = not linked.
+  final PmsRoom? pmsRoom;
   final AuditInfo audit;
 
   /// Editable fields only (no id, audit or derived values).
@@ -95,5 +101,6 @@ class AdminVilla {
         'maintenanceStatus': maintenanceStatus,
         'maintenanceNote': maintenanceNote,
         'isActive': isActive,
+        'pmsRoom': pmsRoom?.toJson(),
       };
 }

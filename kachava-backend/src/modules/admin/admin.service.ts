@@ -16,9 +16,15 @@ import {
   VILLA_REPOSITORY_PORT,
   VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
+import { StayPmsLink } from '../../domain/pms/pms.models';
 import { VillaAvailabilityService } from '../villas/villa-availability.service';
 import { buildNewStay } from './new-stay.builder';
 import { AdminLoginDto, CreateReservationDto } from './dto/admin.dto';
+
+export interface ReservationOrigin {
+  /** Set when the stay comes from a Cloudbeds reservation (the check-in may already be past). */
+  pms?: StayPmsLink;
+}
 
 @Injectable()
 export class AdminService {
@@ -44,18 +50,22 @@ export class AdminService {
     return { token: this.securityTokenService.issueStaffToken(staff), staff, realtime };
   }
 
-  /** The new stay and its NEW_RESERVATION notification commit together. */
+  /**
+   * The new stay and its NEW_RESERVATION notification commit together. A Cloudbeds assign passes
+   * `pms` (stored on the stay) and may start in the past; capacity and overlap rules still apply.
+   */
   async createReservation(
     dto: CreateReservationDto,
     staff: StaffMember,
+    origin: ReservationOrigin = {},
   ): Promise<{ stay: StayAggregate; magicLinkUrl: string }> {
     const villa = await this.villaRepo.findById(dto.villaId);
     if (!villa) throw new EntityNotFoundError('Villa', dto.villaId);
     if (!villa.isActive) throw new BusinessRuleError(`Villa ${villa.name} is inactive`);
     if (dto.guestsCount && dto.guestsCount > villa.capacity) {
-      throw new BusinessRuleError(`Villa ${villa.name} hosts at most ${villa.capacity} guests`);
+      throw new BusinessRuleError(`${villa.name} hosts at most ${villa.capacity} guests`);
     }
-    await this.availability.assertVillaFree(villa, dto);
+    await this.availability.assertVillaFree(villa, dto, { allowPastCheckIn: !!origin.pms });
     const newUuid = crypto.randomUUID();
     const magicLinkUrl = `${guestPortalBaseUrl()}/?guestId=${newUuid}`;
     const newStay = buildNewStay(dto, villa, {
@@ -64,6 +74,7 @@ export class AdminService {
       magicLinkUrl,
       now: new Date().toISOString(),
     });
+    if (origin.pms) newStay.pms = { ...origin.pms };
     const created = await this.stayRepo.createStay(newStay, newReservationAlert(newStay, staff));
     return { stay: created, magicLinkUrl };
   }

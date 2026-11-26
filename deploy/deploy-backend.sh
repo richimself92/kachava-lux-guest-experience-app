@@ -6,6 +6,8 @@ REGION="${GCP_REGION:-us-central1}"
 AR_REPO="${AR_REPO:-cloud-run-source-deploy}"
 SERVICE_NAME="${SERVICE_NAME:-kachava-backend}"
 GUEST_PORTAL_URL="${GUEST_PORTAL_URL:-https://kachava-lux-guest-experience.web.app}"
+# How often Cloud Scheduler calls POST /api/v1/internal/pms/sync (job kachava-pms-sync, daily 06:00).
+PMS_SCHEDULER_EVERY_MINUTES="${PMS_SCHEDULER_EVERY_MINUTES:-1440}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -19,6 +21,16 @@ for SECRET in kachava-staff-jwt-secret kachava-realtime-admin-channel; do
   }
 done
 
+# Optional Cloudbeds sync secrets: mounted only when present, so the backend still deploys (sync off).
+PMS_SECRETS=""
+for PAIR in CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key PMS_SYNC_TOKEN=kachava-pms-sync-token; do
+  if gcloud secrets describe "${PAIR#*=}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    PMS_SECRETS="${PMS_SECRETS},${PAIR}:latest"
+  else
+    echo "WARN: secret ${PAIR#*=} not found; ${PAIR%%=*} stays unset (Cloudbeds sync disabled)." >&2
+  fi
+done
+
 echo "==> [1/4] Enabling required Google Cloud APIs & IAM permissions on project ${PROJECT_ID}..."
 gcloud services enable \
   run.googleapis.com \
@@ -30,6 +42,14 @@ PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(proje
 for SA in "${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com" "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"; do
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/run.admin" --quiet >/dev/null 2>&1 || true
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/iam.serviceAccountUser" --quiet >/dev/null 2>&1 || true
+done
+# The Cloud Run runtime account must read the optional Cloudbeds secrets it mounts.
+for SECRET in kachava-cloudbeds-api-key kachava-pms-sync-token; do
+  if [[ "${PMS_SECRETS}" == *"${SECRET}"* ]]; then
+    gcloud secrets add-iam-policy-binding "${SECRET}" --project="${PROJECT_ID}" --condition=None --quiet \
+      --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+      --role="roles/secretmanager.secretAccessor" >/dev/null
+  fi
 done
 
 echo "==> [2/4] Ensuring Artifact Registry repository '${AR_REPO}' exists in ${REGION}..."
@@ -47,7 +67,7 @@ echo "==> [3/4] Submitting Cloud Build to build & deploy ${SERVICE_NAME}..."
 cd "${REPO_ROOT}"
 gcloud builds submit \
   --config=deploy/cloudbuild.yaml \
-  --substitutions="_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL}" \
+  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS};_PMS_SCHEDULER_EVERY_MINUTES=${PMS_SCHEDULER_EVERY_MINUTES}" \
   --project="${PROJECT_ID}" \
   .
 

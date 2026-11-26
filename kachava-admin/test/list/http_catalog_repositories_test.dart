@@ -132,6 +132,7 @@ void main() {
         'maintenanceStatus': 'OK',
         'maintenanceNote': '',
         'isActive': true,
+        'pmsRoom': null,
       });
       expect(created.id, recordedVilla['id']);
     });

@@ -5,6 +5,7 @@ import { AppModule } from '../../src/app.module';
 import { SecurityTokenService } from '../../src/common/services/security-token.service';
 import { RbacRole, StaffMember } from '../../src/domain/models/domain.models';
 import { CLOCK_PORT, ClockPort } from '../../src/domain/ports/clock.port';
+import { PMS_RESERVATIONS_PORT, PmsReservationsPort } from '../../src/domain/ports/pms.ports';
 import {
   CATALOG_ITEMS_COLLECTION,
   CATALOG_SERVICES_COLLECTION,
@@ -62,11 +63,13 @@ export interface TestApp {
 export interface TestAppOptions {
   /** Pins "now" for time-dependent rules; the system clock is used when omitted. */
   clock?: ClockPort;
+  /** Replaces the Cloudbeds client (otherwise the real one, unconfigured without CLOUDBEDS_API_KEY). */
+  pms?: PmsReservationsPort;
 }
 
 /**
  * Boots the real AppModule with exactly two external handles replaced by test-only fakes:
- * Firestore (FakeFirestore) and the object URL signer (plus, optionally, the clock). Every
+ * Firestore (FakeFirestore) and the object URL signer (plus, optionally, the clock and PMS). Every
  * repository is the production Firestore adapter running over the fake.
  */
 export async function createTestApp(fake = new FakeFirestore(), options: TestAppOptions = {}): Promise<TestApp> {
@@ -78,6 +81,7 @@ export async function createTestApp(fake = new FakeFirestore(), options: TestApp
     .overrideProvider(OBJECT_URL_SIGNER)
     .useValue(signer);
   if (options.clock) builder = builder.overrideProvider(CLOCK_PORT).useValue(options.clock);
+  if (options.pms) builder = builder.overrideProvider(PMS_RESERVATIONS_PORT).useValue(options.pms);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);

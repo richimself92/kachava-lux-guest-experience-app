@@ -1,4 +1,5 @@
 import { classifyError } from '../../src/common/filters/error-classification';
+import { PmsNotConfiguredError, PmsUnavailableError } from '../../src/domain/pms/pms-errors';
 import {
   BusinessRuleError,
   EntityConflictError,
@@ -46,5 +47,19 @@ describe('classifyError for catalog/configuration domain errors', () => {
 
   it('test_plainBusinessRule_hasNoCode', () => {
     expect(classifyError(new BusinessRuleError('Nope')).code).toBeUndefined();
+  });
+});
+
+describe('classifyError for the Cloudbeds sync', () => {
+  it('test_pmsNotConfigured_mapsTo503WithItsMessage', () => {
+    expect(classifyError(new PmsNotConfiguredError())).toMatchObject({
+      status: 503, error: 'ServiceUnavailable', message: 'Cloudbeds is not configured',
+    });
+  });
+
+  it('test_pmsUnavailable_mapsTo502WithCloudbedsMessage', () => {
+    expect(classifyError(new PmsUnavailableError('Cloudbeds responded 401: Invalid API key'))).toMatchObject({
+      status: 502, error: 'BadGateway', message: 'Cloudbeds responded 401: Invalid API key',
+    });
   });
 });

@@ -10,6 +10,7 @@ import {
 import { Villa } from '../../domain/models/resort-config.models';
 import { newStayRealtimeChannelId } from '../../domain/realtime/realtime-signal';
 import { UNASSIGNED_HOST_LABEL } from '../../domain/stays/stay-admin-views';
+import { normalizedLastName, stayDateFields } from '../../domain/stays/stay-dates';
 import { CreateReservationDto } from './dto/admin.dto';
 
 export interface NewStayIdentity {
@@ -21,7 +22,8 @@ export interface NewStayIdentity {
 
 /** Unified operations role label shown to guests until a specific host is assigned. */
 const UNIFIED_HOST_ROLE = UNASSIGNED_HOST_LABEL;
-const MS_PER_DAY = 86_400_000;
+
+export { nightsBetween } from '../../domain/stays/stay-dates';
 
 /**
  * Builds a brand-new, empty stay aggregate from the reservation request and its villa.
@@ -35,10 +37,7 @@ export function buildNewStay(dto: CreateReservationDto, villa: Villa, identity: 
     stayId: identity.stayId, guestTokenUuid: identity.guestTokenUuid,
     magicLinkUrl: identity.magicLinkUrl, status: 'PRE_ARRIVAL', realtimeChannelId: newStayRealtimeChannelId(),
     villaId: villa.villaId, villaName: villa.name, suiteName: villa.category, sqft: '',
-    stayDatesLabel: `${dto.checkIn} – ${dto.checkOut}`,
-    checkInDate: dto.checkIn, checkOutDate: dto.checkOut,
-    checkInTimestamp: toIsoTimestamp(dto.checkIn), checkOutTimestamp: toIsoTimestamp(dto.checkOut),
-    nights: nightsBetween(dto.checkIn, dto.checkOut), guestsCount, selectedSignaturePrivilege: 'massage',
+    ...stayDateFields(dto.checkIn, dto.checkOut), guestsCount, selectedSignaturePrivilege: 'massage',
     guestProfile: buildGuestProfile(dto, celebration), hostInfo: emptyHostInfo(),
     villaAccess: buildVillaAccess(dto, villa), flightTransfer: emptyTransfer(guestsCount),
     personalization: emptyPersonalization(celebration, identity.now),
@@ -50,9 +49,8 @@ export function buildNewStay(dto: CreateReservationDto, villa: Villa, identity: 
 }
 
 function buildGuestProfile(dto: CreateReservationDto, celebration: string): GuestProfile {
-  const lastName = dto.guestName.trim().split(/\s+/).pop()?.toLowerCase() || '';
   return {
-    name: dto.guestName, lastNameNormalized: lastName, partner: dto.partnerName || '',
+    name: dto.guestName, lastNameNormalized: normalizedLastName(dto.guestName), partner: dto.partnerName || '',
     celebration, folioCard: '', dietaryProfile: '', allergies: '', inVillaBar: '',
     communicationPref: '', phone: dto.phone || '', email: dto.email || '', avatarUrl: '',
     language: dto.language || null,
@@ -101,13 +99,4 @@ function emptyFolioSummary(): FolioSummary {
     finalSettledTotalUSD: 0, paymentStatus: 'PRE_AUTHORIZED', isCheckedOut: false,
     checkedOutAt: null, approvedByStaffId: null,
   };
-}
-
-function toIsoTimestamp(isoDate: string): string {
-  return new Date(`${isoDate}T00:00:00.000Z`).toISOString();
-}
-
-export function nightsBetween(checkIn: string, checkOut: string): number {
-  const diff = Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`);
-  return Number.isFinite(diff) ? Math.round(diff / MS_PER_DAY) : 0;
 }

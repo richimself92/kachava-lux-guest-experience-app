@@ -4,6 +4,7 @@ import '../domain/admin_villa.dart';
 import '../domain/json_read.dart';
 import '../domain/list_query.dart';
 import '../domain/paged_result.dart';
+import '../domain/pms.dart';
 import '../domain/reservation.dart';
 import '../domain/transport_provider.dart';
 import 'admin_api_client.dart';
@@ -23,6 +24,11 @@ class HttpSettingsRepository implements AdminSettingsRepository {
   Future<AdminSettings> update(AdminSettings settings) async =>
       AdminSettings.fromJson(
           _record(await _client.patchJson('/settings', settings.toJson())));
+
+  @override
+  Future<AdminSettings> updatePms(PmsSettingsPatch patch) async =>
+      AdminSettings.fromJson(
+          _record(await _client.patchJson('/settings', patch.toJson())));
 
   static Map<String, dynamic> _record(Map<String, dynamic> raw) {
     final inner = raw['data'];
@@ -52,11 +58,24 @@ class HttpVillaRepository implements VillaRepository {
 
   @override
   Future<AdminVilla> create(AdminVilla villa) =>
-      _villas.create(villa.toWriteJson());
+      _roomGuard(() => _villas.create(villa.toWriteJson()));
 
   @override
   Future<AdminVilla> update(AdminVilla villa) =>
-      _villas.update(villa.id, villa.toWriteJson());
+      _roomGuard(() => _villas.update(villa.id, villa.toWriteJson()));
+
+  /// A 409 on save means another villa already uses that Cloudbeds room.
+  static Future<AdminVilla> _roomGuard(
+      Future<AdminVilla> Function() save) async {
+    try {
+      return await save();
+    } on AdminApiException catch (error) {
+      if (error.statusCode == 409) {
+        throw PmsRoomTakenException(error.serverMessage);
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<AdminVilla> setActive(String id, bool isActive) =>

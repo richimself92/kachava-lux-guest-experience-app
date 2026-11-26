@@ -11,6 +11,7 @@ import '../domain/admin_catalog_repositories.dart';
 import '../domain/admin_enums.dart';
 import '../domain/admin_notification.dart';
 import '../domain/inbox_item.dart';
+import '../domain/pms.dart';
 import '../domain/reservation.dart';
 import '../domain/service_catalog_enums.dart';
 import 'components/components.dart';
@@ -98,6 +99,13 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
     );
   }
 
+  /// Cloudbeds rooms for the villa form: HOST_ADMIN with Cloudbeds wired.
+  static Future<List<PmsRoom>> Function()? _pmsRooms(OperationsDeps? ops) {
+    final pms = ops?.pms;
+    if (pms == null || !(ops?.canSyncPms?.call() ?? false)) return null;
+    return pms.rooms;
+  }
+
   Widget _missing(AdminWorkspaceTab tab) => Align(
         alignment: Alignment.topLeft,
         child: AdminStateLine(
@@ -180,7 +188,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           onReadChanged: _refreshBell,
         );
       default:
-        return _catalog(tab, request);
+        return _catalog(tab, request, ops);
     }
   }
 
@@ -246,13 +254,20 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
         onOpenTrips: _openTrips,
         onOpenTrip: (id) =>
             controller.openRecord(AdminWorkspaceTab.adminTransportation, id),
+        pms: ops.pms,
+        canSyncPms: ops.canSyncPms?.call() ?? false,
+        settings: resortSettings,
       );
 
-  Widget _catalog(AdminWorkspaceTab tab, AdminOpenRequest? request) {
+  Widget _catalog(
+      AdminWorkspaceTab tab, AdminOpenRequest? request, OperationsDeps? ops) {
     switch (tab) {
       case AdminWorkspaceTab.adminVillas:
         return VillasWorkspace(
-            repository: villas, queries: controller.listQueries, isEs: _isEs);
+            repository: villas,
+            queries: controller.listQueries,
+            pmsRooms: _pmsRooms(ops),
+            isEs: _isEs);
       case AdminWorkspaceTab.adminServices:
         return ServicesWorkspace(
             queryStore: controller.listQueries,
@@ -282,6 +297,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           staff: controller.staffRoster,
           onStaffChanged: controller.loadStaff,
           queries: controller.listQueries,
+          zoneResolver: zoneResolver,
         );
     }
   }

@@ -4,6 +4,7 @@ import 'package:kachava_admin_dashboard/domain/admin_settings.dart';
 import 'package:kachava_admin_dashboard/domain/admin_villa.dart';
 import 'package:kachava_admin_dashboard/domain/list_query.dart';
 import 'package:kachava_admin_dashboard/domain/paged_result.dart';
+import 'package:kachava_admin_dashboard/domain/pms.dart';
 
 import 'in_memory_paged_source.dart';
 
@@ -29,7 +30,32 @@ class FakeSettingsRepository implements AdminSettingsRepository {
   Future<AdminSettings> update(AdminSettings settings) async {
     if (failUpdate != null) throw failUpdate!;
     updates.add(settings);
-    return stored = AdminSettings.fromJson(settings.toJson());
+    return stored = AdminSettings.fromJson(
+        {...settings.toJson(), if (stored.pms != null) 'pms': _pmsJson()});
+  }
+
+  final List<PmsSettingsPatch> pmsUpdates = [];
+
+  /// Echoes the Cloudbeds choice, keeping the read-only fields.
+  @override
+  Future<AdminSettings> updatePms(PmsSettingsPatch patch) async {
+    if (failUpdate != null) throw failUpdate!;
+    pmsUpdates.add(patch);
+    final pms = {..._pmsJson(), ...(patch.toJson()['pms'] as Map)};
+    return stored = AdminSettings.fromJson({...stored.toJson(), 'pms': pms});
+  }
+
+  Map<String, dynamic> _pmsJson() {
+    final p = stored.pms ?? const PmsSettings();
+    return {
+      'autoSync': p.autoSync,
+      'intervalMinutes': p.intervalMinutes,
+      'lastSyncAt': p.lastSyncAt?.toIso8601String(),
+      'lastSyncStatus': p.lastSyncStatus,
+      'lastError': p.lastError,
+      'configured': p.configured,
+      'checkEveryMinutes': p.checkEveryMinutes,
+    };
   }
 }
 

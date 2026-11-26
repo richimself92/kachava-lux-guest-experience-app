@@ -8,6 +8,7 @@ import '../../core/theme/kachava_tokens.dart';
 import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_villa.dart';
 import '../../domain/list_query.dart';
+import '../../domain/pms.dart';
 import '../components/components.dart';
 import 'villa_detail_panel.dart';
 
@@ -19,6 +20,7 @@ class VillasWorkspace extends StatefulWidget {
     required this.repository,
     required this.queries,
     required this.isEs,
+    this.pmsRooms,
   });
 
   /// [ListQueryStore] key of this screen.
@@ -35,6 +37,9 @@ class VillasWorkspace extends StatefulWidget {
   final VillaRepository repository;
   final ListQueryStore queries;
   final bool isEs;
+
+  /// Cloudbeds rooms for the villa form; `null` without Cloudbeds.
+  final Future<List<PmsRoom>> Function()? pmsRooms;
 
   @override
   State<VillasWorkspace> createState() => _VillasWorkspaceState();
@@ -113,6 +118,7 @@ class _VillasWorkspaceState extends State<VillasWorkspace> {
           repository: widget.repository,
           onClose: close,
           onChanged: _afterChange,
+          pmsRooms: widget.pmsRooms,
           isEs: widget.isEs,
         ),
         isEs: widget.isEs,

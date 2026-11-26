@@ -32,6 +32,7 @@ describe('realtime route mapping (ADR-012)', () => {
       [`${ADMIN}/villas/:villaId`, 'villas'],
       [`${ADMIN}/staff/:staffId`, 'staff'],
       [`${ADMIN}/transport-providers/:providerId`, 'providers'],
+      [`${ADMIN}/pms/reservations/:reservationId/assign`, 'stay'],
     ])('test_routeTopic_%s_is_%s', (path, topic) => {
       expect(routeTopic(path)).toBe(topic);
     });
@@ -40,6 +41,8 @@ describe('realtime route mapping (ADR-012)', () => {
       `${ADMIN}/auth/login`,
       `${ADMIN}/uploads/sign`,
       `${GUEST}/concierge-requests/upload-url`,
+      `${ADMIN}/pms/sync`,
+      '/api/v1/internal/pms/sync',
     ])('test_routeTopic_%s_isSilent', (path) => {
       expect(routeTopic(path)).toBeNull();
     });

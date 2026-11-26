@@ -12,7 +12,9 @@ typedef StayRange = ({String checkIn, String checkOut});
 /// Villa picker of a new reservation. Disabled with a one-line hint until
 /// [range] is set; then it lists only the villas the server reports free for
 /// those nights. A new range reloads the list and clears a selection that is
-/// no longer offered ([onChanged] receives `null`).
+/// no longer offered ([onChanged] receives `null`). [initialVillaId] is
+/// pre-selected (and reported to [onChanged]) only when it is among the
+/// free villas of the first answer.
 class AvailableVillaField extends StatefulWidget {
   const AvailableVillaField({
     super.key,
@@ -20,6 +22,8 @@ class AvailableVillaField extends StatefulWidget {
     required this.range,
     required this.onChanged,
     required this.isEs,
+    this.initialVillaId,
+    this.onLoaded,
   });
 
   final VillaRepository repository;
@@ -29,6 +33,12 @@ class AvailableVillaField extends StatefulWidget {
   final ValueChanged<String?> onChanged;
   final bool isEs;
 
+  /// Suggested villa; ignored when it is not free on those nights.
+  final String? initialVillaId;
+
+  /// The free villas of each server answer (e.g. to name the selection).
+  final ValueChanged<List<AdminVilla>>? onLoaded;
+
   @override
   State<AvailableVillaField> createState() => _AvailableVillaFieldState();
 }
@@ -37,6 +47,7 @@ class _AvailableVillaFieldState extends State<AvailableVillaField> {
   List<AdminVilla>? _villas;
   bool _failed = false;
   String? _selected;
+  bool _initialApplied = false;
 
   /// Only the answer of the latest request is applied.
   int _request = 0;
@@ -71,11 +82,21 @@ class _AvailableVillaFieldState extends State<AvailableVillaField> {
           await widget.repository.available(range.checkIn, range.checkOut);
       if (!mounted || request != _request) return;
       setState(() => _villas = villas);
+      widget.onLoaded?.call(villas);
+      _applyInitial(villas);
       _keepOnly(villas);
     } catch (error) {
       debugPrint('Available villas unavailable: $error');
       if (mounted && request == _request) setState(() => _failed = true);
     }
+  }
+
+  void _applyInitial(List<AdminVilla> villas) {
+    if (_initialApplied) return;
+    _initialApplied = true;
+    final id = widget.initialVillaId;
+    if (_selected != null || !villas.any((v) => v.id == id)) return;
+    _select(id);
   }
 
   void _keepOnly(List<AdminVilla> villas) {

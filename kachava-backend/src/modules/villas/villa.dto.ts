@@ -36,6 +36,24 @@ export class VillaWifiDto {
   password!: string;
 }
 
+const ROOM_ID_MAX = 128;
+
+/** The Cloudbeds room picked from `GET /admin/pms/rooms`. */
+export class VillaPmsRoomDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(ROOM_ID_MAX)
+  roomId!: string;
+
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  roomName!: string;
+
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  roomTypeName!: string;
+}
+
 export class CreateVillaDto {
   @IsString()
   @IsNotEmpty()
@@ -74,6 +92,12 @@ export class CreateVillaDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  /** `null` clears the Cloudbeds room. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => VillaPmsRoomDto)
+  pmsRoom?: VillaPmsRoomDto | null;
 }
 
 export class UpdateVillaDto {
@@ -120,6 +144,12 @@ export class UpdateVillaDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  /** `null` clears the Cloudbeds room. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => VillaPmsRoomDto)
+  pmsRoom?: VillaPmsRoomDto | null;
 }
 
 export class VillaListQueryDto extends ListQueryDto {

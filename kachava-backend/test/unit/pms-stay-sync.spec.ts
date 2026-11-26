@@ -1,0 +1,118 @@
+import { toPmsReservation } from '../../src/domain/pms/cloudbeds-mapping';
+import { PmsReservation } from '../../src/domain/pms/pms.models';
+import { planStaySync } from '../../src/domain/pms/pms-stay-sync';
+import { StayAggregate } from '../../src/domain/models/domain.models';
+import { cloudbedsReservation } from '../support/cloudbeds-fixtures';
+import { stayFixture } from '../support/stay-fixtures';
+
+const AT = '2026-11-25T12:00:00.000Z';
+const LINK = { provider: 'CLOUDBEDS' as const, reservationId: 'CB-1001', syncedAt: '2026-11-20T00:00:00.000Z', conflict: null };
+
+function linkedStay(overrides: Partial<StayAggregate> = {}): StayAggregate {
+  return stayFixture({ pms: { ...LINK }, ...overrides });
+}
+
+function reservation(overrides: Parameters<typeof cloudbedsReservation>[0] = {}): PmsReservation {
+  return toPmsReservation(cloudbedsReservation(overrides), { syncedAt: AT, stayId: 'stay-test-1' });
+}
+
+describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', () => {
+  it('test_openReservation_appliesGuestDataCountsAndDates', () => {
+    const plan = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.outcome).toBe('UPDATED');
+    expect(plan.next).toMatchObject({
+      guestsCount: 3, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', nights: 4,
+      stayDatesLabel: '2026-12-10 – 2026-12-14', checkInTimestamp: '2026-12-10T00:00:00.000Z',
+      guestProfile: { name: 'Lucia Ferrer', lastNameNormalized: 'ferrer', email: 'lucia@example.com', phone: '+34 600 000 000' },
+      pms: { ...LINK, syncedAt: AT, conflict: null },
+      updatedAt: AT,
+    });
+    expect(plan.raiseConflictAlert).toBe(false);
+  });
+
+  it('test_keepsKachavaOwnedFields_villaCelebrationNotesAndLink', () => {
+    const stay = linkedStay({ internalNotes: 'VIP', villaId: 'villa-a' });
+    stay.guestProfile.celebration = 'Honeymoon';
+
+    const { next } = planStaySync(stay, reservation(), { at: AT, datesOverlap: false });
+
+    expect(next).toMatchObject({ internalNotes: 'VIP', villaId: 'villa-a', guestTokenUuid: stay.guestTokenUuid });
+    expect(next?.guestProfile.celebration).toBe('Honeymoon');
+  });
+
+  it('test_missingEmailOrPhoneInCloudbeds_keepsTheStoredValue', () => {
+    const stay = linkedStay();
+    stay.guestProfile.email = 'kept@example.com';
+
+    const { next } = planStaySync(stay, reservation({ guestList: {} }), { at: AT, datesOverlap: false });
+
+    expect(next?.guestProfile.email).toBe('kept@example.com');
+  });
+
+  it('test_zeroGuests_countsAtLeastOne', () => {
+    const { next } = planStaySync(linkedStay(), reservation({ adults: '0', children: '0' }), { at: AT, datesOverlap: false });
+
+    expect(next?.guestsCount).toBe(1);
+  });
+
+  it('test_newDatesOverlap_keepsDatesAndRaisesConflictOnce', () => {
+    const first = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: true });
+    const again = planStaySync(first.next as StayAggregate, reservation(), { at: AT, datesOverlap: true });
+
+    expect(first.outcome).toBe('CONFLICT');
+    expect(first.next).toMatchObject({ checkInDate: '2026-12-01', checkOutDate: '2026-12-05', guestsCount: 3 });
+    expect(first.next?.pms?.conflict).toBe('DATES_OVERLAP');
+    expect(first.raiseConflictAlert).toBe(true);
+    expect(again.outcome).toBe('CONFLICT');
+    expect(again.raiseConflictAlert).toBe(false);
+  });
+
+  it('test_conflictClearsWhenDatesFitAgain', () => {
+    const stay = linkedStay({ pms: { ...LINK, conflict: 'DATES_OVERLAP' } });
+
+    const plan = planStaySync(stay, reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.outcome).toBe('UPDATED');
+    expect(plan.next?.pms?.conflict).toBeNull();
+  });
+
+  it('test_sameData_isUnchangedButRefreshesSyncedAt', () => {
+    const synced = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false }).next as StayAggregate;
+
+    const plan = planStaySync(synced, reservation(), { at: '2026-11-26T00:00:00.000Z', datesOverlap: false });
+
+    expect(plan.outcome).toBe('UNCHANGED');
+    expect(plan.next?.pms?.syncedAt).toBe('2026-11-26T00:00:00.000Z');
+    expect(plan.next?.updatedAt).toBe(AT);
+  });
+
+  it('test_canceledPreArrival_cancelsWithCloudbedsReason', () => {
+    const plan = planStaySync(linkedStay(), reservation({ status: 'canceled' }), { at: AT, datesOverlap: false });
+
+    expect(plan.outcome).toBe('CANCELLED');
+    expect(plan.next).toMatchObject({ status: 'CANCELLED', cancellationReason: 'Cancelled in Cloudbeds' });
+    expect(plan.next?.statusHistory?.at(-1)).toMatchObject({ from: 'PRE_ARRIVAL', to: 'CANCELLED', by: 'Cloudbeds' });
+  });
+
+  it.each(['checked_in', 'checked_out'])('test_%s_doesNotChangeKachavaStatus', (status) => {
+    const { next } = planStaySync(linkedStay(), reservation({ status }), { at: AT, datesOverlap: false });
+
+    expect(next?.status).toBe('PRE_ARRIVAL');
+  });
+
+  it.each(['CHECKED_OUT', 'EXPIRED', 'CANCELLED'] as const)('test_closedStay_%s_isNeverModified', (status) => {
+    const plan = planStaySync(linkedStay({ status }), reservation({ status: 'canceled' }), { at: AT, datesOverlap: false });
+
+    expect(plan).toEqual({ outcome: 'UNCHANGED', next: null, raiseConflictAlert: false });
+  });
+
+  it('test_canceledWhileInHouse_isLeftForStaff', () => {
+    const plan = planStaySync(linkedStay({ status: 'ACTIVE_STAY' }), reservation({ status: 'canceled' }), {
+      at: AT, datesOverlap: false,
+    });
+
+    expect(plan.outcome).toBe('UNCHANGED');
+    expect(plan.next?.status).toBe('ACTIVE_STAY');
+  });
+});

@@ -21,6 +21,8 @@ import {
   TRIP_REPOSITORY_PORT,
   VILLA_REPOSITORY_PORT,
 } from '../../domain/ports/repository.ports';
+import { PMS_RESERVATION_REPOSITORY_PORT } from '../../domain/ports/pms.ports';
+import { FirestorePmsReservationRepository } from '../repositories/firestore-pms-reservation.repository';
 import { FirestoreNotificationReadRepository } from '../repositories/firestore-notification-read.repository';
 import { FirestoreTaskRepository } from '../repositories/firestore-task.repository';
 import { FirestoreAlertRepository } from '../repositories/firestore-alert.repository';
@@ -108,6 +110,7 @@ const providers: Provider[] = [
   firestoreBacked(SETTINGS_REPOSITORY_PORT, (db) => new FirestoreSettingsRepository(db)),
   firestoreBacked(TRIP_REPOSITORY_PORT, (db) => new FirestoreTripRepository(db)),
   firestoreBacked(TASK_REPOSITORY_PORT, (db) => new FirestoreTaskRepository(db)),
+  firestoreBacked(PMS_RESERVATION_REPOSITORY_PORT, (db) => new FirestorePmsReservationRepository(db)),
   firestoreBacked(NOTIFICATION_READ_REPOSITORY_PORT, (db) => new FirestoreNotificationReadRepository(db)),
   firestoreBacked(VILLA_REPOSITORY_PORT, (db) => new FirestoreEntityRepository(db, VILLAS_COLLECTION, 'villaId', 'Villa')),
   firestoreBacked(

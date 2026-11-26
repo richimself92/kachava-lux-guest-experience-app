@@ -3,6 +3,7 @@ import 'admin_settings.dart';
 import 'admin_villa.dart';
 import 'list_query.dart';
 import 'paged_result.dart';
+import 'pms.dart';
 import 'reservation.dart';
 import 'transport_provider.dart';
 
@@ -12,6 +13,9 @@ abstract interface class AdminSettingsRepository {
 
   /// Saves and returns the server-confirmed settings.
   Future<AdminSettings> update(AdminSettings settings);
+
+  /// `PATCH /admin/settings {pms}`: only the Cloudbeds auto-sync choice.
+  Future<AdminSettings> updatePms(PmsSettingsPatch patch);
 }
 
 /// Villas (`GET/POST/PATCH/DELETE /admin/villas`). Filters: `isActive`,
@@ -31,6 +35,14 @@ abstract interface class VillaRepository {
 
   /// Throws [VillaHasStaysException] when stays reference the villa.
   Future<void> delete(String id);
+}
+
+/// Another villa already uses that Cloudbeds room (HTTP 409 on save);
+/// [message] is the server text (may be empty).
+class PmsRoomTakenException implements Exception {
+  const PmsRoomTakenException(this.message);
+
+  final String message;
 }
 
 /// The villa has stays, so the backend keeps it (HTTP 409): deactivate it.

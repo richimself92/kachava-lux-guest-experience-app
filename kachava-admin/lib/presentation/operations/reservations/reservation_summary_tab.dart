@@ -8,6 +8,7 @@ import '../../../domain/reservation.dart';
 import '../../../domain/staff_member.dart';
 import '../../components/components.dart';
 import '../ops_fields.dart';
+import 'stay_pms_line.dart';
 
 /// Summary tab: guest link (Copy), stay facts, Resort Host, Wi-Fi and
 /// internal notes. Edits are saved with one "Save" (open stays only).
@@ -92,6 +93,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
       children: [
         _link(),
         const SizedBox(height: KachavaTokens.space4),
+        StayPmsLine(link: _d.pms, isEs: widget.isEs),
         FactRow(label: _s.villa, value: _d.row.villaName),
         FactRow(
             label: _s.dates,

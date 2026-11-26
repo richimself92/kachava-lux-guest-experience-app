@@ -1,5 +1,6 @@
 import 'catalog_values.dart';
 import 'json_read.dart';
+import 'pms.dart';
 
 /// One airport configured in Settings (`airports[]`).
 class AirportSetting {
@@ -52,6 +53,7 @@ class AdminSettings {
     this.airports = const [],
     this.transportAlertLeadHours,
     this.audit = const AuditInfo(),
+    this.pms,
   });
 
   factory AdminSettings.fromJson(Map<String, dynamic> json) => AdminSettings(
@@ -65,6 +67,9 @@ class AdminSettings {
         transportAlertLeadHours:
             JsonRead.intOrNull(json, 'transportAlertLeadHours'),
         audit: AuditInfo.fromJson(json),
+        pms: json['pms'] is Map
+            ? PmsSettings.fromJson(JsonRead.object(json, 'pms'))
+            : null,
       );
 
   /// `HH:mm` resort time.
@@ -78,6 +83,10 @@ class AdminSettings {
   /// Alert when a trip this many hours away is still unconfirmed (1-168).
   final int? transportAlertLeadHours;
   final AuditInfo audit;
+
+  /// Cloudbeds sync (`null` when the server sends none). Saved apart via
+  /// `updatePms`; never part of [toJson].
+  final PmsSettings? pms;
 
   bool get isConfigured =>
       checkInTime != null && checkOutTime != null && timeZone != null;
