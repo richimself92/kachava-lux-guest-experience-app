@@ -47,3 +47,9 @@ const Map<String, dynamic> recordedPmsSettings = {
   'lastError': 'Cloudbeds HTTP 500',
   'configured': true,
 };
+
+const Map<String, dynamic> recordedPmsRoom = {
+  'roomId': '668083-0',
+  'roomName': 'KAN(1)',
+  'roomTypeName': "Villa Ka'an — Heaven",
+};

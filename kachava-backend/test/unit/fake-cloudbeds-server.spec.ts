@@ -11,12 +11,15 @@ describe('fake Cloudbeds server (local black-box tests)', () => {
   let server: Server;
   let baseUrl: string;
   let file: string;
+  let roomsFile: string;
 
   beforeEach(async () => {
     file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cb-')), 'reservations.json');
     const items = Array.from({ length: 101 }, (_, i) => cloudbedsReservation({ reservationID: `R${i}` }));
     fs.writeFileSync(file, JSON.stringify(items));
-    server = await startFakeCloudbeds({ file, port: 0, apiKey: 'local-key' });
+    roomsFile = path.join(path.dirname(file), 'rooms.json');
+    fs.writeFileSync(roomsFile, JSON.stringify([{ roomID: '668083-0', roomName: 'KAN(1)', roomTypeName: 'Villa', maxGuests: 6 }]));
+    server = await startFakeCloudbeds({ file, roomsFile, port: 0, apiKey: 'local-key' });
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1.3`;
   });
 
@@ -41,5 +44,11 @@ describe('fake Cloudbeds server (local black-box tests)', () => {
     const result = await new CloudbedsClient({ apiKey: 'local-key', baseUrl }).fetchReservations({ checkOutFrom: '2026-01-01' });
 
     expect(result.map((r) => r.reservationID)).toEqual(['ONLY']);
+  });
+
+  it('test_getRooms_servesTheRoomsFile', async () => {
+    const rooms = await new CloudbedsClient({ apiKey: 'local-key', baseUrl, retryDelayMs: 0 }).fetchRooms();
+
+    expect(rooms.map((r) => r.roomID)).toEqual(['668083-0']);
   });
 });

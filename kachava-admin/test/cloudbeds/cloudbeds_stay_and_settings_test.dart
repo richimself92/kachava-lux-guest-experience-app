@@ -161,7 +161,8 @@ void main() {
 
     testWidgets('switch and frequency PATCH {pms:{autoSync, intervalMinutes}}',
         (tester) async {
-      final repo = await pump(tester, const PmsSettings(configured: true));
+      final repo = await pump(
+          tester, const PmsSettings(configured: true, checkEveryMinutes: 15));
       await tester.tap(find.byKey(const Key('settings-pms-auto')));
       await tester.pumpAndSettle();
       expect(repo.pmsUpdates.last.toJson(), {
@@ -176,6 +177,38 @@ void main() {
       });
       expect(repo.stored.pms?.intervalMinutes, 180);
       expect(find.text('Saved'), findsOneWidget);
+    });
+
+    testWidgets('only frequencies >= the server check are offered',
+        (tester) async {
+      await pump(
+          tester,
+          const PmsSettings(
+              configured: true, checkEveryMinutes: 360, intervalMinutes: 720));
+      await tester.tap(find.byKey(const Key('settings-pms-interval')));
+      await tester.pumpAndSettle();
+      expect(find.text('6 h'), findsWidgets);
+      expect(find.text('24 h'), findsWidgets);
+      expect(find.text('3 h'), findsNothing);
+      expect(find.text('15 min'), findsNothing);
+    });
+
+    testWidgets('a daily check renders "Every 24 h" as text with a tooltip',
+        (tester) async {
+      final repo = await pump(tester, const PmsSettings(configured: true));
+      expect(find.byKey(const Key('settings-pms-interval')), findsNothing);
+      expect(
+          find.byKey(const Key('settings-pms-interval-fixed')), findsOneWidget);
+      expect(find.text('Every 24 h'), findsOneWidget);
+      expect(
+          find.byTooltip(
+              'Automatic check runs once a day; use Sync for anything sooner.'),
+          findsOneWidget);
+      await tester.tap(find.byKey(const Key('settings-pms-auto')));
+      await tester.pumpAndSettle();
+      expect(repo.pmsUpdates.last.toJson(), {
+        'pms': {'autoSync': true, 'intervalMinutes': 1440}
+      });
     });
 
     testWidgets('a failed save keeps the server value', (tester) async {
@@ -194,6 +227,7 @@ void main() {
       await pump(tester, const PmsSettings(), isEs: true);
       expect(find.text('Sin API key'), findsOneWidget);
       expect(find.text('Sincronización automática'), findsOneWidget);
+      expect(find.text('Cada 24 h'), findsOneWidget);
     });
   });
 }

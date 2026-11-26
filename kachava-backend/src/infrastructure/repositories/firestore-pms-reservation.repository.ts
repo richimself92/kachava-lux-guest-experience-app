@@ -53,8 +53,9 @@ function searchKeywords(reservation: PmsReservation): string[] {
   return Array.from(new Set([...guestSearchKeywords(reservation.guestName), id]));
 }
 
+/** Documents saved before `roomId` existed read it as null. */
 function fromDocument(data: DocumentData | undefined): PmsReservation {
-  const stored = { ...(data ?? {}) };
+  const stored: DocumentData = { roomId: null, ...(data ?? {}) };
   delete stored[SEARCH_FIELD];
   return stored as PmsReservation;
 }

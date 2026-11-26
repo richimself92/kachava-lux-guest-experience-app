@@ -10,7 +10,8 @@ import '../operations/ops_fields.dart';
 
 /// Settings › Cloudbeds: auto-sync switch and frequency (each change is one
 /// `PATCH /admin/settings {pms}`; the UI shows only server-confirmed
-/// values), the last sync in resort time, its status and error, and the
+/// values; frequencies below the server check `checkEveryMinutes` are not
+/// offered, and a single option is plain text), the last sync in resort time, its status and error, and the
 /// connection ("Connected" / "No API key").
 class SettingsCloudbedsSection extends StatefulWidget {
   const SettingsCloudbedsSection({
@@ -35,13 +36,20 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
   PmsStrings get _s => PmsStrings(widget.isEs);
   PmsSettings get _pms => widget.settings.settings?.pms ?? const PmsSettings();
 
+  /// The stored frequency, or the nearest one the server check allows.
+  int get _interval {
+    final options = _pms.frequencyOptions;
+    final current = _pms.intervalMinutes;
+    return options.firstWhere((m) => m >= current, orElse: () => options.last);
+  }
+
   Future<void> _save({bool? autoSync, int? intervalMinutes}) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _saving = true);
     try {
       await widget.settings.savePms(PmsSettingsPatch(
         autoSync: autoSync ?? _pms.autoSync,
-        intervalMinutes: intervalMinutes ?? _pms.intervalMinutes,
+        intervalMinutes: intervalMinutes ?? _interval,
       ));
       showAdminToastOn(messenger, _s.saved);
     } catch (error) {
@@ -67,7 +75,7 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [_autoSync(), _interval(), ..._facts()],
+                children: [_autoSync(), _frequency(), ..._facts()],
               ),
             ),
           ],
@@ -89,27 +97,38 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
         ),
       );
 
-  Widget _interval() => KeyedSubtree(
-        key: ValueKey('pms-interval-${_pms.intervalMinutes}-$_saving'),
-        child: AdminDropdownFormField<int>(
-          label: _s.frequency,
-          fieldKey: const Key('settings-pms-interval'),
-          initialValue: PmsSettings.intervals.contains(_pms.intervalMinutes)
-              ? _pms.intervalMinutes
-              : null,
-          choices: [
-            for (final m in PmsSettings.intervals)
-              AdminChoice(m, _s.interval(m)),
-          ],
-          onChanged: _saving
-              ? null
-              : (v) {
-                  if (v != null && v != _pms.intervalMinutes) {
-                    _save(intervalMinutes: v);
-                  }
-                },
-          isEs: widget.isEs,
-        ),
+  Widget _frequency() {
+    final options = _pms.frequencyOptions;
+    if (options.length == 1) return _fixedFrequency(options.single);
+    return KeyedSubtree(
+      key: ValueKey('pms-interval-${_pms.intervalMinutes}-$_saving'),
+      child: AdminDropdownFormField<int>(
+        label: _s.frequency,
+        fieldKey: const Key('settings-pms-interval'),
+        initialValue: options.contains(_pms.intervalMinutes)
+            ? _pms.intervalMinutes
+            : null,
+        choices: [for (final m in options) AdminChoice(m, _s.interval(m))],
+        onChanged: _saving
+            ? null
+            : (v) {
+                if (v != null && v != _pms.intervalMinutes) {
+                  _save(intervalMinutes: v);
+                }
+              },
+        isEs: widget.isEs,
+      ),
+    );
+  }
+
+  /// The only frequency the server check allows: nothing to choose.
+  Widget _fixedFrequency(int minutes) => Row(
+        key: const Key('settings-pms-interval-fixed'),
+        children: [
+          Expanded(
+              child: FactRow(label: _s.frequency, value: _s.every(minutes))),
+          InfoTooltip(_s.checkInfo(_pms.checkEveryMinutes)),
+        ],
       );
 
   List<Widget> _facts() {

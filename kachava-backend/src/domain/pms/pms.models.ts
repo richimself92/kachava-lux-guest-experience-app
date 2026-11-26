@@ -26,7 +26,23 @@ export interface CloudbedsReservation {
   dateModified: string;
   sourceName?: string | null;
   guestList?: Record<string, CloudbedsGuest>;
-  rooms?: Array<{ roomTypeName?: string | null }>;
+  /** `roomID` is "" while Cloudbeds has not assigned a physical room yet. */
+  rooms?: Array<{ roomID?: string | null; roomName?: string | null; roomTypeName?: string | null }>;
+}
+
+/** One physical room from `getRooms` (Cloudbeds API v1.3). */
+export interface CloudbedsRoom {
+  roomID: string;
+  roomName: string;
+  roomTypeName: string;
+  maxGuests?: number;
+}
+
+/** The Cloudbeds room a Kachava villa stands for (`Villa.pmsRoom`, `GET /admin/pms/rooms`). */
+export interface PmsRoom {
+  roomId: string;
+  roomName: string;
+  roomTypeName: string;
 }
 
 export interface CloudbedsGuest {
@@ -48,6 +64,8 @@ export interface PmsReservation {
   children: number;
   checkIn: string;
   checkOut: string;
+  /** First assigned Cloudbeds room, or null while unassigned. */
+  roomId: string | null;
   roomTypeName: string | null;
   sourceName: string | null;
   modifiedAt: string;
@@ -83,15 +101,19 @@ export interface PmsSettings {
   lastError: string | null;
 }
 
-/** Wire shape: stored settings plus `configured` (read-only: the API key is present). */
+/**
+ * Wire shape: stored settings plus read-only `configured` (the API key is present) and
+ * `checkEveryMinutes` (how often the Cloud Scheduler calls the sync route).
+ */
 export interface PmsSettingsView extends PmsSettings {
   configured: boolean;
+  checkEveryMinutes: number;
 }
 
 export function defaultPmsSettings(): PmsSettings {
   return {
     autoSync: false,
-    intervalMinutes: 60,
+    intervalMinutes: 1440,
     lastSyncAt: null,
     lastSyncStatus: null,
     lastSyncSummary: null,

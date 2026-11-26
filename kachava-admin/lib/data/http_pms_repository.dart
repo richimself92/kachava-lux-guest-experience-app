@@ -1,3 +1,4 @@
+import '../domain/json_read.dart';
 import '../domain/list_query.dart';
 import '../domain/paged_result.dart';
 import '../domain/pms.dart';
@@ -17,10 +18,23 @@ class HttpPmsRepository implements PmsRepository {
 
   /// 503: no API key; 502: Cloudbeds failed (server message).
   @override
-  Future<PmsSyncSummary> sync() async {
+  Future<PmsSyncSummary> sync() =>
+      _cloudbeds(() async => PmsSyncSummary.fromJson(
+          unwrapRecord(await _client.postJson('$_path/sync', const {}))));
+
+  @override
+  Future<List<PmsRoom>> rooms() => _cloudbeds(() async {
+        final raw = await _client.getJson('$_path/rooms');
+        return [
+          for (final json in JsonRead.objects(raw, 'data'))
+            if (PmsRoom.tryParse(json) case final room?) room
+        ];
+      });
+
+  /// Calls that reach Cloudbeds: 503 no API key, 502 Cloudbeds failed.
+  static Future<T> _cloudbeds<T>(Future<T> Function() call) async {
     try {
-      return PmsSyncSummary.fromJson(
-          unwrapRecord(await _client.postJson('$_path/sync', const {})));
+      return await call();
     } on AdminApiException catch (error) {
       throw switch (error.statusCode) {
         503 => const PmsNotConfiguredException(),

@@ -63,6 +63,10 @@ class _ReservationsPmsViewState extends State<ReservationsPmsView>
   );
   int? _count;
   String? _openStayId;
+  Map<String, String> _villaNames = const {};
+
+  /// Backend maximum page: every villa of a resort-sized inventory.
+  static const ListQuery _allVillas = ListQuery(pageSize: 100);
 
   PmsStrings get _s => PmsStrings(widget.isEs);
 
@@ -70,6 +74,7 @@ class _ReservationsPmsViewState extends State<ReservationsPmsView>
   void initState() {
     super.initState();
     _refreshCount();
+    _loadVillaNames();
   }
 
   @override
@@ -92,6 +97,19 @@ class _ReservationsPmsViewState extends State<ReservationsPmsView>
       debugPrint('Cloudbeds count unavailable: $error');
     }
   }
+
+  /// Names of suggested villas; on failure the column shows "—".
+  Future<void> _loadVillaNames() async {
+    try {
+      final page = await widget.villas.list(_allVillas);
+      if (!mounted) return;
+      setState(() => _villaNames = {for (final v in page.items) v.id: v.name});
+    } catch (error) {
+      debugPrint('Villa names unavailable: $error');
+    }
+  }
+
+  void _seePending() => setState(() => _tabs.index = 1);
 
   @override
   void onRealtimeInvalidation(RealtimeInvalidation change) {
@@ -154,6 +172,7 @@ class _ReservationsPmsViewState extends State<ReservationsPmsView>
                 onSynced: _synced,
                 settings: widget.settings,
                 clock: widget.clock,
+                onSeePending: _tabs.index == 1 ? null : _seePending,
                 isEs: widget.isEs,
               ),
             ),
@@ -168,6 +187,7 @@ class _ReservationsPmsViewState extends State<ReservationsPmsView>
       pms: widget.pms,
       villas: widget.villas,
       onAssigned: _assigned,
+      villaNames: _villaNames,
       isEs: widget.isEs,
     );
   }

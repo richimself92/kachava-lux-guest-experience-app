@@ -34,7 +34,7 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
       airports: [],
       transportAlertLeadHours: null,
       pms: {
-        autoSync: false, intervalMinutes: 60, lastSyncAt: null, lastSyncStatus: null,
+        autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, lastSyncAt: null, lastSyncStatus: null,
         lastSyncSummary: null, lastError: null, configured: false,
       },
       updatedAt: null,

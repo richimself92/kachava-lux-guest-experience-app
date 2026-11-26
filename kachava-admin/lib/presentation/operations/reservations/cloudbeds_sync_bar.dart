@@ -8,6 +8,7 @@ import '../../components/components.dart';
 
 /// "Sync with Cloudbeds" (HOST_ADMIN only) with its progress and one-line
 /// outcome, plus "Last sync X min ago" from `settings.pms.lastSyncAt`.
+/// A sync that brought new reservations offers "See N to assign".
 class CloudbedsSyncBar extends StatefulWidget {
   const CloudbedsSyncBar({
     super.key,
@@ -17,6 +18,7 @@ class CloudbedsSyncBar extends StatefulWidget {
     required this.isEs,
     this.settings,
     this.clock = DateTime.now,
+    this.onSeePending,
   });
 
   final PmsRepository pms;
@@ -28,6 +30,9 @@ class CloudbedsSyncBar extends StatefulWidget {
   final ResortSettingsController? settings;
   final DateTime Function() clock;
 
+  /// Opens "To assign"; `null` hides the shortcut (e.g. already there).
+  final VoidCallback? onSeePending;
+
   @override
   State<CloudbedsSyncBar> createState() => _CloudbedsSyncBarState();
 }
@@ -36,6 +41,7 @@ class _CloudbedsSyncBarState extends State<CloudbedsSyncBar> {
   bool _syncing = false;
   String? _outcome;
   bool _failed = false;
+  int _newPending = 0;
 
   PmsStrings get _s => PmsStrings(widget.isEs);
 
@@ -43,9 +49,11 @@ class _CloudbedsSyncBarState extends State<CloudbedsSyncBar> {
     setState(() {
       _syncing = true;
       _outcome = null;
+      _newPending = 0;
     });
     try {
       final summary = await widget.pms.sync();
+      _newPending = summary.newPending;
       _show(_s.summary(summary), failed: false);
       widget.onSynced();
     } catch (error) {
@@ -79,6 +87,7 @@ class _CloudbedsSyncBarState extends State<CloudbedsSyncBar> {
       runSpacing: KachavaTokens.space1,
       children: [
         if (_outcome case final text?) _outcomeLine(text),
+        if (_seePending() case final button?) button,
         _lastSync(),
         if (widget.canSync) _button(),
         InfoTooltip(_s.syncInfo),
@@ -92,6 +101,16 @@ class _CloudbedsSyncBarState extends State<CloudbedsSyncBar> {
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: _failed ? KachavaTokens.danger : KachavaTokens.ink),
       );
+
+  Widget? _seePending() {
+    final open = widget.onSeePending;
+    if (open == null || _failed || _newPending <= 0) return null;
+    return TextButton(
+      key: const Key('pms-see-pending'),
+      onPressed: open,
+      child: Text(_s.seePending(_newPending)),
+    );
+  }
 
   Widget _lastSync() {
     final settings = widget.settings;

@@ -43,6 +43,20 @@ This directory contains the production deployment configuration for the `kachava
 ./deploy/deploy-hosting.sh
 ```
 
+## Cloudbeds sync scheduler
+The backend gets `PMS_SCHEDULER_EVERY_MINUTES=1440` (Settings shows it read-only as `pms.checkEveryMinutes`
+and rejects shorter sync intervals). One Cloud Scheduler job triggers the sync once a day; the backend runs it
+only when auto-sync is on and the interval has passed (5 min tolerance). Create it once (owner approval required):
+```bash
+gcloud scheduler jobs create http kachava-pms-sync \
+  --project=kachava-lux-guest-experience --location=us-central1 \
+  --schedule="0 6 * * *" --time-zone="America/Cancun" \
+  --http-method=POST --uri="<API>/api/v1/internal/pms/sync" \
+  --headers="X-Sync-Token=$(gcloud secrets versions access latest --secret=kachava-pms-sync-token)"
+```
+`<API>` is the Cloud Run URL; the token comes from secret `kachava-pms-sync-token` (same value the service
+mounts as `PMS_SYNC_TOKEN`). If the schedule changes, deploy with the matching `PMS_SCHEDULER_EVERY_MINUTES`.
+
 ## Storage CORS
 Admin photo uploads PUT directly to Cloud Storage with `Content-Type` and `x-goog-content-length-range`
 (signed size limit), so both headers must be allowed. Apply after creating a bucket:

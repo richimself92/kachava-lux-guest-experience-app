@@ -118,3 +118,49 @@ describe('CloudbedsClient (getReservations)', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+function roomsPage(ids: string[]) {
+  return {
+    success: true,
+    data: [{ propertyID: '668083', rooms: ids.map((id) => ({ roomID: id, roomName: `N-${id}`, roomTypeName: 'Villa', maxGuests: 6 })) }],
+    count: ids.length,
+    total: ids.length,
+  };
+}
+
+describe('CloudbedsClient (getRooms)', () => {
+  it('test_fetchRooms_sendsKeyAndPageParams_flattensProperties', async () => {
+    const { fn, calls } = scriptedFetch([jsonResponse(200, roomsPage(['668083-0', '668083-1']))]);
+
+    const rooms = await client(fn).fetchRooms();
+
+    expect(rooms.map((r) => r.roomID)).toEqual(['668083-0', '668083-1']);
+    expect(calls[0].url.pathname).toBe('/api/v1.3/getRooms');
+    expect(calls[0].headers.get('x-api-key')).toBe('cbat_test');
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({ pageSize: '100', pageNumber: '1' });
+  });
+
+  it('test_fetchRooms_pagesWhileAPageIsFull', async () => {
+    const full = Array.from({ length: 100 }, (_, i) => `R${i}`);
+    const { fn, calls } = scriptedFetch([jsonResponse(200, roomsPage(full)), jsonResponse(200, roomsPage(['R100']))]);
+
+    const rooms = await client(fn).fetchRooms();
+
+    expect(rooms).toHaveLength(101);
+    expect(calls.map((c) => c.url.searchParams.get('pageNumber'))).toEqual(['1', '2']);
+  });
+
+  it('test_fetchRooms_503_isRetriedOnce_thenThrows', async () => {
+    const { fn, calls } = scriptedFetch([jsonResponse(503, {}), jsonResponse(503, {})]);
+
+    await expect(client(fn).fetchRooms()).rejects.toThrow(new PmsUnavailableError('Cloudbeds responded 503'));
+    expect(calls).toHaveLength(2);
+  });
+
+  it('test_fetchRooms_withoutApiKey_neverCalls', async () => {
+    const { fn, calls } = scriptedFetch([]);
+
+    await expect(client(fn, { apiKey: null }).fetchRooms()).rejects.toThrow(/not configured/);
+    expect(calls).toHaveLength(0);
+  });
+});

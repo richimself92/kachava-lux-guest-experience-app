@@ -1,0 +1,25 @@
+import { defaultPmsSettings } from '../../src/domain/pms/pms.models';
+import { isDue } from '../../src/modules/pms/pms-sync.service';
+
+const LAST = '2026-11-24T12:00:00.000Z';
+const at = (iso: string) => new Date(iso);
+
+describe('isDue (scheduler interval, 5 min tolerance)', () => {
+  const daily = { ...defaultPmsSettings(), intervalMinutes: 1440 as const, lastSyncAt: LAST };
+
+  it('test_isDue_neverSynced_isDue', () => {
+    expect(isDue({ ...daily, lastSyncAt: null }, at(LAST))).toBe(true);
+  });
+
+  it('test_isDue_dailyTriggerSecondsEarly_isDue', () => {
+    expect(isDue(daily, at('2026-11-25T11:59:30.000Z'))).toBe(true);
+  });
+
+  it('test_isDue_exactlyFiveMinutesEarly_isDue', () => {
+    expect(isDue(daily, at('2026-11-25T11:55:00.000Z'))).toBe(true);
+  });
+
+  it('test_isDue_moreThanFiveMinutesEarly_isNotDue', () => {
+    expect(isDue(daily, at('2026-11-25T11:54:59.000Z'))).toBe(false);
+  });
+});

@@ -10,7 +10,7 @@ import '../../components/components.dart';
 import 'pms_assign_panel.dart';
 
 /// "To assign": PENDING Cloudbeds reservations (search by guest, sort by
-/// arrival, pages); a row opens [PmsAssignPanel].
+/// arrival, pages) with the suggested villa; a row opens [PmsAssignPanel].
 class PmsInboxTab extends StatelessWidget {
   const PmsInboxTab({
     super.key,
@@ -19,6 +19,7 @@ class PmsInboxTab extends StatelessWidget {
     required this.villas,
     required this.onAssigned,
     required this.isEs,
+    this.villaNames = const {},
   });
 
   static const String entity = 'pms-reservations';
@@ -28,6 +29,9 @@ class PmsInboxTab extends StatelessWidget {
   final VillaRepository villas;
   final ValueChanged<String> onAssigned;
   final bool isEs;
+
+  /// Villa id -> name, to show `suggestedVillaId`; unknown ids show "—".
+  final Map<String, String> villaNames;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +44,7 @@ class PmsInboxTab extends StatelessWidget {
       columns: _columns(s),
       rowId: (r) => r.reservationId,
       compactTitle: (r) => r.guestName,
-      compactSubtitle: (r) => '${_day(r.checkIn)} – ${_day(r.checkOut)}',
+      compactSubtitle: _dates,
       emptyMessage: s.noneToAssign,
       detailBuilder: (context, row, close) => row == null
           ? const SizedBox.shrink()
@@ -61,13 +65,16 @@ class PmsInboxTab extends StatelessWidget {
   String _day(String day) =>
       day.isEmpty ? '—' : ResortTime.dayLabel(day, isEs: isEs);
 
+  String _dates(PmsReservation r) => '${_day(r.checkIn)} – ${_day(r.checkOut)}';
+
+  /// Six columns (table maximum): the suggestion sits next to the guest.
   List<AdminTableColumn<PmsReservation>> _columns(PmsStrings s) => [
         AdminTableColumn(label: s.guest, text: (r) => r.guestName, flex: 3),
         AdminTableColumn(
-            label: s.arrival,
-            text: (r) => _day(r.checkIn),
-            sortField: 'checkIn'),
-        AdminTableColumn(label: s.departure, text: (r) => _day(r.checkOut)),
+            label: s.suggestedVilla,
+            text: (r) => villaNames[r.suggestedVillaId] ?? '—'),
+        AdminTableColumn(
+            label: s.dates, text: _dates, sortField: 'checkIn', flex: 3),
         AdminTableColumn(
             label: s.guests, text: (r) => s.guestsValue(r.adults, r.children)),
         AdminTableColumn(label: s.roomType, text: (r) => r.roomTypeName ?? '—'),

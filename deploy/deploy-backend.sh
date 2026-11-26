@@ -6,6 +6,8 @@ REGION="${GCP_REGION:-us-central1}"
 AR_REPO="${AR_REPO:-cloud-run-source-deploy}"
 SERVICE_NAME="${SERVICE_NAME:-kachava-backend}"
 GUEST_PORTAL_URL="${GUEST_PORTAL_URL:-https://kachava-lux-guest-experience.web.app}"
+# How often Cloud Scheduler calls POST /api/v1/internal/pms/sync (job kachava-pms-sync, daily 06:00).
+PMS_SCHEDULER_EVERY_MINUTES="${PMS_SCHEDULER_EVERY_MINUTES:-1440}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -57,7 +59,7 @@ echo "==> [3/4] Submitting Cloud Build to build & deploy ${SERVICE_NAME}..."
 cd "${REPO_ROOT}"
 gcloud builds submit \
   --config=deploy/cloudbuild.yaml \
-  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS}" \
+  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS};_PMS_SCHEDULER_EVERY_MINUTES=${PMS_SCHEDULER_EVERY_MINUTES}" \
   --project="${PROJECT_ID}" \
   .
 

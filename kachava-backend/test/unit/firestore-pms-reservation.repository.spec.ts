@@ -32,6 +32,13 @@ describe('FirestorePmsReservationRepository (pms_reservations)', () => {
     expect(await repo.findById('missing')).toBeNull();
   });
 
+  it('test_findById_documentSavedBeforeRoomId_readsRoomIdNull', async () => {
+    const { roomId: _roomId, ...legacy } = pmsReservation('CB-1');
+    fake.store(PMS_RESERVATIONS_COLLECTION).set('CB-1', legacy);
+
+    expect((await repo.findById('CB-1'))?.roomId).toBeNull();
+  });
+
   it('test_page_filtersByInboxStatusSearchesAndOrdersByCheckIn', async () => {
     await repo.save(pmsReservation('CB-1', { guestName: 'Ana Ruiz', startDate: '2026-12-20', endDate: '2026-12-22' }));
     await repo.save(pmsReservation('CB-2', { guestName: 'Bruno Ruiz', startDate: '2026-12-05', endDate: '2026-12-07' }));

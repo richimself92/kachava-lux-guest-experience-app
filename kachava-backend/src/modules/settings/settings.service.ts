@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { pmsSchedulerEveryMinutes } from '../../common/config/pms-scheduler';
 import { BusinessRuleError } from '../../domain/domain-errors';
 import { ResortSettings } from '../../domain/models/resort-config.models';
 import { PmsSettingsView } from '../../domain/pms/pms.models';
@@ -10,7 +11,7 @@ import {
 import { definedFields } from '../../common/validation/patch';
 import { UpdateSettingsDto } from './settings.dto';
 
-/** Wire shape: `pms` also says whether the Cloudbeds API key is present. */
+/** Wire shape: `pms` also says whether the Cloudbeds API key is present and how often the Scheduler checks. */
 export type ResortSettingsView = Omit<ResortSettings, 'pms'> & { pms: PmsSettingsView };
 
 @Injectable()
@@ -24,9 +25,13 @@ export class SettingsService {
     return this.toView(await this.settings.get());
   }
 
-  /** Shallow merge; `pms` merges only `autoSync` / `intervalMinutes` into the stored block. */
+  /**
+   * Shallow merge; `pms` merges only `autoSync` / `intervalMinutes` into the stored block
+   * (400 when the interval is shorter than the Scheduler check).
+   */
   async update(dto: UpdateSettingsDto, actor: string): Promise<ResortSettingsView> {
     if (dto.airports) assertUniqueAirports(dto.airports.map((a) => a.code));
+    assertIntervalNotBelowCheck(dto.pms?.intervalMinutes);
     const { pms: pmsPatch, ...rest } = dto;
     const patch = definedFields(rest) as Partial<ResortSettings>;
     if (dto.airports) {
@@ -43,8 +48,18 @@ export class SettingsService {
   }
 
   private toView(settings: ResortSettings): ResortSettingsView {
-    return { ...settings, pms: { ...settings.pms, configured: this.pms.isConfigured() } };
+    const checkEveryMinutes = pmsSchedulerEveryMinutes();
+    return { ...settings, pms: { ...settings.pms, configured: this.pms.isConfigured(), checkEveryMinutes } };
   }
+}
+
+/** Syncing more often than the Scheduler calls is impossible, so it is not accepted. */
+function assertIntervalNotBelowCheck(intervalMinutes: number | undefined): void {
+  const checkEveryMinutes = pmsSchedulerEveryMinutes();
+  if (intervalMinutes === undefined || intervalMinutes >= checkEveryMinutes) return;
+  throw new BadRequestException(
+    `pms.intervalMinutes must be at least ${checkEveryMinutes} (the scheduler checks every ${checkEveryMinutes} minutes)`,
+  );
 }
 
 function assertUniqueAirports(codes: string[]): void {

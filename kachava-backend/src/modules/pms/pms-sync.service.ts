@@ -27,6 +27,8 @@ import { VillaAvailabilityService } from '../villas/villa-availability.service';
 /** Changes made between two runs are re-read: Cloudbeds' modified stamps may lag a little. */
 export const SYNC_OVERLAP_MS = 10 * 60_000;
 const MS_PER_MINUTE = 60_000;
+/** A run may start this early: a daily Scheduler trigger is not skipped by a few seconds. */
+export const DUE_TOLERANCE_MS = 5 * MS_PER_MINUTE;
 
 export type PmsSyncResult = PmsSyncSummary & { lastSyncAt: string };
 export type ScheduledSyncResult = { ran: false } | { ran: true; summary: PmsSyncSummary };
@@ -75,8 +77,9 @@ export class PmsSyncService {
   }
 
   private async fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
+    const window = this.windowFor(current);
     try {
-      return await this.cloudbeds.fetchReservations(this.windowFor(current));
+      return await this.cloudbeds.fetchReservations(window);
     } catch (error) {
       const message = error instanceof PmsUnavailableError ? error.message : 'Cloudbeds request failed';
       await this.recordOutcome({ lastSyncStatus: 'ERROR', lastError: message });
@@ -120,9 +123,10 @@ export class PmsSyncService {
   }
 }
 
-function isDue(pms: PmsSettings, now: Date): boolean {
+/** Due once `intervalMinutes` (minus the 5 min tolerance) passed since the last run. */
+export function isDue(pms: PmsSettings, now: Date): boolean {
   if (!pms.lastSyncAt) return true;
-  return now.getTime() - Date.parse(pms.lastSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE;
+  return now.getTime() - Date.parse(pms.lastSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
 }
 
 const OUTCOME_COUNTER: Record<StaySyncOutcome, keyof PmsSyncSummary | null> = {

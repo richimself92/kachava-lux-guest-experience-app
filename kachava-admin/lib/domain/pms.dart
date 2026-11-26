@@ -51,6 +51,7 @@ class PmsSettings {
     this.lastSyncSummary,
     this.lastError,
     this.configured = false,
+    this.checkEveryMinutes = defaultCheckEveryMinutes,
   });
 
   factory PmsSettings.fromJson(Map<String, dynamic> json) {
@@ -65,8 +66,13 @@ class PmsSettings {
           : null,
       lastError: JsonRead.textOrNull(json, 'lastError'),
       configured: JsonRead.flag(json, 'configured'),
+      checkEveryMinutes: JsonRead.intOrNull(json, 'checkEveryMinutes') ??
+          defaultCheckEveryMinutes,
     );
   }
+
+  /// Server scheduler cadence when `checkEveryMinutes` is absent (daily).
+  static const int defaultCheckEveryMinutes = 1440;
 
   /// Allowed auto-sync frequencies, in minutes.
   static const List<int> intervals = [15, 30, 60, 180, 360, 720, 1440];
@@ -80,6 +86,18 @@ class PmsSettings {
   final PmsSyncSummary? lastSyncSummary;
   final String? lastError;
   final bool configured;
+
+  /// How often the server scheduler runs (read-only); no frequency below it.
+  final int checkEveryMinutes;
+
+  /// [intervals] the scheduler can honour; at least [checkEveryMinutes].
+  List<int> get frequencyOptions {
+    final options = [
+      for (final m in intervals)
+        if (m >= checkEveryMinutes) m
+    ];
+    return options.isEmpty ? [checkEveryMinutes] : options;
+  }
 }
 
 /// `PATCH /admin/settings {pms: {autoSync, intervalMinutes}}`.
@@ -112,6 +130,9 @@ class PmsReservation {
     this.roomTypeName,
     this.sourceName,
     this.stayId,
+    this.roomId,
+    this.roomName,
+    this.suggestedVillaId,
   });
 
   factory PmsReservation.fromJson(Map<String, dynamic> json) => PmsReservation(
@@ -127,6 +148,9 @@ class PmsReservation {
         roomTypeName: JsonRead.textOrNull(json, 'roomTypeName'),
         sourceName: JsonRead.textOrNull(json, 'sourceName'),
         stayId: JsonRead.textOrNull(json, 'stayId'),
+        roomId: JsonRead.textOrNull(json, 'roomId'),
+        roomName: JsonRead.textOrNull(json, 'roomName'),
+        suggestedVillaId: JsonRead.textOrNull(json, 'suggestedVillaId'),
         inboxStatus: JsonRead.text(json, 'inboxStatus'),
       );
 
@@ -148,9 +172,48 @@ class PmsReservation {
   final String? roomTypeName;
   final String? sourceName;
   final String? stayId;
+
+  /// Cloudbeds room booked (first room of the reservation), if any.
+  final String? roomId;
+  final String? roomName;
+
+  /// Villa linked to that Cloudbeds room (server-resolved), if any.
+  final String? suggestedVillaId;
   final String inboxStatus;
 
   bool get isPending => inboxStatus == pending;
+}
+
+/// A physical Cloudbeds room (`GET /admin/pms/rooms`, `villa.pmsRoom`).
+class PmsRoom {
+  const PmsRoom({
+    required this.roomId,
+    required this.roomName,
+    required this.roomTypeName,
+  });
+
+  static PmsRoom? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final json = Map<String, dynamic>.from(raw);
+    final id = JsonRead.text(json, 'roomId');
+    if (id.isEmpty) return null;
+    return PmsRoom(
+      roomId: id,
+      roomName: JsonRead.text(json, 'roomName'),
+      roomTypeName: JsonRead.text(json, 'roomTypeName'),
+    );
+  }
+
+  final String roomId;
+  final String roomName;
+  final String roomTypeName;
+
+  /// "KAN(1) · Villa Ka'an — Heaven".
+  String get label =>
+      [roomName, roomTypeName].where((part) => part.isNotEmpty).join(' · ');
+
+  Map<String, dynamic> toJson() =>
+      {'roomId': roomId, 'roomName': roomName, 'roomTypeName': roomTypeName};
 }
 
 /// `stay.pms`: the Cloudbeds reservation a stay is linked to.
@@ -208,4 +271,7 @@ abstract interface class PmsRepository {
 
   /// Creates the stay in [villaId]; returns its id (server-confirmed).
   Future<String> assign(String reservationId, String villaId);
+
+  /// Cloudbeds rooms to link villas to (HOST_ADMIN); 503/502 like [sync].
+  Future<List<PmsRoom>> rooms();
 }

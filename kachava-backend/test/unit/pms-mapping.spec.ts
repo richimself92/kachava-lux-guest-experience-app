@@ -1,4 +1,4 @@
-import { inboxStatusFor, toPmsReservation } from '../../src/domain/pms/cloudbeds-mapping';
+import { inboxStatusFor, toPmsReservation, toPmsRooms } from '../../src/domain/pms/cloudbeds-mapping';
 import { cloudbedsReservation } from '../support/cloudbeds-fixtures';
 
 const SYNCED_AT = '2026-11-25T12:00:00.000Z';
@@ -10,7 +10,7 @@ describe('Cloudbeds reservation mapping', () => {
     expect(mapped).toEqual({
       reservationId: 'CB-1001', provider: 'CLOUDBEDS', status: 'confirmed', guestName: 'Lucia Ferrer',
       email: 'lucia@example.com', phone: '+34 600 000 000', adults: 2, children: 1,
-      checkIn: '2026-12-10', checkOut: '2026-12-14', roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
+      checkIn: '2026-12-10', checkOut: '2026-12-14', roomId: null, roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
       modifiedAt: '2026-11-24T15:30:00.000Z', syncedAt: SYNCED_AT, stayId: null, inboxStatus: 'PENDING',
     });
   });
@@ -21,7 +21,7 @@ describe('Cloudbeds reservation mapping', () => {
     const mapped = toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: 'stay_1' });
 
     expect(mapped).toMatchObject({
-      email: null, phone: null, roomTypeName: null, sourceName: null, adults: 0, children: 0,
+      email: null, phone: null, roomId: null, roomTypeName: null, sourceName: null, adults: 0, children: 0,
       stayId: 'stay_1', inboxStatus: 'LINKED',
     });
   });
@@ -32,6 +32,34 @@ describe('Cloudbeds reservation mapping', () => {
     });
 
     expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null })).toMatchObject({ email: 'a@example.com', phone: '2' });
+  });
+
+  it('test_toPmsReservation_roomId_isTheFirstAssignedRoom', () => {
+    const raw = cloudbedsReservation({
+      rooms: [{ roomID: '', roomName: '', roomTypeName: 'Villa Selva' }, { roomID: ' 668083-1 ', roomName: 'KAN(2)' }],
+    });
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null })).toMatchObject({
+      roomId: '668083-1', roomTypeName: 'Villa Selva',
+    });
+  });
+
+  it('test_toPmsReservation_unassignedRooms_roomIdIsNull', () => {
+    const raw = cloudbedsReservation({ rooms: [{ roomID: '', roomTypeName: 'Villa Selva' }] });
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null }).roomId).toBeNull();
+  });
+
+  it('test_toPmsRooms_keepsIdNameTypeSortedByName', () => {
+    const rooms = toPmsRooms([
+      { roomID: '668083-1', roomName: 'KAN(2)', roomTypeName: "Villa Ka'an — Heaven", maxGuests: 6 },
+      { roomID: '668083-0', roomName: 'KAN(1)', roomTypeName: "Villa Ka'an — Heaven", maxGuests: 6 },
+    ]);
+
+    expect(rooms).toEqual([
+      { roomId: '668083-0', roomName: 'KAN(1)', roomTypeName: "Villa Ka'an — Heaven" },
+      { roomId: '668083-1', roomName: 'KAN(2)', roomTypeName: "Villa Ka'an — Heaven" },
+    ]);
   });
 
   it.each([

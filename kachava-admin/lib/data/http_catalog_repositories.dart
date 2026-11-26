@@ -58,11 +58,24 @@ class HttpVillaRepository implements VillaRepository {
 
   @override
   Future<AdminVilla> create(AdminVilla villa) =>
-      _villas.create(villa.toWriteJson());
+      _roomGuard(() => _villas.create(villa.toWriteJson()));
 
   @override
   Future<AdminVilla> update(AdminVilla villa) =>
-      _villas.update(villa.id, villa.toWriteJson());
+      _roomGuard(() => _villas.update(villa.id, villa.toWriteJson()));
+
+  /// A 409 on save means another villa already uses that Cloudbeds room.
+  static Future<AdminVilla> _roomGuard(
+      Future<AdminVilla> Function() save) async {
+    try {
+      return await save();
+    } on AdminApiException catch (error) {
+      if (error.statusCode == 409) {
+        throw PmsRoomTakenException(error.serverMessage);
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<AdminVilla> setActive(String id, bool isActive) =>

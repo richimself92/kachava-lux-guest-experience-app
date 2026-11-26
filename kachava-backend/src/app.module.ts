@@ -13,6 +13,7 @@ import { createCloudbedsClient } from './infrastructure/pms/cloudbeds.client';
 import { PmsSyncTokenGuard } from './common/guards/pms-sync-token.guard';
 import { AdminPmsController, InternalPmsController } from './modules/pms/pms.controllers';
 import { PmsInboxService } from './modules/pms/pms-inbox.service';
+import { PmsRoomsService } from './modules/pms/pms-rooms.service';
 import { PmsSyncService } from './modules/pms/pms-sync.service';
 import { FirebaseInfrastructureModule } from './infrastructure/firebase/firebase-admin.module';
 import { SystemClock } from './infrastructure/time/system-clock';
@@ -125,6 +126,7 @@ import { StaffService } from './modules/staff/staff.service';
     RealtimeEmissionInterceptor,
     PmsSyncService,
     PmsInboxService,
+    PmsRoomsService,
     PmsSyncTokenGuard,
     { provide: PMS_RESERVATIONS_PORT, useFactory: () => createCloudbedsClient() },
     { provide: CLOCK_PORT, useClass: SystemClock },

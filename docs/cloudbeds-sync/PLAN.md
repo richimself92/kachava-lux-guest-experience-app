@@ -48,3 +48,19 @@ PENDING with search/sort/pagination; row -> panel with guest, dates, adults/chil
 "Assign villa" using available_villa_field.dart for those dates. Stay detail: "Cloudbeds #ID" chip + conflict warning.
 Settings: "Cloudbeds" section: auto-sync switch, frequency select, last sync/status/error, connection text
 (Connected / No API key) with InfoTooltip. EN/ES, MUJI, keys stable.
+
+## Amendment 1 (2026-11-25) — villa suggestion, clearer inbox, daily check
+Real data: Cloudbeds has 8 physical rooms (getRooms: roomID/roomName/roomTypeName, e.g. 668083-0 "KAN(1)" "Villa Ka'an — Heaven");
+Kachava villas are "Villa 101..108"/"Villa Selva", so names don't match. Owner: suggest the villa; staff confirms.
+- Villa gets optional `pmsRoom: {roomId, roomName, roomTypeName} | null` (create/update; one villa per roomId, else 409).
+- GET /admin/pms/rooms (HOST_ADMIN) -> {data:[{roomId, roomName, roomTypeName}]}; 503 not configured, 502 Cloudbeds failure.
+- PmsReservation gains `roomId` (first non-empty rooms[].roomID, else null). Inbox rows add `suggestedVillaId`:
+  villa whose pmsRoom.roomId == roomId; else the only villa whose pmsRoom.roomTypeName == roomTypeName; else null.
+- Scheduler runs daily (06:00 America/Cancun). Env PMS_SCHEDULER_EVERY_MINUTES (default 1440) is exposed read-only as
+  settings.pms.checkEveryMinutes; PATCH rejects intervalMinutes below it (400); default intervalMinutes = 1440.
+  isDue tolerates 5 min early so a daily trigger is not skipped by seconds.
+- Admin UX: assign panel leads with one line "From Cloudbeds · choose the villa to create the stay", villa picker first
+  (pre-selected with the suggestion + "Suggested from the Cloudbeds room"), button "Create stay"; Cloudbeds facts below.
+  Inbox column "Suggested villa". Sync result with new pending shows "See N to assign" (switches tab).
+  Villa form: "Cloudbeds room" select (from /admin/pms/rooms, "None"), InfoTooltip. Settings frequency lists only
+  options >= checkEveryMinutes; a single option renders as text ("Every 24 h") with InfoTooltip.

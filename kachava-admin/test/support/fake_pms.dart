@@ -9,7 +9,9 @@ import 'fake_operations.dart';
 PmsReservation testPmsReservation(String id,
         {String guest = 'Ana Ruiz',
         String checkIn = '2026-12-01',
-        String checkOut = '2026-12-05'}) =>
+        String checkOut = '2026-12-05',
+        String? suggestedVillaId,
+        String? roomName}) =>
     PmsReservation(
       reservationId: id,
       status: 'confirmed',
@@ -23,6 +25,8 @@ PmsReservation testPmsReservation(String id,
       roomTypeName: 'Ocean Villa',
       sourceName: 'Booking.com',
       inboxStatus: PmsReservation.pending,
+      suggestedVillaId: suggestedVillaId,
+      roomName: roomName,
     );
 
 /// In-memory `/admin/pms`: PENDING [rows], a sync [summary] (or [syncError])
@@ -34,6 +38,10 @@ class FakePmsRepository implements PmsRepository {
   PmsSyncSummary summary = const PmsSyncSummary();
   Object? syncError;
   Object? assignError;
+
+  /// Cloudbeds rooms (or [roomsError]) of `GET /admin/pms/rooms`.
+  final List<PmsRoom> roomList = [];
+  Object? roomsError;
   int syncCalls = 0;
 
   /// When set, [sync] waits for it (to see the progress state).
@@ -67,5 +75,11 @@ class FakePmsRepository implements PmsRepository {
     assignments.add((reservationId, villaId));
     rows.removeWhere((r) => r.reservationId == reservationId);
     return 'stay_${assignments.length}';
+  }
+
+  @override
+  Future<List<PmsRoom>> rooms() async {
+    if (roomsError != null) throw roomsError!;
+    return List.of(roomList);
   }
 }

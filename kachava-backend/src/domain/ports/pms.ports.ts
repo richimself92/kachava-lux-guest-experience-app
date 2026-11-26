@@ -1,6 +1,6 @@
 import { PaginatedResult } from '../../common/listing/list-query';
 export { PmsUnavailableError } from '../pms/pms-errors';
-import { CloudbedsReservation, PmsInboxStatus, PmsReservation } from '../pms/pms.models';
+import { CloudbedsReservation, CloudbedsRoom, PmsInboxStatus, PmsReservation } from '../pms/pms.models';
 
 export const PMS_RESERVATIONS_PORT = Symbol('PMS_RESERVATIONS_PORT');
 export const PMS_RESERVATION_REPOSITORY_PORT = Symbol('PMS_RESERVATION_REPOSITORY_PORT');
@@ -17,6 +17,8 @@ export interface PmsReservationsPort {
   isConfigured(): boolean;
   /** Every reservation in the window, all pages; PmsUnavailableError on failure. */
   fetchReservations(window: PmsFetchWindow): Promise<CloudbedsReservation[]>;
+  /** Every physical room of the property, all pages; PmsUnavailableError on failure. */
+  fetchRooms(): Promise<CloudbedsRoom[]>;
 }
 
 export interface PmsReservationPageQuery {

@@ -54,6 +54,7 @@ class FakeSettingsRepository implements AdminSettingsRepository {
       'lastSyncStatus': p.lastSyncStatus,
       'lastError': p.lastError,
       'configured': p.configured,
+      'checkEveryMinutes': p.checkEveryMinutes,
     };
   }
 }

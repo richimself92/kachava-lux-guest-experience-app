@@ -26,10 +26,15 @@ describe('Cloudbeds reservation sync', () => {
   const assign = (id: string, villaId: string) =>
     request(t.server()).post(`${ADMIN}/pms/reservations/${id}/assign`).set(admin).send({ villaId });
   const stayDetail = async (stayId: string) => (await request(t.server()).get(`${ADMIN}/stays/${stayId}`).set(admin)).body.data;
-  const createVilla = async (name: string, capacity = 4) =>
-    (await request(t.server()).post(`${ADMIN}/villas`).set(admin).send({
-      name, category: 'Test', capacity, operationalStatus: 'AVAILABLE', housekeepingStatus: 'CLEAN', maintenanceStatus: 'OK',
-    })).body.data.id as string;
+  const postVilla = (name: string, extra: Record<string, unknown> = {}) =>
+    request(t.server()).post(`${ADMIN}/villas`).set(admin).send({
+      name, category: 'Test', capacity: 4, operationalStatus: 'AVAILABLE', housekeepingStatus: 'CLEAN', maintenanceStatus: 'OK',
+      ...extra,
+    });
+  const createVilla = async (name: string, capacity = 4) => (await postVilla(name, { capacity })).body.data.id as string;
+  const patchVilla = (villaId: string, body: Record<string, unknown>) =>
+    request(t.server()).patch(`${ADMIN}/villas/${villaId}`).set(admin).send(body);
+  const room = (roomId: string, roomTypeName = "Villa Ka'an — Heaven") => ({ roomId, roomName: `KAN-${roomId}`, roomTypeName });
 
   beforeEach(async () => {
     pms = new FakePmsReservations();
@@ -41,6 +46,7 @@ describe('Cloudbeds reservation sync', () => {
 
   afterEach(async () => {
     delete process.env.PMS_SYNC_TOKEN;
+    delete process.env.PMS_SCHEDULER_EVERY_MINUTES;
     await t.close();
   });
 
@@ -60,7 +66,7 @@ describe('Cloudbeds reservation sync', () => {
       expect(pms.windows).toEqual([{ checkOutFrom: '2026-11-20' }]);
       expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ inboxStatus: 'PENDING', adults: 2 });
       expect((await settings()).pms).toEqual({
-        autoSync: false, intervalMinutes: 60, configured: true, lastSyncAt: NOW, lastSyncStatus: 'OK',
+        autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, configured: true, lastSyncAt: NOW, lastSyncStatus: 'OK',
         lastSyncSummary: { fetched: 2, newPending: 1, updated: 0, cancelled: 0, conflicts: 0, dismissed: 1 },
         lastError: null,
       });
@@ -94,6 +100,16 @@ describe('Cloudbeds reservation sync', () => {
       expect((await settings()).pms).toMatchObject({
         lastSyncStatus: 'ERROR', lastError: 'Cloudbeds responded 401: Invalid API key', lastSyncAt: null,
       });
+    });
+
+    it('test_sync_firstRunWithoutTimeZone_is422SettingsRequiredAndCallsNoCloudbeds', async () => {
+      await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ timeZone: null });
+
+      const res = await sync();
+
+      expect(res.status).toBe(422);
+      expect(res.body).toMatchObject({ code: 'SETTINGS_REQUIRED', details: ['timeZone'] });
+      expect(pms.windows).toEqual([]);
     });
 
     it('test_sync_concierge_is403', async () => {
@@ -264,6 +280,103 @@ describe('Cloudbeds reservation sync', () => {
     });
   });
 
+  describe('GET /admin/pms/rooms', () => {
+    const rooms = () => request(t.server()).get(`${ADMIN}/pms/rooms`).set(admin);
+
+    it('test_rooms_listsIdNameTypeSortedByName', async () => {
+      pms.rooms = [
+        { roomID: '668083-1', roomName: 'KAN(2)', roomTypeName: "Villa Ka'an — Heaven", maxGuests: 6 },
+        { roomID: '668083-0', roomName: 'KAN(1)', roomTypeName: "Villa Ka'an — Heaven", maxGuests: 6 },
+      ];
+
+      const res = await rooms();
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([
+        { roomId: '668083-0', roomName: 'KAN(1)', roomTypeName: "Villa Ka'an — Heaven" },
+        { roomId: '668083-1', roomName: 'KAN(2)', roomTypeName: "Villa Ka'an — Heaven" },
+      ]);
+    });
+
+    it('test_rooms_cloudbedsFailure_is502', async () => {
+      pms.failure = new PmsUnavailableError('Cloudbeds responded 401: Invalid API key');
+
+      const res = await rooms();
+
+      expect(res.status).toBe(502);
+      expect(res.body.message).toBe('Cloudbeds responded 401: Invalid API key');
+    });
+
+    it('test_rooms_concierge_is403', async () => {
+      const concierge = await t.staffHeaders('CONCIERGE_STAFF');
+
+      expect((await request(t.server()).get(`${ADMIN}/pms/rooms`).set(concierge)).status).toBe(403);
+    });
+  });
+
+  describe('villa pmsRoom', () => {
+    it('test_villa_withoutPmsRoom_returnsNull', async () => {
+      const res = await postVilla('Villa 101');
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.pmsRoom).toBeNull();
+    });
+
+    it('test_villa_createAndUpdateWithPmsRoom_isReturnedAndNullClears', async () => {
+      const created = await postVilla('Villa 101', { pmsRoom: { ...room('668083-0'), maxGuests: 6 } });
+      const villaId = created.body.data.id;
+
+      expect(created.status).toBe(201);
+      expect(created.body.data.pmsRoom).toEqual(room('668083-0'));
+      expect((await patchVilla(villaId, { pmsRoom: room('668083-1') })).body.data.pmsRoom).toEqual(room('668083-1'));
+      expect((await request(t.server()).get(`${ADMIN}/villas/${villaId}`).set(admin)).body.data.pmsRoom).toEqual(room('668083-1'));
+      expect((await patchVilla(villaId, { capacity: 5 })).body.data.pmsRoom).toEqual(room('668083-1'));
+      expect((await patchVilla(villaId, { pmsRoom: null })).body.data.pmsRoom).toBeNull();
+    });
+
+    it('test_villa_roomIdAlreadyUsedByAnotherVilla_is409', async () => {
+      const first = (await postVilla('Villa 101', { pmsRoom: room('668083-0') })).body.data.id;
+      const second = await createVilla('Villa 102');
+
+      expect((await postVilla('Villa 103', { pmsRoom: room('668083-0') })).status).toBe(409);
+      expect((await patchVilla(second, { pmsRoom: room('668083-0') })).status).toBe(409);
+      expect((await patchVilla(first, { pmsRoom: room('668083-0') })).status).toBe(200);
+    });
+
+    it.each([
+      [{ roomId: '', roomName: 'KAN(1)', roomTypeName: 'Villa' }],
+      [{ roomName: 'KAN(1)', roomTypeName: 'Villa' }],
+      [{ roomId: 'X', roomName: 7, roomTypeName: 'Villa' }],
+      ['668083-0'],
+    ])('test_villa_invalidPmsRoom_%j_is400', async (pmsRoom) => {
+      expect((await postVilla('Villa 101', { pmsRoom })).status).toBe(400);
+    });
+  });
+
+  describe('inbox suggestedVillaId', () => {
+    const suggestions = async () => Object.fromEntries(
+      (await inbox('?inboxStatus=PENDING')).body.data.map((r: { reservationId: string; suggestedVillaId: string | null }) =>
+        [r.reservationId, r.suggestedVillaId]),
+    );
+
+    it('test_inbox_suggestsByRoomIdThenByUniqueRoomType', async () => {
+      const kan1 = (await postVilla('Villa 101', { pmsRoom: room('668083-0') })).body.data.id;
+      await postVilla('Villa 102', { pmsRoom: room('668083-1') });
+      const selva = (await postVilla('Villa Selva', { pmsRoom: room('668083-7', 'Villa Selva') })).body.data.id;
+      pms.reservations = [
+        cloudbedsReservation({ reservationID: 'CB-1', rooms: [{ roomID: '668083-0', roomTypeName: "Villa Ka'an — Heaven" }] }),
+        cloudbedsReservation({ reservationID: 'CB-2', rooms: [{ roomID: '', roomTypeName: 'villa selva' }] }),
+        cloudbedsReservation({ reservationID: 'CB-3', rooms: [{ roomID: '', roomTypeName: "Villa Ka'an — Heaven" }] }),
+        cloudbedsReservation({ reservationID: 'CB-4', rooms: [] }),
+      ];
+      await sync();
+
+      expect(await suggestions()).toEqual({ 'CB-1': kan1, 'CB-2': selva, 'CB-3': null, 'CB-4': null });
+      expect((await inbox()).body.data.find((r: { reservationId: string }) => r.reservationId === 'CB-1'))
+        .toMatchObject({ roomId: '668083-0', suggestedVillaId: kan1 });
+    });
+  });
+
   describe('POST /internal/pms/sync (scheduler)', () => {
     const internal = (token?: string) => {
       const req = request(t.server()).post(INTERNAL_SYNC);
@@ -296,12 +409,13 @@ describe('Cloudbeds reservation sync', () => {
 
     it('test_internal_autoSyncOn_runsOncePerInterval', async () => {
       process.env.PMS_SYNC_TOKEN = SYNC_TOKEN;
+      process.env.PMS_SCHEDULER_EVERY_MINUTES = '15';
       expect((await patchPms({ autoSync: true, intervalMinutes: 30 })).status).toBe(200);
 
       const first = await internal(SYNC_TOKEN);
-      clock.current = new Date('2026-11-20T12:29:00.000Z');
+      clock.current = new Date('2026-11-20T12:24:59.000Z');
       const tooSoon = await internal(SYNC_TOKEN);
-      clock.current = new Date('2026-11-20T12:30:00.000Z');
+      clock.current = new Date('2026-11-20T12:25:00.000Z');
       const due = await internal(SYNC_TOKEN);
 
       expect(first.body.data).toEqual({
@@ -313,6 +427,35 @@ describe('Cloudbeds reservation sync', () => {
   });
 
   describe('settings.pms', () => {
+    beforeEach(() => {
+      process.env.PMS_SCHEDULER_EVERY_MINUTES = '15';
+    });
+
+    it('test_settings_defaultsToADailyCheck', async () => {
+      delete process.env.PMS_SCHEDULER_EVERY_MINUTES;
+
+      expect((await settings()).pms).toMatchObject({ intervalMinutes: 1440, checkEveryMinutes: 1440 });
+    });
+
+    it('test_patchSettings_intervalBelowTheSchedulerCheck_is400', async () => {
+      process.env.PMS_SCHEDULER_EVERY_MINUTES = '60';
+
+      const below = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { intervalMinutes: 30 } });
+      const atCheck = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { intervalMinutes: 60 } });
+
+      expect(below.status).toBe(400);
+      expect(below.body.message).toBe('pms.intervalMinutes must be at least 60 (the scheduler checks every 60 minutes)');
+      expect(atCheck.status).toBe(200);
+      expect(atCheck.body.data.pms).toMatchObject({ intervalMinutes: 60, checkEveryMinutes: 60 });
+    });
+
+    it('test_patchSettings_checkEveryMinutesIsReadOnly', async () => {
+      const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { checkEveryMinutes: 1 } });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.pms.checkEveryMinutes).toBe(15);
+    });
+
     it('test_patchSettings_acceptsOnlyAutoSyncAndInterval', async () => {
       const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin)
         .send({ pms: { autoSync: true, intervalMinutes: 15, lastSyncAt: '2020-01-01T00:00:00.000Z', configured: false } });
@@ -342,11 +485,14 @@ describe('Cloudbeds sync without an API key', () => {
     const admin = await t.adminHeaders();
 
     const res = await request(t.server()).post(`${ADMIN}/pms/sync`).set(admin);
+    const rooms = await request(t.server()).get(`${ADMIN}/pms/rooms`).set(admin);
     const settings = await request(t.server()).get(`${ADMIN}/settings`).set(admin);
     await t.close();
 
     expect(res.status).toBe(503);
     expect(res.body.message).toBe('Cloudbeds is not configured');
+    expect(rooms.status).toBe(503);
+    expect(rooms.body.message).toBe('Cloudbeds is not configured');
     expect(settings.body.data.pms.configured).toBe(false);
   });
 });

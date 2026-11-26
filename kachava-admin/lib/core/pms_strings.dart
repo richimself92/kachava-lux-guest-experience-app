@@ -63,6 +63,34 @@ class PmsStrings {
   String get villaTaken =>
       _t('Villa taken on those nights', 'Villa ocupada esas noches');
   String get assignFailed => _t("Couldn't assign", 'No se pudo asignar');
+  String get assignHint => _t(
+      'From Cloudbeds · choose the villa to create the stay',
+      'De Cloudbeds · elige la villa para crear la estancia');
+  String get suggestedFromRoom => _t('Suggested from the Cloudbeds room',
+      'Sugerida por la habitación de Cloudbeds');
+  String get createStay => _t('Create stay', 'Crear estancia');
+  String stayCreatedIn(String villa) =>
+      _t('Stay created in $villa', 'Estancia creada en $villa');
+  String get suggestedVilla => _t('Suggested villa', 'Villa sugerida');
+  String seePending(int count) =>
+      _t('See $count to assign', 'Ver $count por asignar');
+
+  /// "KAN(1) · Ocean Villa" or just the room type.
+  String roomValue(PmsReservation r) =>
+      [r.roomName, r.roomTypeName].whereType<String>().join(' · ');
+
+  // Villa form.
+  String get cloudbedsRoom => _t('Cloudbeds room', 'Habitación en Cloudbeds');
+  String get cloudbedsRoomInfo => _t(
+      'Link this villa to its Cloudbeds room to suggest it when assigning '
+          'reservations.',
+      'Vincula esta villa con su habitación de Cloudbeds para sugerirla al '
+          'asignar reservas.');
+  String get noRoom => _t('None', 'Ninguna');
+  String get roomsUnavailable => _t("Couldn't load Cloudbeds rooms",
+      'No se pudieron cargar las habitaciones de Cloudbeds');
+  String get roomTaken => _t('That Cloudbeds room is linked to another villa',
+      'Esa habitación de Cloudbeds ya está vinculada a otra villa');
 
   String cloudbedsStatus(String raw) => switch (raw) {
         'not_confirmed' => _t('Not confirmed', 'Sin confirmar'),
@@ -90,6 +118,17 @@ class PmsStrings {
       'Syncs reservations from Cloudbeds on this schedule.',
       'Sincroniza las reservas de Cloudbeds con esta frecuencia.');
   String get frequency => _t('Frequency', 'Frecuencia');
+  String every(int minutes) => _t('Every ', 'Cada ') + interval(minutes);
+  String checkInfo(int minutes) => minutes == 1440
+      ? _t(
+          'Automatic check runs once a day; use Sync for anything sooner.',
+          'La revisión automática corre una vez al día; usa Sincronizar '
+              'para algo antes.')
+      : _t(
+          'Automatic check runs every ${interval(minutes)}; use Sync for '
+              'anything sooner.',
+          'La revisión automática corre cada ${interval(minutes)}; usa '
+              'Sincronizar para algo antes.');
   String interval(int minutes) =>
       minutes < 60 ? '$minutes min' : '${minutes ~/ 60} h';
   String get lastSyncLabel => _t('Last sync', 'Última sincronización');

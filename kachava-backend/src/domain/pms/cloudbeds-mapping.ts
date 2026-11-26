@@ -1,10 +1,12 @@
 import {
   CloudbedsGuest,
   CloudbedsReservation,
+  CloudbedsRoom,
   PMS_OPEN_STATUSES,
   PMS_PROVIDER,
   PmsInboxStatus,
   PmsReservation,
+  PmsRoom,
 } from './pms.models';
 
 /** Linked reservations follow their stay; others wait for a villa only while still open. */
@@ -29,6 +31,7 @@ export function toPmsReservation(
     children: countOf(raw.children),
     checkIn: raw.startDate,
     checkOut: raw.endDate,
+    roomId: firstRoomId(raw.rooms),
     roomTypeName: textOrNull(raw.rooms?.[0]?.roomTypeName),
     sourceName: textOrNull(raw.sourceName),
     modifiedAt: toIsoInstant(raw.dateModified, link.syncedAt),
@@ -36,6 +39,21 @@ export function toPmsReservation(
     stayId: link.stayId,
     inboxStatus: inboxStatusFor(raw.status, link.stayId),
   };
+}
+
+/** `GET /admin/pms/rooms` rows, sorted by room name. */
+export function toPmsRooms(raw: CloudbedsRoom[]): PmsRoom[] {
+  return raw
+    .map((room) => ({ roomId: String(room.roomID), roomName: room.roomName ?? '', roomTypeName: room.roomTypeName ?? '' }))
+    .sort((a, b) => a.roomName.localeCompare(b.roomName));
+}
+
+function firstRoomId(rooms: CloudbedsReservation['rooms']): string | null {
+  for (const room of rooms ?? []) {
+    const roomId = textOrNull(room.roomID);
+    if (roomId) return roomId;
+  }
+  return null;
 }
 
 function mainGuest(list: CloudbedsReservation['guestList']): CloudbedsGuest | undefined {
