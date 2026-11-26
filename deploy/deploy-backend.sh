@@ -43,6 +43,14 @@ for SA in "${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com" "${PROJECT_NUMBER}-
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/run.admin" --quiet >/dev/null 2>&1 || true
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/iam.serviceAccountUser" --quiet >/dev/null 2>&1 || true
 done
+# The Cloud Run runtime account must read the optional Cloudbeds secrets it mounts.
+for SECRET in kachava-cloudbeds-api-key kachava-pms-sync-token; do
+  if [[ "${PMS_SECRETS}" == *"${SECRET}"* ]]; then
+    gcloud secrets add-iam-policy-binding "${SECRET}" --project="${PROJECT_ID}" --condition=None --quiet \
+      --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
+      --role="roles/secretmanager.secretAccessor" >/dev/null
+  fi
+done
 
 echo "==> [2/4] Ensuring Artifact Registry repository '${AR_REPO}' exists in ${REGION}..."
 if ! gcloud artifacts repositories describe "${AR_REPO}" \
