@@ -13,7 +13,6 @@ Built with a custom biophilic design system (*Travertine Limestone, Raw Silk, Ob
 | **Guest Sanctuary Portal** | Firebase Hosting (`kachava-web/`) | [https://kachava-lux-guest-experience.web.app](https://kachava-lux-guest-experience.web.app) |
 | **Admin & Concierge Command Center** | Firebase Hosting (`kachava-admin/`) | [https://kachava-lux-admin.web.app](https://kachava-lux-admin.web.app) |
 | **Backend REST API** | Google Cloud Run (`us-central1`) | [https://kachava-backend-dwapx2x7fa-uc.a.run.app](https://kachava-backend-dwapx2x7fa-uc.a.run.app) |
-| **API Health & Base Endpoint** | NestJS 11 (`api/v1`) | [https://kachava-backend-dwapx2x7fa-uc.a.run.app/api/v1/health](https://kachava-backend-dwapx2x7fa-uc.a.run.app/api/v1/health) |
 
 ---
 
@@ -64,6 +63,7 @@ flowchart LR
   - Curated drinks, organic snacks, and gourmet pantry ordering with search and category filtering.
   - **Instant Stepper Reset on Order Confirmation**: Clicking `Confirmar Pedido` (`Confirm Order`) immediately resets all product steppers (`- 0 +`) back to `0` so guests can place additional replenishment orders at any time, while the top status banner tracks the active order (`⏳ Pedido Enviado · Pendiente` → `🛠️ En Preparación` → `✅ Entregado en Villa`) along with the exact ordered item quantities (`2x ...`).
 - **Curated Experiences (`explore`), Private Yacht Charter (`yacht`) & In-Villa Chef Dining (`dining`)**:
+  - **Official yacht — *Kachava Caribe* (Galeon 470 Sky)**: 47 ft 3 in (14.4 m) with a 19 ft 0 in Beach Mode beam, twin Volvo Penta D8 engines, up to 12 guests + 2 crew, 3 cabins and 2 ensuite heads, home port Puerto Cancún Marina. Commanded by Master Captain Eduardo Velasco Tadeo. Charter packages: Half-Day (4 h, included with 4N+ stays), Extended (6 h), Full-Day and Custom, with destinations Isla Mujeres, Isla Contoy and Miami.
   - Stay-bounded calendar date validation (`checkInDate .. checkOutDate`) preventing out-of-stay bookings.
   - Preset service time chips plus custom time picker (`⏰ Hora personalizada` via `showTimePicker`).
   - Clean dietary/table preference input fields with non-intrusive placeholder hints (`hintText`).
@@ -132,8 +132,10 @@ kachava-lux-guest-experience-app/
 │   └── test/                   # Admin dashboard widget tests
 ├── kachava-backend/                    # Shared NestJS 11 REST API (Clean/Hexagonal)
 │   ├── src/
-│   │   ├── modules/            # Auth, Stays, Larder, Experiences, Concierge, Folio, Sync
-│   │   └── shared/             # Firestore & Storage infrastructure adapters
+│   │   ├── modules/            # Admin, Guest, Reservations, Requests, Catalog, Conversations, Tasks, Transport, Trips, Villas, Staff, PMS, Realtime…
+│   │   ├── domain/             # Domain entities & rules
+│   │   ├── infrastructure/     # Firebase, Storage, PMS (Cloudbeds), realtime & repository adapters
+│   │   └── common/             # Config, guards, filters, interceptors, validation
 │   ├── test/                   # Jest unit & E2E API specifications
 │   └── Dockerfile              # Multi-stage Node 22 Alpine production container
 ├── deploy/                     # Cloud Run & Firebase Hosting deployment automation
@@ -154,11 +156,13 @@ kachava-lux-guest-experience-app/
 
 - **Node.js** `>= 22.x` & **npm**
 - **Flutter SDK** `>= 3.x` (with Web support enabled)
+- **Java** `>= 21` (required by the Firebase emulators, e.g. `brew install openjdk`)
+- **Firebase CLI** (`npm install -g firebase-tools`), plus `openssl` and `nc` (preinstalled on macOS)
 - **Python 3** (used by `run-local.sh` to serve prebuilt static bundles rapidly)
 
 ### Launch the Full Local Ecosystem
 
-Run the unified launcher from the repository root to start the NestJS Backend, Guest Sanctuary Portal, and Admin Command Center concurrently:
+Run the unified launcher from the repository root. It starts the Firebase emulators (Firestore + Storage, project `demo-kachava`), the NestJS Backend, the Guest Sanctuary Portal, and the Admin Command Center. The live Firestore database and bucket are never touched locally.
 
 ```bash
 # Default mode (serves prebuilt kachava-web/build/web & kachava-admin/build/web if present, or runs flutter)
@@ -166,13 +170,22 @@ Run the unified launcher from the repository root to start the NestJS Backend, G
 
 # Live development mode (forces live `flutter run -d web-server` compilation)
 ./run-local.sh --dev
+
+# Emulators + backend only (no Flutter needed)
+./run-local.sh --backend-only
+
+# If port 3001 is taken
+BACKEND_PORT=3011 ./run-local.sh
 ```
 
 Once started, the local services are available at:
 
-- **Guest Sanctuary Portal (with Demo Magic Link)**: `http://localhost:3000/?guestId=550e8400-e29b-41d4-a716-446655440000`
 - **Admin & Concierge Command Center**: `http://localhost:3002`
+- **Guest Sanctuary Portal**: `http://localhost:3000/?guestId=<uuid>` (link generated when you create a stay in the Admin)
 - **Shared NestJS Backend API**: `http://localhost:3001/api/v1`
+- **Firebase Emulator UI**: `http://127.0.0.1:4005`
+
+The local database starts **empty** (no seed or demo data): create villas, stays and catalog items from the Admin. Data is saved to `.local-data/emulator` when you stop with `Ctrl+C` and restored on the next run.
 
 ---
 

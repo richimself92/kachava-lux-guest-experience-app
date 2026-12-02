@@ -4,9 +4,9 @@
 #
 #   1. Firebase emulators: Firestore + Storage (project demo-kachava; nothing reaches Google)
 #      Data persists between runs in .local-data/emulator (--import / --export-on-exit).
-#   2. NestJS backend (backend/)                -> http://localhost:${BACKEND_PORT}/api/v1
-#   3. Guest portal (web/, Flutter Web)          -> http://localhost:${GUEST_WEB_PORT}
-#   4. Admin console (admin/, Flutter Web)       -> http://localhost:${ADMIN_WEB_PORT}
+#   2. NestJS backend (kachava-backend/)              -> http://localhost:${BACKEND_PORT}/api/v1
+#   3. Guest portal (kachava-web/, Flutter Web)      -> http://localhost:${GUEST_WEB_PORT}
+#   4. Admin console (kachava-admin/, Flutter Web)      -> http://localhost:${ADMIN_WEB_PORT}
 #
 # Usage:
 #   BACKEND_PORT=3011 ./run-local.sh                 # full stack (prebuilt web apps if present)
