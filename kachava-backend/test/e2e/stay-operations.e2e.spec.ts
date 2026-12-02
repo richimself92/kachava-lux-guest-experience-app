@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, createVillaAndStay, CreatedStay, TestApp } from '../support/test-app';
+import { FixedClock, TRIP_NOW } from '../support/trip-setup';
 
 const ADMIN = '/api/v1/admin';
 
@@ -25,7 +26,8 @@ describe('Stays, guest orders/bookings and admin operations', () => {
   }
 
   beforeEach(async () => {
-    t = await createTestApp();
+    // Pinned "now" (2026-11-20): the fixtures' check-in dates must stay in the future.
+    t = await createTestApp(undefined, { clock: new FixedClock(TRIP_NOW) });
     admin = await t.adminHeaders();
     created = await createVillaAndStay(t, { villaName: 'Villa 7', guestName: 'Ana Test' });
     stayPath = `/api/v1/stays/${created.guestTokenUuid}`;

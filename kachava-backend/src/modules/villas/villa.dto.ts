@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -10,8 +11,10 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { CatalogImageDto, LongTextDto } from '../catalog/dto/catalog-common.dto';
 import { ListQueryDto } from '../../common/listing/list-query';
 import { QueryBoolean } from '../../common/listing/query-transforms';
 import { ISO_DATE_PATTERN, LONG_TEXT_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
@@ -54,7 +57,36 @@ export class VillaPmsRoomDto {
   roomTypeName!: string;
 }
 
-export class CreateVillaDto {
+const isObject = (value: unknown): boolean => typeof value === 'object' && value !== null;
+
+/** Residence facts and occupancy policy, optional on create (a category preset fills them) and update. */
+class VillaPolicyFieldsDto {
+  @IsOptional() @IsInt() @Min(1) @Max(10)
+  bedrooms?: number | null;
+
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 1 }) @Min(0) @Max(10)
+  bathrooms?: number | null;
+
+  @IsOptional() @IsInt() @Min(1) @Max(100_000)
+  areaSqFt?: number | null;
+
+  @IsOptional() @IsInt() @Min(1) @Max(VILLA_MAX_GUESTS_LIMIT)
+  maxAdults?: number | null;
+
+  @IsOptional() @IsInt() @Min(0) @Max(10)
+  maxChildrenUnder3?: number | null;
+
+  /** A catalog upload, its bare storage path (checked by the service) or `null` to clear it. */
+  @IsOptional() @ValidateIf((dto: VillaPolicyFieldsDto) => isObject(dto.heroImage))
+  @ValidateNested() @Type(() => CatalogImageDto)
+  heroImage?: CatalogImageDto | string | null;
+
+  @IsOptional() @ValidateIf((dto: VillaPolicyFieldsDto) => dto.highlights !== null)
+  @ValidateNested() @Type(() => LongTextDto)
+  highlights?: LongTextDto | null;
+}
+
+export class CreateVillaDto extends VillaPolicyFieldsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(SHORT_TEXT_MAX)
@@ -100,7 +132,7 @@ export class CreateVillaDto {
   pmsRoom?: VillaPmsRoomDto | null;
 }
 
-export class UpdateVillaDto {
+export class UpdateVillaDto extends VillaPolicyFieldsDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()

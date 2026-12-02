@@ -35,6 +35,13 @@ export class ReservationsController {
   folio(@Param('stayId') stayId: string) {
     return this.reservations.folio(stayId);
   }
+
+  /** Short-lived signed preview of the guest's passport / ID photo: HOST_ADMIN only. */
+  @Get(':stayId/id-document')
+  @Roles('HOST_ADMIN')
+  idDocument(@Param('stayId') stayId: string) {
+    return this.reservations.idDocumentUrl(stayId);
+  }
 }
 
 /** Guest profiles per stay: staff-only (preferences, allergies, notes). */

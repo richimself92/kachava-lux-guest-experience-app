@@ -11,6 +11,7 @@ import {
   Min,
 } from 'class-validator';
 import { ListQueryDto } from '../../../common/listing/list-query';
+import { RATE_PLANS, RatePlan } from '../../../domain/catalog/catalog.models';
 import {
   EMAIL_MAX,
   ISO_DATE_PATTERN,
@@ -66,6 +67,29 @@ export class CreateReservationDto {
   @Min(1)
   @Max(50)
   guestsCount?: number;
+
+  /** STANDARD when absent. */
+  @IsOptional()
+  @IsIn(RATE_PLANS)
+  ratePlan?: RatePlan;
+
+  /** With `childrenUnder3Count`, replaces `guestsCount` (= their sum) and is checked against the villa policy. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  adultsCount?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  childrenUnder3Count?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  reservationCode?: string;
 
   @IsOptional()
   @IsString()

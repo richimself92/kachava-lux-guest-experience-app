@@ -1,6 +1,9 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
+} from 'class-validator';
 import { LANGUAGE_PATTERN, LONG_TEXT_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
+import { RATE_PLANS, RatePlan } from '../../domain/catalog/catalog.models';
 import { STAY_ACTIONS, StayAction } from '../../domain/stays/stay-transitions';
 import { StayListQueryDto } from '../admin/dto/admin.dto';
 
@@ -35,6 +38,29 @@ export class UpdateReservationDto {
   @IsOptional() @ValidateIf((_, value) => value !== null)
   @Matches(LANGUAGE_PATTERN, { message: 'language must be a language code such as en or es' })
   language?: string | null;
+
+  /** Rebuilds the package entitlements from the catalog (usage of still-included services is kept). */
+  @IsOptional()
+  @IsIn(RATE_PLANS)
+  ratePlan?: RatePlan;
+
+  /** Checked against the villa policy together with the stored (or given) children under 3. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  adultsCount?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  childrenUnder3Count?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  reservationCode?: string;
 
   /** Overrides the villa Wi-Fi for this stay only. */
   @IsOptional() @IsObject() @ValidateNested() @Type(() => StayWifiDto)

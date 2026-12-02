@@ -32,5 +32,9 @@ export class FirestoreSettingsRepository implements SettingsRepositoryPort {
 function withUnconfiguredFields(stored: Record<string, unknown> | undefined): ResortSettings {
   const defaults = unconfiguredSettings();
   const settings = { ...defaults, ...(stored as Partial<ResortSettings> | undefined) };
-  return { ...settings, pms: { ...defaults.pms, ...settings.pms } };
+  return {
+    ...settings,
+    pms: { ...defaults.pms, ...settings.pms },
+    portalContent: { ...defaults.portalContent, ...settings.portalContent },
+  };
 }

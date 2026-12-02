@@ -5,6 +5,7 @@ import {
   LarderOrderItem,
   StayAggregate,
 } from './models/domain.models';
+import { consumeEntitlement, releaseEntitlement } from './stays/package-entitlements';
 
 /** Folio line id kept for the single larder line (the shape production documents already hold). */
 const LARDER_FOLIO_ITEM_ID = 'folio-4';
@@ -33,9 +34,25 @@ export function recalculateFolioSummary(current: FolioSummary, items: FolioItem[
   };
 }
 
-/** Adds the folio line of a paid booking charged to the folio, then refreshes totals. */
+/**
+ * A booking covered by the stay's package (a remaining entitlement unit of its service/item) is
+ * complimentary: it keeps its valuation, is charged $0 and uses the unit.
+ */
+export function applyPackageEntitlement(stay: StayAggregate, booking: ExperienceBooking): void {
+  const { entitlements, consumed } = consumeEntitlement(stay.packageEntitlements ?? [], booking.serviceId, booking.itemId);
+  if (!consumed) return;
+  stay.packageEntitlements = entitlements;
+  Object.assign(booking, { isComplimentary: true, priceChargedUSD: 0 });
+}
+
+function billable(booking: ExperienceBooking): boolean {
+  if (!booking.snapshot.chargeToFolio) return false;
+  return booking.isComplimentary ? booking.originalValuationUSD > 0 : booking.priceChargedUSD > 0;
+}
+
+/** Adds the folio line of a paid (or complimentary) booking charged to the folio, then refreshes totals. */
 export function chargeBooking(stay: StayAggregate, booking: ExperienceBooking): void {
-  if (booking.snapshot.chargeToFolio && booking.priceChargedUSD > 0) {
+  if (billable(booking)) {
     stay.folioItems.push({
       folioItemId: `folio_${booking.bookingId}`,
       displayOrder: stay.folioItems.length + 1,
@@ -43,7 +60,7 @@ export function chargeBooking(stay: StayAggregate, booking: ExperienceBooking): 
       subtitle: `${booking.scheduledDate} · ${booking.scheduledTimeSlot}`,
       category: 'SERVICE',
       badgeLabel: null,
-      isComplimentary: false,
+      isComplimentary: booking.isComplimentary === true,
       originalValuationUSD: booking.originalValuationUSD,
       chargedAmountUSD: booking.priceChargedUSD,
       status: 'PRE_AUTHORIZED',
@@ -130,8 +147,12 @@ function orderFolioLine(
   };
 }
 
-/** Drops the folio line of a cancelled booking and refreshes totals. */
+/** Drops the folio line of a cancelled booking (giving back its package unit) and refreshes totals. */
 export function removeBookingCharge(stay: StayAggregate, bookingId: string): void {
+  const booking = stay.experienceBookings.find((b) => b.bookingId === bookingId);
+  if (booking?.isComplimentary) {
+    stay.packageEntitlements = releaseEntitlement(stay.packageEntitlements ?? [], booking.serviceId, booking.itemId);
+  }
   stay.folioItems = stay.folioItems.filter((item) => item.sourceRefId !== bookingId);
   stay.folioSummary = recalculateFolioSummary(stay.folioSummary, stay.folioItems);
 }

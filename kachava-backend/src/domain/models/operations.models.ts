@@ -68,6 +68,8 @@ export interface ExperienceBooking {
   scheduledTimeSlot: string;
   partySize: number;
   isIncludedWithStay: boolean;
+  /** Covered by the stay's package entitlements: charged $0 (absent on older bookings = false). */
+  isComplimentary?: boolean;
   originalValuationUSD: number;
   priceChargedUSD: number;
   metadata: Record<string, unknown>;

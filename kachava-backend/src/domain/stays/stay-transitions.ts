@@ -1,3 +1,5 @@
+import { RatePlan } from '../catalog/catalog.models';
+import { PackageEntitlement, rebuildPackageEntitlements } from './package-entitlements';
 import { BusinessRuleError } from '../domain-errors';
 import { StayAggregate, StayLifecycleStatus } from '../models/domain.models';
 import { isOpenStay } from './open-requests';
@@ -22,6 +24,12 @@ export interface StayAdminPatch {
   internalNotes?: string;
   language?: string | null;
   wifi?: { ssid?: string; password?: string };
+  ratePlan?: RatePlan;
+  adultsCount?: number;
+  childrenUnder3Count?: number;
+  reservationCode?: string;
+  /** Fresh entitlements of the new rate plan (built from the catalog by the caller). */
+  packageEntitlements?: PackageEntitlement[];
 }
 
 /**
@@ -75,6 +83,21 @@ export function applyStayAdminPatch(stay: StayAggregate, patch: StayAdminPatch, 
       wifiPasscode: patch.wifi.password?.trim() || next.villaAccess.wifiPasscode,
     };
   }
+  applyCommercialPatch(next, patch);
   next.updatedAt = at;
   return next;
+}
+
+/** Rate plan (entitlements rebuilt keeping usage), party split and reservation code. */
+function applyCommercialPatch(next: StayAggregate, patch: StayAdminPatch): void {
+  if (patch.ratePlan !== undefined) next.ratePlan = patch.ratePlan;
+  if (patch.packageEntitlements) {
+    next.packageEntitlements = rebuildPackageEntitlements(next.packageEntitlements ?? [], patch.packageEntitlements);
+  }
+  if (patch.adultsCount !== undefined || patch.childrenUnder3Count !== undefined) {
+    next.adultsCount = patch.adultsCount ?? next.adultsCount ?? next.guestsCount;
+    next.childrenUnder3Count = patch.childrenUnder3Count ?? next.childrenUnder3Count ?? 0;
+    next.guestsCount = next.adultsCount + next.childrenUnder3Count;
+  }
+  if (patch.reservationCode !== undefined) next.reservationCode = patch.reservationCode.trim() || null;
 }

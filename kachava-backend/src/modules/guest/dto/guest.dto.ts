@@ -320,3 +320,23 @@ export class CreateMidStayCheckInDto {
   @MaxLength(LONG_TEXT_MAX)
   note?: string;
 }
+
+/** `POST /stays/:guestUuid/digital-checkin`: the guest confirms the stay details (+ optional ID photo). */
+export class DigitalCheckInDto {
+  @IsBoolean()
+  guestConfirmedDetails!: boolean;
+
+  /** `storagePath` returned by `POST digital-checkin/upload-url`. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX * 2)
+  idDocumentStoragePath?: string;
+}
+
+/** `POST /stays/:guestUuid/release-waiver`: the full name typed as signature. */
+export class ReleaseWaiverDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(SHORT_TEXT_MAX)
+  fullName!: string;
+}

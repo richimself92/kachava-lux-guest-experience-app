@@ -17,8 +17,11 @@ import {
   VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
 import { StayPmsLink } from '../../domain/pms/pms.models';
+import { Villa } from '../../domain/models/resort-config.models';
+import { assertOccupancy } from '../../domain/villas/villa-policy';
 import { VillaAvailabilityService } from '../villas/villa-availability.service';
-import { buildNewStay } from './new-stay.builder';
+import { buildNewStay, partyOf } from './new-stay.builder';
+import { StayPackageService } from './stay-package.service';
 import { AdminLoginDto, CreateReservationDto } from './dto/admin.dto';
 
 export interface ReservationOrigin {
@@ -33,6 +36,7 @@ export class AdminService {
     @Inject(VILLA_REPOSITORY_PORT) private readonly villaRepo: VillaRepositoryPort,
     private readonly securityTokenService: SecurityTokenService,
     private readonly availability: VillaAvailabilityService,
+    private readonly packages: StayPackageService,
   ) {}
 
   /**
@@ -62,9 +66,7 @@ export class AdminService {
     const villa = await this.villaRepo.findById(dto.villaId);
     if (!villa) throw new EntityNotFoundError('Villa', dto.villaId);
     if (!villa.isActive) throw new BusinessRuleError(`Villa ${villa.name} is inactive`);
-    if (dto.guestsCount && dto.guestsCount > villa.capacity) {
-      throw new BusinessRuleError(`${villa.name} hosts at most ${villa.capacity} guests`);
-    }
+    assertPartyFits(villa, dto);
     await this.availability.assertVillaFree(villa, dto, { allowPastCheckIn: !!origin.pms });
     const newUuid = crypto.randomUUID();
     const magicLinkUrl = `${guestPortalBaseUrl()}/?guestId=${newUuid}`;
@@ -75,6 +77,7 @@ export class AdminService {
       now: new Date().toISOString(),
     });
     if (origin.pms) newStay.pms = { ...origin.pms };
+    newStay.packageEntitlements = await this.packages.entitlementsFor(newStay.ratePlan ?? 'STANDARD', newStay.nights);
     const created = await this.stayRepo.createStay(newStay, newReservationAlert(newStay, staff));
     return { stay: created, magicLinkUrl };
   }
@@ -119,4 +122,14 @@ function newReservationAlert(stay: StayAggregate, staff: StaffMember): Operation
     targetRef: { type: 'STAY', id: stay.stayId },
     event: 'NEW_RESERVATION',
   };
+}
+
+/** The adult/infant split is checked against the villa policy; a bare guest count against capacity. */
+function assertPartyFits(villa: Villa, dto: CreateReservationDto): void {
+  const party = partyOf(dto);
+  if (party) {
+    assertOccupancy(villa, { adults: party.adultsCount, childrenUnder3: party.childrenUnder3Count });
+  } else if (dto.guestsCount && dto.guestsCount > villa.capacity) {
+    throw new BusinessRuleError(`${villa.name} hosts at most ${villa.capacity} guests`);
+  }
 }

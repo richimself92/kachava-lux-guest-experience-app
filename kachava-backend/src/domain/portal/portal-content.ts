@@ -1,0 +1,131 @@
+import { LocalizedText } from '../catalog/catalog.models';
+import { BusinessRuleError } from '../domain-errors';
+
+/** Editorial card of the guest Home carousel: opens a catalog service or an external page. */
+export interface FeaturedSlide {
+  id: string;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  /** `https://…` URL, a bundled `assets/…` image, or a catalog upload storage path. */
+  imageUrlOrPath: string;
+  targetServiceId: string | null;
+  externalUrl: string | null;
+}
+
+export interface MapDirections {
+  address: LocalizedText;
+  coordinatesLabel: string;
+  mapUrl: string;
+}
+
+export interface ContactAndSocials {
+  messagingPhone: string;
+  reservationsEmail: string;
+  instagram: string;
+  tiktok: string;
+  facebook: string;
+  youtube: string;
+  spotify: string;
+  footerFinePrint: LocalizedText;
+}
+
+/** Guest Home content set by HOST_ADMIN (ResortSettings.portalContent). Empty = not configured. */
+export interface PortalContent {
+  welcomeTitle: LocalizedText;
+  welcomeSubtitle: LocalizedText;
+  /** Overrides the villa photo on the Home hero; '' = the villa's photo (or the bundled facade). */
+  heroImageUrlOrPath: string;
+  checkInInstructions: LocalizedText;
+  villaInformation: LocalizedText;
+  houseRules: LocalizedText;
+  mapDirections: MapDirections;
+  featuredSlides: FeaturedSlide[];
+  contactAndSocials: ContactAndSocials;
+}
+
+export const FEATURED_SLIDES_MAX = 12;
+
+const emptyText = (): LocalizedText => ({ en: '', es: '' });
+
+export function emptyPortalContent(): PortalContent {
+  return {
+    welcomeTitle: emptyText(),
+    welcomeSubtitle: emptyText(),
+    heroImageUrlOrPath: '',
+    checkInInstructions: emptyText(),
+    villaInformation: emptyText(),
+    houseRules: emptyText(),
+    mapDirections: { address: emptyText(), coordinatesLabel: '', mapUrl: '' },
+    featuredSlides: [],
+    contactAndSocials: {
+      messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
+      spotify: '', footerFinePrint: emptyText(),
+    },
+  };
+}
+
+type TextInput = { en?: string; es?: string } | undefined;
+type Input<T> = { [K in keyof T]?: T[K] extends LocalizedText ? TextInput : T[K] extends string ? string : unknown };
+
+export interface PortalContentInput extends Omit<Input<PortalContent>, 'mapDirections' | 'featuredSlides' | 'contactAndSocials'> {
+  mapDirections?: Input<MapDirections>;
+  featuredSlides?: Array<Input<FeaturedSlide> & { targetServiceId?: string | null; externalUrl?: string | null }>;
+  contactAndSocials?: Input<ContactAndSocials>;
+}
+
+const trimText = (value: TextInput): LocalizedText => ({ en: value?.en?.trim() ?? '', es: value?.es?.trim() ?? '' });
+const trim = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+const orNull = (value: unknown): string | null => trim(value) || null;
+
+/** The full block from a validated PATCH: text trimmed, absent fields empty (422 on repeated slide ids). */
+export function normalizePortalContent(input: PortalContentInput): PortalContent {
+  const slides = (input.featuredSlides ?? []).map(normalizeSlide);
+  assertUniqueSlideIds(slides);
+  return {
+    welcomeTitle: trimText(input.welcomeTitle),
+    welcomeSubtitle: trimText(input.welcomeSubtitle),
+    heroImageUrlOrPath: trim(input.heroImageUrlOrPath),
+    checkInInstructions: trimText(input.checkInInstructions),
+    villaInformation: trimText(input.villaInformation),
+    houseRules: trimText(input.houseRules),
+    mapDirections: normalizeMap(input.mapDirections),
+    featuredSlides: slides,
+    contactAndSocials: normalizeContacts(input.contactAndSocials),
+  };
+}
+
+function normalizeSlide(slide: NonNullable<PortalContentInput['featuredSlides']>[number]): FeaturedSlide {
+  return {
+    id: trim(slide.id),
+    title: trimText(slide.title),
+    subtitle: trimText(slide.subtitle),
+    imageUrlOrPath: trim(slide.imageUrlOrPath),
+    targetServiceId: orNull(slide.targetServiceId),
+    externalUrl: orNull(slide.externalUrl),
+  };
+}
+
+function normalizeMap(map: Input<MapDirections> | undefined): MapDirections {
+  return { address: trimText(map?.address), coordinatesLabel: trim(map?.coordinatesLabel), mapUrl: trim(map?.mapUrl) };
+}
+
+function normalizeContacts(c: Input<ContactAndSocials> | undefined): ContactAndSocials {
+  return {
+    messagingPhone: trim(c?.messagingPhone),
+    reservationsEmail: trim(c?.reservationsEmail),
+    instagram: trim(c?.instagram),
+    tiktok: trim(c?.tiktok),
+    facebook: trim(c?.facebook),
+    youtube: trim(c?.youtube),
+    spotify: trim(c?.spotify),
+    footerFinePrint: trimText(c?.footerFinePrint),
+  };
+}
+
+function assertUniqueSlideIds(slides: FeaturedSlide[]): void {
+  const ids = slides.map((s) => s.id);
+  const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (repeated.length > 0) {
+    throw new BusinessRuleError('Featured slide ids must be unique', repeated.map((id) => `${id} is repeated`));
+  }
+}

@@ -32,7 +32,8 @@ export { nightsBetween } from '../../domain/stays/stay-dates';
  */
 export function buildNewStay(dto: CreateReservationDto, villa: Villa, identity: NewStayIdentity): StayAggregate {
   const celebration = dto.occasion || dto.celebration || '';
-  const guestsCount = dto.guestsCount ?? 0;
+  const party = partyOf(dto);
+  const guestsCount = party ? party.adultsCount + party.childrenUnder3Count : dto.guestsCount ?? 0;
   return {
     stayId: identity.stayId, guestTokenUuid: identity.guestTokenUuid,
     magicLinkUrl: identity.magicLinkUrl, status: 'PRE_ARRIVAL', realtimeChannelId: newStayRealtimeChannelId(),
@@ -44,8 +45,16 @@ export function buildNewStay(dto: CreateReservationDto, villa: Villa, identity: 
     folioSummary: emptyFolioSummary(),
     folioItems: [], larderOrders: [], experienceBookings: [], conciergeRequests: [], midstayFeedback: [],
     internalNotes: '', statusHistory: [], cancellationReason: null,
+    ratePlan: dto.ratePlan ?? 'STANDARD', ...(party ?? {}), reservationCode: dto.reservationCode?.trim() || null,
+    packageEntitlements: [],
     createdAt: identity.now, updatedAt: identity.now,
   };
+}
+
+/** The adult / infant split when staff gave it (adults required, infants default to 0). */
+export function partyOf(dto: Pick<CreateReservationDto, 'adultsCount' | 'childrenUnder3Count'>) {
+  if (dto.adultsCount === undefined) return null;
+  return { adultsCount: dto.adultsCount, childrenUnder3Count: dto.childrenUnder3Count ?? 0 };
 }
 
 function buildGuestProfile(dto: CreateReservationDto, celebration: string): GuestProfile {

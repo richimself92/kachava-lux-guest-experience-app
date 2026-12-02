@@ -1,4 +1,4 @@
-import { chargeBooking } from '../../domain/folio-ledger';
+import { applyPackageEntitlement, chargeBooking } from '../../domain/folio-ledger';
 import {
   ConciergeMessage,
   ConciergeRequest,
@@ -49,13 +49,15 @@ export function patchPersonalization(
   return structuredClone(stay.personalization);
 }
 
-/** Stores the booking and charges it to the stored folio. */
+/** Stores the booking, prices it from the stay's package and charges it to the stored folio. */
 export function addBooking(stay: StayAggregate, booking: ExperienceBooking): ExperienceBooking {
   assertRoomFor(stay.experienceBookings, MAX_BOOKINGS_PER_STAY, 'bookings');
-  stay.experienceBookings.unshift(structuredClone(booking));
-  chargeBooking(stay, booking);
+  const priced = structuredClone(booking);
+  applyPackageEntitlement(stay, priced);
+  stay.experienceBookings.unshift(structuredClone(priced));
+  chargeBooking(stay, priced);
   touch(stay);
-  return structuredClone(booking);
+  return structuredClone(priced);
 }
 
 export function addConciergeRequest(stay: StayAggregate, request: ConciergeRequest): ConciergeRequest {

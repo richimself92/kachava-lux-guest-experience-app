@@ -1,3 +1,7 @@
+import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
+import { VillaHousekeepingStatus } from '../models/resort-config.models';
+import { RatePlan } from '../catalog/catalog.models';
+import { GuestEntitlementView, toGuestEntitlementViews } from './package-entitlements';
 import { StayPmsLink } from '../pms/pms.models';
 import { LocalizedText, ServiceSnapshot } from '../catalog/catalog.models';
 import {
@@ -50,6 +54,18 @@ export interface StayDetail extends ReservationRow {
   internalNotes: string;
   cancellationReason: string | null;
   statusHistory: StayStatusChange[];
+  ratePlan: RatePlan;
+  adultsCount: number | null;
+  childrenUnder3Count: number | null;
+  reservationCode: string | null;
+  /** With `remainingQuantity` (choice groups counted). */
+  packageEntitlements: GuestEntitlementView[];
+  /** Digital check-in (ID path hidden: `idDocumentUploaded`), waiver and express check-out request. */
+  digitalCheckIn: ReturnType<typeof toCheckInStatusView>;
+  releaseWaiver: ReturnType<typeof toWaiverView>;
+  selfCheckOutRequestedAt: string | null;
+  /** Housekeeping of the stay's villa (set by the reservations service; null when unknown). */
+  villaHousekeepingStatus: VillaHousekeepingStatus | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -92,6 +108,15 @@ export function toStayDetail(stay: StayAggregate, magicLinkBase: string): StayDe
     internalNotes: stay.internalNotes ?? '',
     cancellationReason: stay.cancellationReason ?? null,
     statusHistory: structuredClone(stay.statusHistory ?? []),
+    ratePlan: stay.ratePlan ?? 'STANDARD',
+    adultsCount: stay.adultsCount ?? null,
+    childrenUnder3Count: stay.childrenUnder3Count ?? null,
+    reservationCode: stay.reservationCode ?? null,
+    packageEntitlements: toGuestEntitlementViews(stay.packageEntitlements ?? []),
+    digitalCheckIn: toCheckInStatusView(stay),
+    releaseWaiver: toWaiverView(stay),
+    selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
+    villaHousekeepingStatus: null,
     createdAt: stay.createdAt,
     updatedAt: stay.updatedAt,
   };

@@ -2,15 +2,19 @@ import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { paginateInMemory, PaginatedResult, toListQuery } from '../../common/listing/list-query';
 import { creationAudit, definedFields, updateAudit } from '../../common/validation/patch';
+import { assertCatalogImages } from '../../domain/catalog/catalog-rules';
+import { CatalogImage, LocalizedText } from '../../domain/catalog/catalog.models';
 import { EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
 import { Villa } from '../../domain/models/resort-config.models';
 import { PmsRoom } from '../../domain/pms/pms.models';
+import { heroImageOf, villaCategoryPreset } from '../../domain/villas/villa-policy';
 import {
   STAY_REPOSITORY_PORT,
   StayRepositoryPort,
   VILLA_REPOSITORY_PORT,
   VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
+import { CatalogImageDto, LongTextDto } from '../catalog/dto/catalog-common.dto';
 import { CreateVillaDto, UpdateVillaDto, VillaListQueryDto, VillaPmsRoomDto } from './villa.dto';
 
 /** Wire shape: the villa plus `id` and the read-only name of the in-house guest (or null). */
@@ -64,6 +68,7 @@ export class VillasService {
       maintenanceNote: dto.maintenanceNote?.trim() ?? '',
       isActive: dto.isActive ?? true,
       pmsRoom: toPmsRoom(dto.pmsRoom),
+      ...policyFields(dto),
       ...creationAudit(actor),
     });
     return toView(created, new Map());
@@ -71,10 +76,15 @@ export class VillasService {
 
   async update(villaId: string, dto: UpdateVillaDto, actor: string): Promise<VillaView> {
     await this.assertRoomFree(dto.pmsRoom, villaId);
-    const { pmsRoom, ...patch } = definedFields(dto);
+    const { pmsRoom, heroImage, highlights, ...patch } = definedFields(dto);
+    const media = {
+      ...(heroImage === undefined ? {} : { heroImage: toHeroImage(heroImage) }),
+      ...(highlights === undefined ? {} : { highlights: toHighlights(highlights) }),
+    };
     const updated = await this.villas.update(villaId, (current) => ({
       ...current,
       ...patch,
+      ...media,
       wifi: patch.wifi ? { ...patch.wifi } : current.wifi,
       pmsRoom: pmsRoom === undefined ? current.pmsRoom ?? null : toPmsRoom(pmsRoom),
       ...updateAudit(actor),
@@ -118,7 +128,40 @@ export class VillasService {
 function toView(villa: Villa, guests: Map<string, string>): VillaView {
   return {
     id: villa.villaId, ...villa, pmsRoom: villa.pmsRoom ?? null, currentGuestName: guests.get(villa.villaId) ?? null,
+    bedrooms: villa.bedrooms ?? null, bathrooms: villa.bathrooms ?? null, areaSqFt: villa.areaSqFt ?? null,
+    maxAdults: villa.maxAdults ?? null, maxChildrenUnder3: villa.maxChildrenUnder3 ?? null,
+    heroImage: heroImageOf(villa.heroImage), highlights: villa.highlights ?? null,
   };
+}
+
+type PolicyFields = Pick<
+  Villa, 'bedrooms' | 'bathrooms' | 'areaSqFt' | 'maxAdults' | 'maxChildrenUnder3' | 'heroImage' | 'highlights'
+>;
+
+/** Given values win; a category preset (KAAN, KAAN_VIP, KUHUL, NAAY) fills the rest. */
+function policyFields(dto: CreateVillaDto): PolicyFields {
+  const preset = villaCategoryPreset(dto.category.trim());
+  return {
+    bedrooms: dto.bedrooms ?? preset?.bedrooms ?? null,
+    bathrooms: dto.bathrooms ?? preset?.bathrooms ?? null,
+    areaSqFt: dto.areaSqFt ?? preset?.areaSqFt ?? null,
+    maxAdults: dto.maxAdults ?? preset?.maxAdults ?? null,
+    maxChildrenUnder3: dto.maxChildrenUnder3 ?? preset?.maxChildrenUnder3 ?? null,
+    heroImage: toHeroImage(dto.heroImage),
+    highlights: dto.highlights ? toHighlights(dto.highlights) : preset?.highlights ?? null,
+  };
+}
+
+/** Only `catalog/` uploads are accepted (422). */
+function toHeroImage(input: CatalogImageDto | CatalogImage | string | null | undefined): CatalogImage | null {
+  const image = heroImageOf(input);
+  if (image) assertCatalogImages([image]);
+  return image;
+}
+
+function toHighlights(input: LongTextDto | null): LocalizedText | null {
+  if (!input) return null;
+  return { en: input.en?.trim() ?? '', es: input.es?.trim() ?? '' };
 }
 
 /** Only the three room fields are stored (extra Cloudbeds fields are dropped). */

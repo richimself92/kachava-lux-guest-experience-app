@@ -211,6 +211,7 @@ export class GuestBookingService {
       scheduledTimeSlot: dto.scheduledTimeSlot ?? '',
       partySize,
       isIncludedWithStay: service.pricing.mode === 'INCLUDED',
+      isComplimentary: false,
       originalValuationUSD: total,
       priceChargedUSD: total,
       metadata: dto.metadata ?? {},

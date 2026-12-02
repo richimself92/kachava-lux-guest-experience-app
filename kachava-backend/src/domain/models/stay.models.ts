@@ -1,4 +1,6 @@
+import { RatePlan } from '../catalog/catalog.models';
 import { StayPmsLink } from '../pms/pms.models';
+import { PackageEntitlement } from '../stays/package-entitlements';
 export type StayLifecycleStatus =
   | 'PRE_ARRIVAL'
   | 'ACTIVE_STAY'
@@ -26,6 +28,7 @@ export type AlertCategory =
   | 'LARDER'
   | 'TRANSFER'
   | 'MIDSTAY'
+  | 'CHECKIN'
   | 'CHECKOUT'
   | 'DIETARY'
   | 'RESERVATION';
@@ -139,6 +142,24 @@ export interface FolioSummary {
   approvedByStaffId: string | null;
 }
 
+/** CHECKED_IN: the stay moved in-house; VILLA_PREPARING: the host finalizes at the villa welcome. */
+export type DigitalCheckInOutcome = 'CHECKED_IN' | 'VILLA_PREPARING' | 'AWAITING_ARRIVAL';
+
+export interface DigitalCheckIn {
+  status: 'NOT_STARTED' | 'COMPLETED';
+  completedAt?: string;
+  outcome?: DigitalCheckInOutcome;
+  /** Private `/private/stays/<stayId>/concierge/identity-document/...` upload; staff-only. */
+  idDocumentStoragePath?: string | null;
+  guestConfirmedDetails?: boolean;
+}
+
+export interface ReleaseWaiver {
+  signed: boolean;
+  signedByName?: string;
+  signedAt?: string;
+}
+
 export interface StayRecord {
   stayId: string;
   guestTokenUuid: string;
@@ -177,6 +198,21 @@ export interface StayRecord {
   completedTaskIds?: string[];
   /** Cloudbeds reservation this stay was created from; absent on stays created in Kachava. */
   pms?: StayPmsLink;
+  /** Rate plan (absent on older stays = STANDARD). */
+  ratePlan?: RatePlan;
+  /** Party split checked against the villa policy; `guestsCount` = adults + children under 3. */
+  adultsCount?: number;
+  childrenUnder3Count?: number;
+  /** Booking reference shown to staff (e.g. the Cloudbeds reservation id). */
+  reservationCode?: string | null;
+  /** What the rate plan includes and how much was used (absent on older stays = none). */
+  packageEntitlements?: PackageEntitlement[];
+  /** Guest digital check-in (absent = not started). */
+  digitalCheckIn?: DigitalCheckIn;
+  /** Release & villa liability waiver signature (absent = not signed). */
+  releaseWaiver?: ReleaseWaiver;
+  /** When the guest asked for express check-out (staff still close the folio and check out). */
+  selfCheckOutRequestedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

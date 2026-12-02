@@ -39,6 +39,27 @@ export type Weekday = (typeof WEEKDAYS)[number];
 export const OFFERED_WHEN = ['BEFORE_ARRIVAL', 'DURING_STAY', 'BOTH'] as const;
 export type OfferedWhen = (typeof OFFERED_WHEN)[number];
 
+/** Stay rate plans: STANDARD (room rate) or VPO (5D/4N package). */
+export const RATE_PLANS = ['STANDARD', 'VPO'] as const;
+export type RatePlan = (typeof RATE_PLANS)[number];
+
+/** Choice groups are free codes (e.g. BESPOKE_CHOICE); options pick one side of the group. */
+export const PACKAGE_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,39}$/;
+
+/**
+ * Staff-set: this service is included in stays of `ratePlan`. `quantity` units (per night when
+ * `perNight`; transport counts round trips), optionally only `itemId`, optionally as one
+ * `choiceOption` of a `choiceGroup` (alternatives such as golf OR massages).
+ */
+export interface PackageInclusion {
+  ratePlan: RatePlan;
+  quantity: number;
+  perNight: boolean;
+  choiceGroup: string | null;
+  choiceOption: string | null;
+  itemId: string | null;
+}
+
 export const WELLNESS_LOCATIONS = ['VILLA', 'SPA', 'BOTH'] as const;
 export const SELECTION_MODES = ['SINGLE', 'MULTIPLE'] as const;
 export const TRANSPORT_PRICE_BASIS = ['PER_TRIP', 'PER_VEHICLE'] as const;
@@ -212,6 +233,8 @@ export interface CatalogService extends ServiceKindDetails, AuditTrail {
   guestForm: ServiceGuestForm;
   operation: ServiceOperation;
   status: CatalogStatus;
+  /** Rate plans that include this service (absent on older services = none). */
+  packageInclusions?: PackageInclusion[];
 }
 
 export interface VehicleCapacity {

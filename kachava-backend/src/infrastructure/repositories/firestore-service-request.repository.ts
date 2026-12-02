@@ -104,6 +104,11 @@ export class FirestoreServiceRequestRepository implements ServiceRequestReposito
     return snapshot.exists ? toEntry(snapshot.data()) : null;
   }
 
+  async countOpenForService(serviceId: string): Promise<number> {
+    const snapshot = await this.collection().where('serviceId', '==', serviceId).where('open', '==', true).count().get();
+    return snapshot.data().count;
+  }
+
   private collection(): CollectionReference {
     return this.db.collection(SERVICE_REQUESTS_COLLECTION);
   }

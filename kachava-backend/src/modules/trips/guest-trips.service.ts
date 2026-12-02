@@ -17,6 +17,7 @@ import { transitionTrip } from '../../domain/trips/trip-transitions';
 import { GuestTripView, toGuestTripView } from '../../domain/trips/trip-views';
 import { isAirportTrip, Trip } from '../../domain/trips/trip.models';
 import { TaskAutomation } from '../tasks/task-automation.service';
+import { TripPackageService } from './trip-package.service';
 import { TripFactory } from './trip-factory.service';
 import { CreateGuestTripDto } from './trip.dto';
 
@@ -33,6 +34,7 @@ export class GuestTripsService {
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
     private readonly factory: TripFactory,
     private readonly taskAutomation: TaskAutomation,
+    private readonly tripPackage: TripPackageService,
   ) {}
 
   async create(stay: StayAggregate, dto: CreateGuestTripDto): Promise<GuestTripView> {
@@ -46,7 +48,8 @@ export class GuestTripsService {
       fields: dto, stay, settings: await this.settings.get(), createdBy: 'GUEST', actor: `guest:${stay.stayId}`, now,
     });
     assertGuestLeadTime(trip.pickupAt, now, service.availability.minLeadHours);
-    const created = await this.trips.create(trip, tripAlert(trip, 'REQUESTED', newAlertId(), now.toISOString()));
+    const created = await this.tripPackage.createWith(trip, (priced) =>
+      this.trips.create(priced, tripAlert(priced, 'REQUESTED', newAlertId(), now.toISOString())));
     await this.taskAutomation.forTrip(created, created.createdByActor);
     return toGuestTripView(created);
   }
@@ -62,6 +65,7 @@ export class GuestTripsService {
       (current) => this.cancelRequested(current, actor, at),
       (next) => tripAlert(next, 'GUEST_CANCELLED', newAlertId(), at),
     );
+    await this.tripPackage.release(cancelled);
     await this.taskAutomation.cancelForSource('TRIP', tripId, GUEST_CANCELLATION_REASON, actor);
     return toGuestTripView(cancelled);
   }

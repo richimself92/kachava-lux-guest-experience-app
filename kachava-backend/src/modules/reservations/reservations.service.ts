@@ -9,8 +9,12 @@ import {
   STAY_REPOSITORY_PORT,
   StayDateField,
   StayRepositoryPort,
+  STORAGE_SIGNER_PORT,
+  StorageSignerPort,
   TRIP_REPOSITORY_PORT,
   TripRepositoryPort,
+  VILLA_REPOSITORY_PORT,
+  VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
 import {
   buildStayFolio,
@@ -26,6 +30,8 @@ import {
 } from '../../domain/stays/stay-admin-views';
 import { applyStayAdminPatch, StayAdminPatch, transitionStay } from '../../domain/stays/stay-transitions';
 import { isFinalTripStatus } from '../../domain/trips/trip.models';
+import { assertOccupancy } from '../../domain/villas/villa-policy';
+import { StayPackageService } from '../admin/stay-package.service';
 import { StayListQueryDto } from '../admin/dto/admin.dto';
 import { UpdateReservationDto } from './reservation.dto';
 
@@ -50,6 +56,9 @@ export class ReservationsService {
     @Inject(STAY_REPOSITORY_PORT) private readonly stays: StayRepositoryPort,
     @Inject(TRIP_REPOSITORY_PORT) private readonly trips: TripRepositoryPort,
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
+    @Inject(VILLA_REPOSITORY_PORT) private readonly villas: VillaRepositoryPort,
+    private readonly packages: StayPackageService,
+    @Inject(STORAGE_SIGNER_PORT) private readonly signer: StorageSignerPort,
   ) {}
 
   async list(dto: StayListQueryDto): Promise<PaginatedResult<ReservationRow>> {
@@ -59,13 +68,27 @@ export class ReservationsService {
   }
 
   async get(stayId: string): Promise<StayDetail> {
-    return toStayDetail(await this.require(stayId), magicLinkBase());
+    return this.detail(await this.require(stayId));
+  }
+
+  /** Signed read URL of the guest's ID photo (HOST_ADMIN route); 404 when none was uploaded. */
+  async idDocumentUrl(stayId: string): Promise<{ url: string; expiresAt: string | null }> {
+    const path = (await this.require(stayId)).digitalCheckIn?.idDocumentStoragePath;
+    if (!path) throw new EntityNotFoundError('ID document', stayId);
+    const signed = await this.signer.generateSignedGetUrl(path);
+    return { url: signed.downloadUrl ?? '', expiresAt: signed.expiresAt ?? null };
+  }
+
+  /** The detail plus the villa's housekeeping status (CLEAN, DIRTY, IN_PROGRESS). */
+  private async detail(stay: StayAggregate): Promise<StayDetail> {
+    const villa = await this.villas.findById(stay.villaId);
+    return { ...toStayDetail(stay, magicLinkBase()), villaHousekeepingStatus: villa?.housekeepingStatus ?? null };
   }
 
   /** Field edits apply first, then the optional status move; both commit in one transaction. */
   async update(stayId: string, dto: UpdateReservationDto, actor: string): Promise<StayDetail> {
     const { action, reason, ...fields } = definedFields(dto);
-    const patch = fields as StayAdminPatch;
+    const patch = await this.withPackage(stayId, fields as StayAdminPatch);
     const hasFields = Object.keys(patch).length > 0;
     if (!hasFields && !action) throw new BusinessRuleError('Nothing to update');
     const at = this.clock.now().toISOString();
@@ -73,7 +96,26 @@ export class ReservationsService {
       const edited = hasFields ? applyStayAdminPatch(current, patch, at) : current;
       return action ? transitionStay(edited, { action, reason }, actor, at) : edited;
     });
-    return toStayDetail(updated, magicLinkBase());
+    return this.detail(updated);
+  }
+
+  /** Checks a new party against the villa and builds the entitlements of a new rate plan. */
+  private async withPackage(stayId: string, patch: StayAdminPatch): Promise<StayAdminPatch> {
+    const touchesParty = patch.adultsCount !== undefined || patch.childrenUnder3Count !== undefined;
+    if (!touchesParty && patch.ratePlan === undefined) return patch;
+    const stay = await this.require(stayId);
+    if (touchesParty) await this.assertPartyFits(stay, patch);
+    if (patch.ratePlan === undefined) return patch;
+    return { ...patch, packageEntitlements: await this.packages.entitlementsFor(patch.ratePlan, stay.nights) };
+  }
+
+  private async assertPartyFits(stay: StayAggregate, patch: StayAdminPatch): Promise<void> {
+    const villa = await this.villas.findById(stay.villaId);
+    if (!villa) throw new EntityNotFoundError('Villa', stay.villaId);
+    assertOccupancy(villa, {
+      adults: patch.adultsCount ?? stay.adultsCount ?? stay.guestsCount,
+      childrenUnder3: patch.childrenUnder3Count ?? stay.childrenUnder3Count ?? 0,
+    });
   }
 
   async folio(stayId: string): Promise<StayFolio> {

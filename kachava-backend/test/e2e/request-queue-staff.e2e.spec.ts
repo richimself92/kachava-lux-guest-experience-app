@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { SERVICE_REQUESTS_COLLECTION } from '../../src/infrastructure/repositories/firestore-service-request.repository';
+import { FakeFirestore } from '../support/fake-firestore';
 import { createTestApp, createVillaAndStay, TestApp } from '../support/test-app';
+import { FixedClock } from '../support/trip-setup';
 
 const ADMIN = '/api/v1/admin';
 
@@ -10,7 +12,8 @@ describe('Request queue and staff roster', () => {
   let admin: Record<string, string>;
 
   beforeEach(async () => {
-    t = await createTestApp();
+    // Pinned before the hardcoded 2026-12 stay dates (check-ins may not be in the past).
+    t = await createTestApp(new FakeFirestore(), { clock: new FixedClock() });
     admin = await t.adminHeaders();
   });
 
@@ -276,6 +279,65 @@ describe('Request queue and staff roster', () => {
       expect((await create({}, concierge)).status).toBe(403);
       expect((await request(t.server()).get(`${ADMIN}/staff`).set(concierge)).status).toBe(200);
       expect((await request(t.server()).patch(`${ADMIN}/staff/nobody`).set(admin).send({ phone: '1' })).status).toBe(404);
+    });
+
+    describe('delete', () => {
+      const remove = (id: string, headers = admin) =>
+        request(t.server()).delete(`${ADMIN}/staff/${id}`).set(headers);
+
+      it('test_delete_removesTheMemberFromTheRoster', async () => {
+        const id = (await create({})).body.data.id;
+
+        const res = await remove(id);
+
+        expect(res.status).toBe(200);
+        expect(res.body.data).toEqual({ deleted: true, id });
+        expect((await request(t.server()).get(`${ADMIN}/staff/${id}`).set(admin)).status).toBe(404);
+        expect((await request(t.server()).get(`${ADMIN}/staff`).set(admin)).body.meta.total).toBe(0);
+      });
+
+      it('test_delete_onlyHostAdmin_unknownIsNotFound_andSelfIsAConflict', async () => {
+        const id = (await create({})).body.data.id;
+        const hostAdmin = await t.staffHeaders('HOST_ADMIN');
+
+        expect((await remove(id, await t.staffHeaders('CONCIERGE_STAFF'))).status).toBe(403);
+        expect((await remove('nobody')).status).toBe(404);
+        expect((await remove('staff-host_admin', hostAdmin)).status).toBe(409);
+      });
+
+      it('test_delete_ofAnOwnerOfOpenTasks_isAConflict_untilTheTaskIsClosed', async () => {
+        const id = (await create({})).body.data.id;
+        const task = await request(t.server()).post(`${ADMIN}/tasks`).set(admin)
+          .send({ title: 'Fix lamp', category: 'MAINTENANCE', ownerStaffId: id, ownerName: 'Lucia' });
+
+        const blocked = await remove(id);
+        await request(t.server()).post(`${ADMIN}/tasks/${task.body.data.id}/transition`).set(admin)
+          .send({ to: 'CANCELLED' });
+
+        expect(blocked.status).toBe(409);
+        expect(JSON.stringify(blocked.body)).toContain('1 open task');
+        expect((await remove(id)).status).toBe(200);
+      });
+
+      it('test_delete_ofAServiceResponsibleOrResortHost_isAConflict', async () => {
+        const id = (await create({})).body.data.id;
+        const created = await createVillaAndStay(t, { villaName: 'Villa Sol', guestName: 'Ana Ruiz' });
+        await request(t.server()).patch(`${ADMIN}/stays/${created.stayId}`).set(admin)
+          .send({ resortHostName: 'Lucia', resortHostStaffId: id });
+        await request(t.server()).post(`${ADMIN}/services`).set(admin).send({
+          kind: 'EXPERIENCE', section: 'EXPERIENCES', usageType: 'BOOKING', name: { en: 'Cenote', es: 'Cenote' },
+          shortDescription: { en: 'Short', es: 'Corta' }, cover: { storagePath: 'catalog/services/cover.jpg' },
+          pricing: { mode: 'PER_PERSON', amount: 50, chargeToFolio: true },
+          operation: { responsibleStaffId: id },
+        });
+
+        const blocked = await remove(id);
+
+        expect(blocked.status).toBe(409);
+        const text = JSON.stringify(blocked.body);
+        expect(text).toContain('1 service');
+        expect(text).toContain('1 open stay');
+      });
     });
   });
 });

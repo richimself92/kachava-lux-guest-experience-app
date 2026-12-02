@@ -37,6 +37,16 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, lastSyncAt: null, lastSyncStatus: null,
         lastSyncSummary: null, lastError: null, configured: false,
       },
+      // Digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
+      checkInDaysBeforeArrival: 2,
+      allowGuestIdUpload: false,
+      requireReleaseWaiver: false,
+      releaseWaiverText: { en: '', es: '' },
+      autoCheckInRequiresCleanVilla: true,
+      allowSelfCheckOut: false,
+      // Guest Home content: empty until HOST_ADMIN writes it (full shape in guest-portal-content.e2e).
+      portalContent: expect.objectContaining({ featuredSlides: [], heroImageUrlOrPath: '' }),
+      stayPolicies: null,
       updatedAt: null,
       updatedBy: null,
     });
@@ -70,6 +80,23 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
     const res = await request(t.server()).patch(`${API}/settings`).set(await t.adminHeaders()).send(patch);
 
     expect(res.status).toBe(400);
+  });
+
+  it('test_patchSettings_stayPolicies_persist_andAreValidated', async () => {
+    const headers = await t.adminHeaders();
+    const policies = {
+      quietHoursStart: '23:00', quietHoursEnd: '07:00', maxPets: 2, petsMaxCombinedLbs: 20, smokingAllowed: false,
+      eventsOnRequest: true, securityDepositUsdPerNight: 300, securityDepositMaxNights: 4, serviceFeePercent: 5,
+      vatPercent: 16, lodgingTaxPercent: 3, sanitationFeeUsdPerPerson: 4,
+    };
+    const res = await request(t.server()).patch(`${API}/settings`).set(headers).send({ stayPolicies: policies });
+    expect(res.status).toBe(200);
+    expect(res.body.data.stayPolicies).toEqual(policies);
+    const bad = await request(t.server()).patch(`${API}/settings`).set(headers)
+      .send({ stayPolicies: { ...policies, serviceFeePercent: 120, quietHoursStart: '11pm' } });
+    expect(bad.status).toBe(400);
+    const cleared = await request(t.server()).patch(`${API}/settings`).set(headers).send({ stayPolicies: null });
+    expect(cleared.body.data.stayPolicies).toBeNull();
   });
 
   it('test_patchSettings_duplicateAirportCodes_is422', async () => {
