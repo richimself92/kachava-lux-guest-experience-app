@@ -2,6 +2,9 @@ import request from 'supertest';
 import { createTestApp, createVillaAndStay, CreatedStay, TestApp } from '../support/test-app';
 import { FixedClock, patchSettings } from '../support/trip-setup';
 
+/** A UTC calendar date [days] from the system today (never behind the resort day in Cancun). */
+const daysFromToday = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
 const ADMIN = '/api/v1/admin';
 /** 2026-11-20 07:00 at the resort (America/Cancun, UTC-5). */
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -295,13 +298,15 @@ describe('Command center operations (phases 6-8)', () => {
     beforeEach(async () => {
       // Guest messages are stamped with the system clock, so the inbox runs on it too.
       await t.close();
-      t = await createTestApp();
+      t = await createTestApp(undefined, { clock: 'system' });
       admin = await t.adminHeaders();
     });
 
     it('test_guestMessages_inbox_reply_visibleToGuest_andRead', async () => {
-      const ana = await createVillaAndStay(t, { villaName: 'Villa 1', guestName: 'Ana Peña' });
-      const bruno = await createVillaAndStay(t, { villaName: 'Villa 2', guestName: 'Bruno Test' });
+      // On the system clock, so the stay starts tomorrow (the default dates would be in the past).
+      const dates = { checkIn: daysFromToday(1), checkOut: daysFromToday(4) };
+      const ana = await createVillaAndStay(t, { villaName: 'Villa 1', guestName: 'Ana Peña', ...dates });
+      const bruno = await createVillaAndStay(t, { villaName: 'Villa 2', guestName: 'Bruno Test', ...dates });
       const guestPath = `/api/v1/stays/${ana.guestTokenUuid}`;
       const thread = await request(t.server()).post(`${guestPath}/concierge-requests`)
         .send({ title: 'Towels', details: 'Two more please', photoStoragePath: `private/stays/${ana.stayId}/concierge/r1/photo.jpg` });
