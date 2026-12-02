@@ -49,7 +49,11 @@ test.describe('Phase A: guest magic link reliability', () => {
     const stay = (await (await guestApi(request, world.guestId).get()).json()).data;
     expect(stay.guestProfile.name).toBe(world.guestName);
     expect(stay).toMatchObject({ checkInDate: world.checkIn, checkOutDate: world.checkOut });
-    expect(home).toContain(stay.stayDatesLabel);
+    // The Home dates block shows each day as "Dec 05 · Saturday" (Check-In / Check-Out).
+    const day = (iso: string) =>
+      new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: '2-digit', timeZone: 'UTC' });
+    expect(home).toContain(day(stay.checkInDate));
+    expect(home).toContain(day(stay.checkOutDate));
     expect(home).toContain('Before arrival');
     expect(home).toContain('1.3 In villa'); // the catalog's in-villa services group, never a hardcoded list
     expect(home).not.toMatch(DEMO_MARKERS);

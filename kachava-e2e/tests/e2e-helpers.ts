@@ -1,8 +1,8 @@
-import { expect, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
-export const ADMIN_DASHBOARD_URL = 'http://localhost:3002';
+export const ADMIN_DASHBOARD_URL = process.env.E2E_ADMIN_URL ?? 'http://localhost:3002';
 export const API_BASE_URL = process.env.E2E_API_BASE_URL ?? 'http://localhost:3011/api/v1';
 const ARTIFACT_SCREENSHOT_DIR = path.resolve(
   __dirname,
@@ -78,11 +78,20 @@ export async function waitForFlutterSemantics(
     .locator('flt-semantics, [role="button"], flt-glass-pane, flutter-view')
     .first()
     .waitFor({ state: 'attached', timeout: timeoutMs });
+  // Case-insensitive: the Brand Assets design upper-cases table headers, KPIs and labels.
   await expect
-    .poll(async () => await readSemanticsSnapshot(page), {
+    .poll(async () => (await readSemanticsSnapshot(page)).toLowerCase(), {
       timeout: timeoutMs,
       intervals: [250, 500, 1000],
     })
-    .toContain(expectedText);
+    .toContain(expectedText.toLowerCase());
   return readSemanticsSnapshot(page);
+}
+
+/**
+ * The list search of the screen on show. Other workspaces stay mounted (offstage) with their own
+ * "Search" fields, so only the visible one is the target.
+ */
+export function visibleSearch(page: Page): Locator {
+  return page.getByRole('textbox', { name: 'Search' }).filter({ visible: true }).first();
 }

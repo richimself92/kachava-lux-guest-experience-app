@@ -1,7 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { attachErrorMonitor, waitForFlutterSemantics } from './e2e-helpers';
+import { attachErrorMonitor, waitForFlutterSemantics, visibleSearch } from './e2e-helpers';
 import { adminApi, createActiveService, guestApi, Json, resortDay, runTag, ZONE } from './guest-world';
 
 /**
@@ -47,7 +47,7 @@ async function choose(page: Page, dropdown: RegExp, option: string): Promise<voi
 }
 
 async function search(page: Page, text: string): Promise<void> {
-  await typeInto(page, page.getByRole('textbox', { name: 'Search' }).first(), text);
+  await typeInto(page, visibleSearch(page), text);
 }
 
 async function openAdmin(page: Page): Promise<void> {

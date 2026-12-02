@@ -1,5 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { attachErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics } from './e2e-helpers';
+import { attachErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics, visibleSearch } from './e2e-helpers';
 import { adminApi, GUEST_URL, guestApi, prepareGuestWorld, resortDay, tab } from './guest-world';
 
 /**
@@ -45,7 +45,7 @@ test.describe('ADR-012 real time (admin :3002 ↔ guest :3000)', () => {
     await adminPage.goto(ADMIN_URL);
     await button(adminPage, 'Guests').first().click();
     await adminPage.getByRole('tab', { name: 'Messages' }).click();
-    await typeInto(adminPage, adminPage.getByRole('textbox', { name: 'Search' }).first(), world.tag);
+    await typeInto(adminPage, visibleSearch(adminPage), world.tag);
     await button(adminPage, new RegExp(world.guestName)).first().click();
     await waitForFlutterSemantics(adminPage, `${world.tag} hello`);
 
