@@ -9,28 +9,41 @@ class StatusTone {
   final Color line;
 }
 
-/// Kachava Lux MUJI tokens, shared with the admin Command Center.
+/// Kachava Lux brand tokens (`Kachava Lux - Brand Assets/4. Color Palette`),
+/// shared with the admin Command Center.
 ///
-/// Contrast (WCAG): ink 12.9 / muted 4.8 on paper; ink 13.7 / muted 5.1 on
-/// surface; ink 11.9 / brand 6.8 on wash; onBrand 7.8 on brand. Muted on
-/// wash is only 4.47, so text on wash is always [ink] or [brand].
-/// [lineStrong] (1.8:1) is decorative; focus is shown in [ink] at 1.5px.
+/// Contrast (WCAG): ink 13.3 / muted 5.8 / brand 5.8 on paper; ink 14.4 /
+/// muted 6.3 / brand 6.3 on surface; ink 12.3 / muted 5.3 / brand 5.4 on wash;
+/// onBrand 6.3 on brand and 9.2 on brandDeep. [olive], [gold] and
+/// [goldEditorial] are below 4.5:1, so they are decorative only (rules,
+/// ornaments), never text. [lineStrong] is a 1px champagne border; focus is
+/// shown in [ink] at 1.5px.
 abstract final class KachavaColors {
-  // Neutrals: warm paper and ink.
-  static const Color paper = Color(0xFFF4F2EC);
-  static const Color surface = Color(0xFFFAF9F5);
-  static const Color wash = Color(0xFFECE9E1);
-  static const Color ink = Color(0xFF2A2A28);
-  static const Color muted = Color(0xFF6B6A65);
-  static const Color faint = Color(0xFFA3A097);
-  static const Color line = Color(0xFFD9D6CD);
-  static const Color lineStrong = Color(0xFFC2BEB2);
+  // Neutrals: ivory paper and warm ink.
+  static const Color paper = Color(0xFFF3EFE6);
+  static const Color surface = Color(0xFFFAF8F4);
+  static const Color wash = Color(0xFFECE6DA);
+  static const Color ink = Color(0xFF2C241B);
+  static const Color muted = Color(0xFF6A5A46);
+  static const Color faint = Color(0xFFA69A85);
+  static const Color line = Color(0xFFDDD4C3);
+  static const Color lineStrong = Color(0xFFC7B79E);
 
-  // The single accent.
-  static const Color brand = Color(0xFF6D4627);
+  // Primary earth brown.
+  static const Color brand = Color(0xFF705836);
   static const Color primary = brand;
-  static const Color brandDeep = Color(0xFF55361D);
-  static const Color onBrand = Color(0xFFFAF9F5);
+  static const Color brandDeep = Color(0xFF51412C);
+  static const Color onBrand = surface;
+
+  // Decorative accents (never text, never green).
+  static const Color olive = Color(0xFFA49B70);
+  static const Color gold = Color(0xFFAD7800);
+  static const Color goldEditorial = Color(0xFFAC8952);
+  static const List<Color> decorativeAccents = [olive, gold, goldEditorial];
+
+  // Warm cinematic scrim over the Home villa hero (top → bottom).
+  static const Color heroScrimTop = Color(0x40251B16);
+  static const Color heroScrimBottom = Color(0x8023170E);
 
   // Status colours carry meaning only (text / wash / line).
   static const Color pendingText = Color(0xFF8F611A);

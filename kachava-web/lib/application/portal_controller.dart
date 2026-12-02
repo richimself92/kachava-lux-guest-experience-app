@@ -205,6 +205,11 @@ class PortalController extends ChangeNotifier {
     return result;
   }
 
+  /// Runs a guest write with the shared refresh / link-expiry handling.
+  Future<ApiResult<T>> write<T>(
+          Future<ApiResult<T>> Function(GuestApi api, String guestUuid) call) =>
+      _write(() => call(api, _guestUuid));
+
   void _stopBackground() {
     _sync?.dispose();
     _sync = null;

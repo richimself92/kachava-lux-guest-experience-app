@@ -3,10 +3,17 @@ import 'package:flutter/material.dart';
 import 'kachava_colors.dart';
 
 const double _r = 2;
+const double _rLarge = 4;
 const BorderRadius _radius = BorderRadius.all(Radius.circular(_r));
+const BorderRadius _radiusLarge = BorderRadius.all(Radius.circular(_rLarge));
 const RoundedRectangleBorder _square =
     RoundedRectangleBorder(borderRadius: _radius);
+
+/// Subtle divider rule (#DDD4C3): app bar, tab bar, dividers.
 const BorderSide _hairline = BorderSide(color: KachavaColors.line);
+
+/// 1px champagne border (#C7B79E) of cards, inputs, menus and outlines.
+const BorderSide _border = BorderSide(color: KachavaColors.lineStrong);
 const Duration _motion = Duration(milliseconds: 220);
 const Curve _ease = Cubic(0.2, 0, 0, 1);
 const TextStyle _onInk = TextStyle(fontSize: 14, color: KachavaColors.onBrand);
@@ -33,7 +40,8 @@ class QuietFadeTransitionsBuilder extends PageTransitionsBuilder {
           opacity: animation.drive(CurveTween(curve: _ease)), child: child);
 }
 
-/// MUJI component themes: elevation 0, radius 2, hairlines, no tint.
+/// Kachava Lux component themes: elevation 0 (no shadows), 2px controls,
+/// 4px surfaces, 1px champagne borders, no tint.
 abstract final class KachavaComponentThemes {
   static final PageTransitionsTheme pageTransitions =
       PageTransitionsTheme(builders: {
@@ -56,7 +64,7 @@ abstract final class KachavaComponentThemes {
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: _radius, side: _hairline),
+    shape: RoundedRectangleBorder(borderRadius: _radiusLarge, side: _border),
   );
 
   static FilledButtonThemeData filledButton(TextStyle text) =>
@@ -91,7 +99,7 @@ abstract final class KachavaComponentThemes {
           shape: _square,
           backgroundColor: KachavaColors.surface,
           foregroundColor: KachavaColors.ink,
-          side: const BorderSide(color: KachavaColors.lineStrong),
+          side: _border,
         ),
       );
 
@@ -115,8 +123,8 @@ abstract final class KachavaComponentThemes {
     checkmarkColor: KachavaColors.ink,
     elevation: 0,
     pressElevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: _radius, side: _hairline),
-    side: _hairline,
+    shape: RoundedRectangleBorder(borderRadius: _radius, side: _border),
+    side: _border,
     labelStyle: TextStyle(fontSize: 14, color: KachavaColors.ink),
     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
   );
@@ -126,9 +134,9 @@ abstract final class KachavaComponentThemes {
     fillColor: KachavaColors.surface,
     hintStyle: TextStyle(fontSize: 16, color: KachavaColors.faint),
     labelStyle: TextStyle(fontSize: 15, color: KachavaColors.muted),
-    border: OutlineInputBorder(borderRadius: _radius, borderSide: _hairline),
+    border: OutlineInputBorder(borderRadius: _radius, borderSide: _border),
     enabledBorder:
-        OutlineInputBorder(borderRadius: _radius, borderSide: _hairline),
+        OutlineInputBorder(borderRadius: _radius, borderSide: _border),
     focusedBorder: OutlineInputBorder(
         borderRadius: _radius,
         borderSide: BorderSide(color: KachavaColors.ink, width: 1.5)),
@@ -145,14 +153,14 @@ abstract final class KachavaComponentThemes {
     modalElevation: 0,
     dragHandleColor: KachavaColors.lineStrong,
     shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(_r))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(_rLarge))),
   );
 
   static const DialogThemeData dialog = DialogThemeData(
     backgroundColor: KachavaColors.surface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: _radius, side: _hairline),
+    shape: RoundedRectangleBorder(borderRadius: _radiusLarge, side: _border),
   );
 
   static const SnackBarThemeData snackBar = SnackBarThemeData(
@@ -197,7 +205,7 @@ abstract final class KachavaComponentThemes {
     color: KachavaColors.surface,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
-    shape: RoundedRectangleBorder(borderRadius: _radius, side: _hairline),
+    shape: RoundedRectangleBorder(borderRadius: _radius, side: _border),
   );
 
   static const ProgressIndicatorThemeData progress = ProgressIndicatorThemeData(

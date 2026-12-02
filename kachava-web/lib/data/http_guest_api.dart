@@ -10,6 +10,9 @@ import '../domain/json_read.dart';
 import '../domain/stay.dart';
 import '../domain/trip.dart';
 import 'guest_api.dart';
+import 'upload_ticket.dart';
+
+export 'upload_ticket.dart';
 
 /// REST client for the guest routes. The guest link UUID is the bearer
 /// credential (`Authorization: Bearer <guestUuid>`); responses arrive in the
@@ -248,15 +251,25 @@ class HttpGuestApi implements GuestApi {
 
   @override
   Future<ApiResult<String>> uploadPhoto(String guestUuid, PickedPhoto photo,
-      {String? threadId}) async {
-    final signed = await _send(
-        'POST', 'stays/$guestUuid/concierge-requests/upload-url',
+          {String? threadId}) =>
+      _upload(guestUuid, 'concierge-requests/upload-url', photo,
+          {if (threadId != null) 'requestId': threadId});
+
+  @override
+  Future<ApiResult<String>> uploadIdDocument(
+          String guestUuid, PickedPhoto photo) =>
+      _upload(guestUuid, 'digital-checkin/upload-url', photo, const {});
+
+  /// Asks [signPath] for a signed ticket, then sends the bytes to Storage.
+  Future<ApiResult<String>> _upload(
+      String guestUuid, String signPath, PickedPhoto photo, Json extra) async {
+    final signed = await _send('POST', 'stays/$guestUuid/$signPath',
         guestUuid: guestUuid,
         body: {
           'fileName': photo.fileName,
           'contentType': photo.contentType,
           'fileSizeBytes': photo.bytes.length,
-          if (threadId != null) 'requestId': threadId,
+          ...extra,
         });
     if (signed is ApiFailed<Object?>) {
       return ApiFailed(signed.kind, signed.message);
@@ -266,69 +279,32 @@ class HttpGuestApi implements GuestApi {
     if (photo.bytes.length > ticket.maxBytes) {
       return const ApiFailed(FailureKind.invalid);
     }
-    return _putBytes(ticket, photo);
+    return SignedUploader(_client, timeout).put(ticket, photo);
   }
 
-  /// Sends the bytes exactly as signed: the ticket's method and headers.
-  Future<ApiResult<String>> _putBytes(
-      UploadTicket ticket, PickedPhoto photo) async {
-    try {
-      final request = http.Request(ticket.method, Uri.parse(ticket.uploadUrl))
-        ..headers.addAll(ticket.headers)
-        ..bodyBytes = photo.bytes;
-      final response = await _client.send(request).timeout(timeout);
-      await response.stream.drain<void>();
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return const ApiFailed(FailureKind.unreachable);
-      }
-      return ApiOk(ticket.storagePath);
-    } on TimeoutException {
-      return const ApiFailed(FailureKind.unreachable);
-    } on http.ClientException {
-      return const ApiFailed(FailureKind.unreachable);
-    }
-  }
+  @override
+  Future<ApiResult<void>> signWaiver(String guestUuid, String fullName) =>
+      _command('POST', 'stays/$guestUuid/release-waiver',
+          guestUuid: guestUuid, body: {'fullName': fullName});
+
+  @override
+  Future<ApiResult<void>> digitalCheckIn(String guestUuid,
+          {String? idDocumentStoragePath}) =>
+      _command('POST', 'stays/$guestUuid/digital-checkin',
+          guestUuid: guestUuid,
+          body: {
+            'guestConfirmedDetails': true,
+            if (idDocumentStoragePath != null)
+              'idDocumentStoragePath': idDocumentStoragePath,
+          });
+
+  @override
+  Future<ApiResult<void>> expressCheckOut(String guestUuid) =>
+      _command('POST', 'stays/$guestUuid/express-checkout',
+          guestUuid: guestUuid);
 
   @override
   void dispose() {
     if (_ownsClient) _client.close();
   }
-}
-
-/// Signed direct-to-Storage upload returned by `upload-url`.
-class UploadTicket {
-  const UploadTicket({
-    required this.uploadUrl,
-    required this.method,
-    required this.headers,
-    required this.storagePath,
-    required this.maxBytes,
-  });
-
-  /// Null when the server ticket is incomplete (nothing is guessed).
-  static UploadTicket? fromJson(Json json) {
-    final method = asString(json['method']).toUpperCase();
-    final uploadUrl = asString(json['uploadUrl']);
-    final storagePath = asString(json['storagePath']);
-    final maxBytes = asInt(json['maxBytes']);
-    if (uploadUrl.isEmpty || storagePath.isEmpty || maxBytes == null) {
-      return null;
-    }
-    if (method != 'PUT' && method != 'POST') return null;
-    return UploadTicket(
-      uploadUrl: uploadUrl,
-      method: method,
-      headers: {
-        for (final e in asJson(json['headers']).entries) e.key: '${e.value}'
-      },
-      storagePath: storagePath,
-      maxBytes: maxBytes,
-    );
-  }
-
-  final String uploadUrl;
-  final String method;
-  final Map<String, String> headers;
-  final String storagePath;
-  final int maxBytes;
 }

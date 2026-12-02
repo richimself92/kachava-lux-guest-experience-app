@@ -344,6 +344,60 @@ void main() {
     ]);
   });
 
+  test('digital check-in, waiver and express check-out routes', () async {
+    final calls = <String>[];
+    final api = HttpGuestApi(
+      baseUrl: _base,
+      client: MockClient((r) async {
+        calls.add('${r.method} ${r.url.path} ${r.body}');
+        return _json({'data': const {}}, 201);
+      }),
+    );
+    final results = [
+      await api.signWaiver(guestUuid, 'Ana Ruiz'),
+      await api.digitalCheckIn(guestUuid,
+          idDocumentStoragePath: '/private/stays/s1/id.jpg'),
+      await api.digitalCheckIn(guestUuid),
+      await api.expressCheckOut(guestUuid),
+    ];
+    expect(results, everyElement(isA<ApiOk<void>>()));
+    const p = '/api/v1/stays/$guestUuid';
+    expect(calls, [
+      'POST $p/release-waiver {"fullName":"Ana Ruiz"}',
+      'POST $p/digital-checkin {"guestConfirmedDetails":true,"idDocumentStoragePath":"/private/stays/s1/id.jpg"}',
+      'POST $p/digital-checkin {"guestConfirmedDetails":true}',
+      'POST $p/express-checkout ',
+    ]);
+  });
+
+  test('ID photo: signed by the check-in upload-url, then PUT', () async {
+    final calls = <String>[];
+    final api = HttpGuestApi(
+      baseUrl: _base,
+      client: MockClient((r) async {
+        calls.add('${r.method} ${r.url.host}${r.url.path}');
+        if (r.url.path.endsWith('/upload-url')) {
+          return _json({
+            'data': {
+              'uploadUrl': 'https://storage.test/bucket/id',
+              'method': 'PUT',
+              'headers': {'Content-Type': 'image/jpeg'},
+              'storagePath': '/private/stays/s1/id.jpg',
+              'maxBytes': 10485760,
+            },
+          });
+        }
+        return http.Response('', 200);
+      }),
+    );
+    final r = await api.uploadIdDocument(guestUuid, samplePhoto);
+    expect((r as ApiOk<String>).value, '/private/stays/s1/id.jpg');
+    expect(calls, [
+      'POST api.test/api/v1/stays/$guestUuid/digital-checkin/upload-url',
+      'PUT storage.test/bucket/id',
+    ]);
+  });
+
   test('chat thread is type ask in the Resort Host chat category', () async {
     late Map<String, dynamic> body;
     final api = HttpGuestApi(

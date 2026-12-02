@@ -12,6 +12,15 @@ FakeGuestApi _api() => FakeGuestApi(
       catalog: fullCatalog(),
     );
 
+/// Home scrolls (hero, dates, summary above the journey): bring the row in
+/// view before tapping it.
+Future<void> _tapVisible(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('step 1 open before arrival with numbered rows and progress',
       (tester) async {
@@ -36,8 +45,7 @@ void main() {
 
   testWidgets('a future step expands to a read-only preview', (tester) async {
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('step-2')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'step-2');
     expect(find.text('2.1 Pool bar'), findsOneWidget);
     final row = tester.widget<InkWell>(find.byKey(const Key('task-2.1')));
     expect(row.onTap, isNull);
@@ -101,8 +109,7 @@ void main() {
   testWidgets('section row opens Services filtered and titled; Back returns',
       (tester) async {
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('task-1.3')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'task-1.3');
     expect(find.byKey(const Key('screen-services')), findsOneWidget);
     expect(find.text('1.3 Villa stocking'), findsOneWidget);
     expect(find.text('1 services'), findsNothing);
@@ -137,8 +144,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('wifi-button')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'wifi-button');
     expect(copied, ['sea-breeze-77']);
     expect(find.text('Casa-Ceiba · sea-breeze-77'), findsOneWidget);
     expect(find.text('Wi-Fi password copied'), findsOneWidget);

@@ -32,6 +32,10 @@ class L10n {
   String get myRequests => _t('My requests', 'Mis solicitudes');
   String get resortHost => 'Resort Host';
   String get languageToggle => _t('Language', 'Idioma');
+  String get includedInPackage =>
+      _t('Included in package ✓', 'Incluido en tu paquete ✓');
+  String get villaHeroAlt =>
+      _t('Kachava Lux villa facade', 'Fachada de una villa Kachava Lux');
 
   // Access & loading
   String get accessTitle => _t('Guest access', 'Acceso de huésped');

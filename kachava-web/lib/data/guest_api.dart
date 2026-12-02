@@ -86,5 +86,19 @@ abstract interface class GuestApi {
   Future<ApiResult<String>> uploadPhoto(String guestUuid, PickedPhoto photo,
       {String? threadId});
 
+  /// `POST /stays/:uuid/release-waiver` (typed full-name signature).
+  Future<ApiResult<void>> signWaiver(String guestUuid, String fullName);
+
+  /// Signed upload of the passport / ID photo; returns its storage path.
+  Future<ApiResult<String>> uploadIdDocument(
+      String guestUuid, PickedPhoto photo);
+
+  /// `POST /stays/:uuid/digital-checkin` (details confirmed by the guest).
+  Future<ApiResult<void>> digitalCheckIn(String guestUuid,
+      {String? idDocumentStoragePath});
+
+  /// `POST /stays/:uuid/express-checkout` (departure day, in house).
+  Future<ApiResult<void>> expressCheckOut(String guestUuid);
+
   void dispose();
 }

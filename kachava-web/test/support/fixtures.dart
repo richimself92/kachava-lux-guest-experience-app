@@ -113,6 +113,9 @@ Json stayJson({
   String wifiPass = 'sea-breeze-77',
   List<String> skipped = const [],
   List<String> completed = const [],
+  Json? portal,
+  Json checkInFlow = const {},
+  String ratePlan = 'STANDARD',
 }) =>
     {
       'status': status,
@@ -120,6 +123,14 @@ Json stayJson({
       'stayDatesLabel': 'Nov 3 - Nov 8',
       'nights': 5,
       'guestsCount': 2,
+      'adultsCount': 2,
+      'childrenUnder3Count': 1,
+      'reservationCode': 'KL-4821',
+      'ratePlan': ratePlan,
+      'villa': const {'category': 'Private 3-Bedroom Villa'},
+      'portal': portal ?? portalJson(),
+      ...checkInJson(opensOn: _daysBefore(checkIn, 2)),
+      ...checkInFlow,
       if (checkIn != null) 'checkInDate': checkIn,
       if (checkOut != null) 'checkOutDate': checkOut,
       'guestProfile': {'name': 'Ana Ruiz'},
@@ -132,6 +143,87 @@ Json stayJson({
       'midstayFeedback': feedback,
       'skippedTaskIds': skipped,
       'completedTaskIds': completed,
+    };
+
+String? _daysBefore(String? day, int days) {
+  final d = day == null ? null : DateTime.tryParse(day);
+  return d?.subtract(Duration(days: days)).toIso8601String().substring(0, 10);
+}
+
+/// `checkInOptions` + digital check-in / waiver / express check-out state:
+/// ID upload, a required waiver and express check-out all enabled.
+Json checkInJson({String? opensOn = '2026-12-01'}) => {
+      'checkInOptions': {
+        'opensOn': opensOn,
+        'allowGuestIdUpload': true,
+        'requireReleaseWaiver': true,
+        'releaseWaiverText': {
+          'en': 'I release the resort',
+          'es': 'Libero al resort'
+        },
+        'allowSelfCheckOut': true,
+      },
+      'digitalCheckIn': {'status': 'NOT_STARTED', 'idDocumentUploaded': false},
+      'releaseWaiver': {'signed': false},
+      'selfCheckOutRequestedAt': null,
+    };
+
+/// The guest Home content as `GET /stays/:uuid` sends it (`portal`).
+Json portalJson({
+  List<Json>? slides,
+  Json? contacts,
+  String mapUrl = 'https://maps.test/resort',
+  String? heroImageUrl,
+}) =>
+    {
+      'welcomeTitle': {'en': 'Welcome to the resort', 'es': 'Bienvenidos'},
+      'welcomeSubtitle': {'en': 'Expedite your check-in', 'es': 'Agiliza'},
+      'heroImageUrl': heroImageUrl,
+      'checkInInstructions': {
+        'en': 'Your Resort Host welcomes you at the villa',
+        'es': 'Tu Resort Host te recibe en la villa'
+      },
+      'villaInformation': {'en': 'Private pool', 'es': 'Alberca privada'},
+      'houseRules': {
+        'en': 'Quiet hours 11 PM to 7 AM',
+        'es': 'Silencio de 11 PM a 7 AM'
+      },
+      'mapDirections': {
+        'address': {'en': 'Gate 1, coastal road', 'es': 'Acceso 1'},
+        'coordinatesLabel': '20.6296 N, 87.0739 W',
+        'mapUrl': mapUrl,
+      },
+      'featuredSlides': slides ??
+          [
+            {
+              'id': 'slide-1',
+              'title': {'en': 'Spa day', 'es': 'Día de spa'},
+              'subtitle': {'en': 'Unwind', 'es': 'Relájate'},
+              'imageUrl': 'https://img.test/slide-1.jpg',
+              'targetServiceId': 'spa',
+              'externalUrl': null,
+            },
+            {
+              'id': 'slide-2',
+              'title': {'en': 'Our journal', 'es': 'Nuestro diario'},
+              'subtitle': {'en': 'Stories', 'es': 'Historias'},
+              'imageUrl': 'assets/brand/kachava-composition.png',
+              'targetServiceId': null,
+              'externalUrl': 'https://journal.test',
+            },
+          ],
+      'contactAndSocials': contacts ??
+          {
+            'messagingPhone': '+1 555 0100',
+            'reservationsEmail': 'stay@resort.test',
+            'instagram': 'https://instagram.test/resort',
+            'tiktok': '',
+            'facebook': '',
+            'youtube': '',
+            'spotify': 'https://spotify.test/list',
+            'footerFinePrint': {'en': '© The resort', 'es': '© El resort'},
+          },
+      'stayTimes': {'checkInTime': '15:00', 'checkOutTime': '11:00'},
     };
 
 GuestStay stay({

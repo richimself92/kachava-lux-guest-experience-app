@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachava_guest_portal/core/platform/link_opener.dart';
 import 'package:kachava_guest_portal/core/platform/photo_picker.dart';
 import 'package:kachava_guest_portal/core/pwa/install_prompt_port.dart';
 import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
@@ -168,8 +169,58 @@ class FakeGuestApi implements GuestApi {
       _write('upload', photo.fileName,
           '/private/stays/s1/concierge/${threadId ?? 'x'}/${photo.fileName}');
 
+  /// Check-in writes also change the served stay, like the server does.
+  void _patchStay(Json change) {
+    if (writeFailure == null) stayJsonValue = {...stayJsonValue, ...change};
+  }
+
+  @override
+  Future<ApiResult<void>> signWaiver(String guestUuid, String fullName) {
+    final result = _write('release-waiver', {'fullName': fullName}, null);
+    _patchStay({
+      'releaseWaiver': {'signed': true, 'signedByName': fullName}
+    });
+    return result;
+  }
+
+  @override
+  Future<ApiResult<String>> uploadIdDocument(
+          String guestUuid, PickedPhoto photo) =>
+      _write('id-upload', photo.fileName,
+          '/private/stays/s1/concierge/identity-document/${photo.fileName}');
+
+  @override
+  Future<ApiResult<void>> digitalCheckIn(String guestUuid,
+      {String? idDocumentStoragePath}) {
+    final result = _write('digital-checkin',
+        {'idDocumentStoragePath': idDocumentStoragePath}, null);
+    _patchStay({
+      'digitalCheckIn': {
+        'status': 'COMPLETED',
+        'outcome': 'AWAITING_ARRIVAL',
+        'idDocumentUploaded': idDocumentStoragePath != null,
+      }
+    });
+    return result;
+  }
+
+  @override
+  Future<ApiResult<void>> expressCheckOut(String guestUuid) {
+    final result = _write('express-checkout', null, null);
+    _patchStay({'selfCheckOutRequestedAt': '2026-11-08T10:00:00.000Z'});
+    return result;
+  }
+
   @override
   void dispose() {}
+}
+
+/// Records every external link the portal opens.
+class RecordingLinkOpener implements LinkOpener {
+  final List<Uri> opened = [];
+
+  @override
+  void open(Uri uri) => opened.add(uri);
 }
 
 class FakePhotoPicker implements PhotoPicker {
@@ -231,6 +282,7 @@ Future<FakeGuestApi> pumpPortal(
   PhotoPicker? picker,
   InstallPromptPort? install,
   DateTime? now,
+  LinkOpener? links,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -245,6 +297,7 @@ Future<FakeGuestApi> pumpPortal(
     initialUri: uri ?? portalUri(),
     photoPicker: picker ?? FakePhotoPicker(),
     installPrompt: install ?? FakeInstallPrompt(),
+    linkOpener: links ?? RecordingLinkOpener(),
     clock: clockAt(now ?? DateTime.utc(2026, 11, 1, 10)),
   ));
   await tester.pumpAndSettle();

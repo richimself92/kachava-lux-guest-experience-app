@@ -5,18 +5,25 @@ import 'kachava_component_themes.dart';
 
 export 'kachava_component_themes.dart' show QuietFadeTransitionsBuilder;
 
-/// Guest-portal MUJI theme: Zen Kaku Gothic New titles and labels, Noto Sans
-/// text, square 2px edges, hairlines instead of shadows, quiet fades.
-/// Body text is >= 14px (inputs 16px) and uses an AA colour on paper.
+/// Guest-portal Kachava Lux "Luxury Sanctuary" theme: Libre Baskerville
+/// editorial titles, Libre Franklin text and labels (official brand fonts),
+/// 2px controls and 4px cards/sheets, 1px champagne borders, no shadows,
+/// quiet fades. Body text is >= 14px (inputs 16px) and AA on paper.
 abstract final class KachavaTheme {
-  static const String displayFamily = 'Zen Kaku Gothic New';
-  static const String sansFamily = 'Noto Sans';
+  static const String displayFamily = 'Libre Baskerville';
+  static const String sansFamily = 'Libre Franklin';
 
   /// Minimum touch target on every interactive element.
   static const double minTarget = 48;
 
-  /// The one corner radius of the portal (round only for dots and circles).
+  /// Corner radius of controls (buttons, inputs, chips, labels); round only
+  /// for dots and circles.
   static const double radius = 2;
+
+  /// Architectural corner of larger surfaces (cards, dialogs, sheets, photos).
+  static const double radiusLarge = 4;
+  static const BorderRadius largeBorderRadius =
+      BorderRadius.all(Radius.circular(radiusLarge));
   static const BorderRadius borderRadius =
       BorderRadius.all(Radius.circular(radius));
   static const RoundedRectangleBorder shape =
@@ -33,9 +40,9 @@ abstract final class KachavaTheme {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
   /// Small tracked label (eyebrows, form labels, metadata); the widget
-  /// applies the uppercase.
+  /// applies the uppercase. Sans: tracked serif caps lose legibility at 12px.
   static const TextStyle klLabel = TextStyle(
-    fontFamily: displayFamily,
+    fontFamily: sansFamily,
     fontSize: 12,
     height: 1.4,
     fontWeight: FontWeight.w500,
@@ -43,14 +50,15 @@ abstract final class KachavaTheme {
     color: KachavaColors.muted,
   );
 
-  /// Display font at w500 with 0.02em tracking (titles, headings).
+  /// Editorial serif at its regular weight (titles, headings); Baskerville
+  /// ships 400 and 700 only, and 700 is reserved for rich text.
   static TextStyle display(double size, {Color color = KachavaColors.ink}) =>
       TextStyle(
         fontFamily: displayFamily,
         fontSize: size,
         height: 1.35,
-        fontWeight: FontWeight.w500,
-        letterSpacing: size * 0.02,
+        fontWeight: FontWeight.w400,
+        letterSpacing: size * 0.01,
         color: color,
       );
 
