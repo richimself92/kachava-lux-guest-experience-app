@@ -31,6 +31,12 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     expect(plan.raiseConflictAlert).toBe(false);
   });
 
+  it('test_partySplit_followsCloudbedsAdultsAndChildren', () => {
+    const plan = planStaySync(linkedStay({ adultsCount: 1, childrenUnder3Count: 0 }), reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.next).toMatchObject({ adultsCount: 2, childrenUnder3Count: 1, guestsCount: 3 });
+  });
+
   it('test_keepsKachavaOwnedFields_villaCelebrationNotesAndLink', () => {
     const stay = linkedStay({ internalNotes: 'VIP', villaId: 'villa-a' });
     stay.guestProfile.celebration = 'Honeymoon';

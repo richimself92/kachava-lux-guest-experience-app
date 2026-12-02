@@ -54,7 +54,7 @@ class PmsStrings {
   String get dates => _t('Dates', 'Fechas');
   String get guests => _t('Adults / children', 'Adultos / niños');
   String guestsValue(int adults, int children) => '$adults / $children';
-  String get roomType => _t('Room type', 'Tipo de habitación');
+  String get roomType => _t('Villa type', 'Tipo de villa');
   String get source => _t('Source', 'Origen');
   String get cloudbedsStatusLabel => _t('Cloudbeds status', 'Estado Cloudbeds');
   String get noneToAssign => _t('Nothing to assign', 'Nada por asignar');
@@ -66,8 +66,8 @@ class PmsStrings {
   String get assignHint => _t(
       'From Cloudbeds · choose the villa to create the stay',
       'De Cloudbeds · elige la villa para crear la estancia');
-  String get suggestedFromRoom => _t('Suggested from the Cloudbeds room',
-      'Sugerida por la habitación de Cloudbeds');
+  String get suggestedFromRoom => _t('Suggested from the Cloudbeds villa',
+      'Sugerida por la villa de Cloudbeds');
   String get createStay => _t('Create stay', 'Crear estancia');
   String stayCreatedIn(String villa) =>
       _t('Stay created in $villa', 'Estancia creada en $villa');
@@ -75,22 +75,23 @@ class PmsStrings {
   String seePending(int count) =>
       _t('See $count to assign', 'Ver $count por asignar');
 
-  /// "KAN(1) · Ocean Villa" or just the room type.
+  /// "KAN(1) · Ocean Villa" or just the villa type.
   String roomValue(PmsReservation r) =>
       [r.roomName, r.roomTypeName].whereType<String>().join(' · ');
 
   // Villa form.
-  String get cloudbedsRoom => _t('Cloudbeds room', 'Habitación en Cloudbeds');
+  String get cloudbedsRoom =>
+      _t('Cloudbeds Villa Mapping', 'Mapeo de villa en Cloudbeds');
   String get cloudbedsRoomInfo => _t(
-      'Link this villa to its Cloudbeds room to suggest it when assigning '
+      'Link this villa to its Cloudbeds villa to suggest it when assigning '
           'reservations.',
-      'Vincula esta villa con su habitación de Cloudbeds para sugerirla al '
+      'Vincula esta villa con su villa de Cloudbeds para sugerirla al '
           'asignar reservas.');
   String get noRoom => _t('None', 'Ninguna');
-  String get roomsUnavailable => _t("Couldn't load Cloudbeds rooms",
-      'No se pudieron cargar las habitaciones de Cloudbeds');
-  String get roomTaken => _t('That Cloudbeds room is linked to another villa',
-      'Esa habitación de Cloudbeds ya está vinculada a otra villa');
+  String get roomsUnavailable => _t("Couldn't load Cloudbeds villas",
+      'No se pudieron cargar las villas de Cloudbeds');
+  String get roomTaken => _t('That Cloudbeds villa is linked to another villa',
+      'Esa villa de Cloudbeds ya está vinculada a otra villa');
 
   String cloudbedsStatus(String raw) => switch (raw) {
         'not_confirmed' => _t('Not confirmed', 'Sin confirmar'),

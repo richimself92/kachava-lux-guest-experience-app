@@ -46,7 +46,7 @@ export class PmsInboxService {
   }
 
   /**
-   * Creates the stay through `AdminService.createReservation` (capacity 422, overlap 409; only the
+   * Creates the stay through `AdminService.createReservation` (occupancy 422, overlap 409; only the
    * "check-in before today" rule is skipped) and links the reservation to it. 409 when already linked.
    */
   async assign(
@@ -58,7 +58,8 @@ export class PmsInboxService {
     const created = await this.admin.createReservation(
       {
         guestName: reservation.guestName, villaId, checkIn: reservation.checkIn, checkOut: reservation.checkOut,
-        guestsCount: Math.max(1, reservation.adults + reservation.children),
+        adultsCount: Math.max(1, reservation.adults), childrenUnder3Count: reservation.children,
+        ratePlan: reservation.ratePlan ?? 'STANDARD', reservationCode: reservationId,
         email: reservation.email ?? undefined, phone: reservation.phone ?? undefined,
       },
       staff,

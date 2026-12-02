@@ -1,5 +1,7 @@
 import { CloudbedsReservation, CloudbedsRoom } from '../../src/domain/pms/pms.models';
-import { PmsFetchWindow, PmsReservationsPort, PmsUnavailableError } from '../../src/domain/ports/pms.ports';
+import {
+  PmsDateRange,
+  PmsFetchWindow, PmsReservationsPort, PmsUnavailableError } from '../../src/domain/ports/pms.ports';
 
 /** Test-only PMS port: returns `reservations` / `rooms` (or throws `failure`) and records every window. */
 export class FakePmsReservations implements PmsReservationsPort {
@@ -7,6 +9,9 @@ export class FakePmsReservations implements PmsReservationsPort {
   rooms: CloudbedsRoom[] = [];
   failure: PmsUnavailableError | null = null;
   readonly windows: PmsFetchWindow[] = [];
+  /** Cloudbeds rate ids per promo code (`getRatePlans?promoCode=`). */
+  promoRates: Record<string, string[]> = {};
+  readonly rateQueries: Array<{ promoCode: string; startDate: string; endDate: string }> = [];
 
   constructor(private readonly configured = true) {}
 
@@ -18,6 +23,12 @@ export class FakePmsReservations implements PmsReservationsPort {
     this.windows.push({ ...window });
     if (this.failure) throw this.failure;
     return structuredClone(this.reservations);
+  }
+
+  async fetchRateIdsForPromoCode(promoCode: string, range: PmsDateRange): Promise<string[]> {
+    this.rateQueries.push({ promoCode, ...range });
+    if (this.failure) throw this.failure;
+    return [...(this.promoRates[promoCode] ?? [])];
   }
 
   async fetchRooms(): Promise<CloudbedsRoom[]> {

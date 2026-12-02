@@ -69,13 +69,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('"Cloudbeds room": None first, choose a room, save sends it',
+  testWidgets(
+      '"Cloudbeds Villa Mapping": None first, choose one, save sends it',
       (tester) async {
     final repo = FakeVillaRepository([_villa()]);
     await pump(tester, repo);
-    expect(find.text('CLOUDBEDS ROOM'), findsOneWidget);
+    expect(find.text('CLOUDBEDS VILLA MAPPING'), findsOneWidget);
     expect(
-        find.byTooltip('Link this villa to its Cloudbeds room to suggest it '
+        find.byTooltip('Link this villa to its Cloudbeds villa to suggest it '
             'when assigning reservations.'),
         findsOneWidget);
     expect(find.text('None'), findsOneWidget);
@@ -100,9 +101,9 @@ void main() {
     final repo = FakeVillaRepository([_villa(room: _kan)]);
     await pump(tester, repo);
     expect(find.text(_kanLabel), findsOneWidget);
-    expect(find.text("Couldn't load Cloudbeds rooms"), findsOneWidget);
+    expect(find.text("Couldn't load Cloudbeds villas"), findsOneWidget);
     expect(find.byType(DropdownButtonFormField<String>).evaluate().length,
-        2); // status + housekeeping only
+        3); // villa type + status + housekeeping, no Cloudbeds picker
     await save(tester);
     expect(find.byKey(const Key('detail-panel')), findsNothing);
     expect(repo.villas.single.pmsRoom?.roomId, '668083-0');
@@ -116,7 +117,7 @@ void main() {
     repo.failWith = const PmsRoomTakenException('');
     await save(tester);
     expect(find.byKey(const Key('form-save-error')), findsOneWidget);
-    expect(find.text('That Cloudbeds room is linked to another villa'),
+    expect(find.text('That Cloudbeds villa is linked to another villa'),
         findsOneWidget);
 
     repo.failWith = const PmsRoomTakenException('Room used by Villa 102');
@@ -131,7 +132,7 @@ void main() {
 
   testWidgets('Spanish', (tester) async {
     await pump(tester, FakeVillaRepository([_villa()]), isEs: true);
-    expect(find.text('HABITACIÓN EN CLOUDBEDS'), findsOneWidget);
+    expect(find.text('MAPEO DE VILLA EN CLOUDBEDS'), findsOneWidget);
     expect(find.text('Ninguna'), findsOneWidget);
   });
 }

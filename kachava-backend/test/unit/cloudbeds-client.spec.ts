@@ -164,3 +164,32 @@ describe('CloudbedsClient (getRooms)', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('CloudbedsClient (getRatePlans)', () => {
+  it('test_rateIdsForPromoCode_asksTheRangeAndKeepsOnlyThatCode', async () => {
+    const { fn, calls } = scriptedFetch([jsonResponse(200, {
+      success: true,
+      data: [
+        { rateID: 901, promoCode: 'KACHAVAVPO' },
+        { rateID: '902', promoCode: 'kachavavpo' },
+        { rateID: '100', promoCode: null },
+        { rateID: '300', promoCode: 'OTHER' },
+      ],
+    })]);
+
+    const ids = await client(fn).fetchRateIdsForPromoCode('KACHAVAVPO', { startDate: '2026-12-10', endDate: '2026-12-21' });
+
+    expect(ids).toEqual(['901', '902']);
+    expect(calls[0].url.pathname).toBe('/api/v1.3/getRatePlans');
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({
+      startDate: '2026-12-10', endDate: '2026-12-21', promoCode: 'KACHAVAVPO', includePromoCode: 'true',
+    });
+  });
+
+  it('test_rateIdsForPromoCode_failure_isPmsUnavailable', async () => {
+    const { fn } = scriptedFetch([jsonResponse(500, {}), jsonResponse(500, {})]);
+
+    await expect(client(fn).fetchRateIdsForPromoCode('KACHAVAVPO', { startDate: '2026-12-10', endDate: '2026-12-11' }))
+      .rejects.toBeInstanceOf(PmsUnavailableError);
+  });
+});

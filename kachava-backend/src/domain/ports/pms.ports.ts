@@ -20,6 +20,14 @@ export interface PmsReservationsPort {
   fetchReservations(window: PmsFetchWindow): Promise<CloudbedsReservation[]>;
   /** Every physical room of the property, all pages; PmsUnavailableError on failure. */
   fetchRooms(): Promise<CloudbedsRoom[]>;
+  /** Ids of the rates whose rate plan carries `promoCode` in the range; PmsUnavailableError on failure. */
+  fetchRateIdsForPromoCode(promoCode: string, range: PmsDateRange): Promise<string[]>;
+}
+
+/** ISO calendar days, `endDate` inclusive (Cloudbeds `getRatePlans`). */
+export interface PmsDateRange {
+  startDate: string;
+  endDate: string;
 }
 
 export interface PmsReservationPageQuery {

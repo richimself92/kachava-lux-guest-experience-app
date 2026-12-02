@@ -64,14 +64,16 @@ function applyGuestData(stay: StayAggregate, reservation: PmsReservation): void 
     email: reservation.email ?? stay.guestProfile.email,
     phone: reservation.phone ?? stay.guestProfile.phone,
   };
-  stay.guestsCount = Math.max(1, reservation.adults + reservation.children);
+  stay.adultsCount = Math.max(1, reservation.adults);
+  stay.childrenUnder3Count = reservation.children;
+  stay.guestsCount = stay.adultsCount + stay.childrenUnder3Count;
 }
 
 /** Every synced field except `pms.syncedAt`, `updatedAt` (bookkeeping). */
 function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
-    name, email, phone, stay.guestsCount, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
+    name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
   ]);
 }
 
