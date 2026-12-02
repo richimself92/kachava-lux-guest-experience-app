@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_admin_dashboard/core/admin_theme.dart';
 import 'package:kachava_admin_dashboard/domain/admin_service.dart';
+import 'package:kachava_admin_dashboard/domain/catalog_values.dart';
 import 'package:kachava_admin_dashboard/presentation/services/service_editor.dart';
 
 import '../support/fake_service_catalog.dart';
@@ -293,6 +294,120 @@ void main() {
     await confirm(tester);
     expect(repo.patches.single['status'], 'DISABLED');
     expect(find.text('Disabled'), findsOneWidget);
+  });
+
+  testWidgets('delete asks first, then removes the service and closes',
+      (tester) async {
+    final service =
+        testService(3, status: CatalogStatus.active, withCover: true);
+    repo.seed([service]);
+    await pumpEditor(tester, service: service);
+
+    await tapKey(tester, 'service-delete');
+    expect(find.text('Delete this service?'), findsOneWidget);
+    expect(find.text("This can't be undone."), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirm-dialog-cancel')));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, isEmpty);
+
+    await tapKey(tester, 'service-delete');
+    await confirm(tester);
+    expect(repo.deleted.single, service.id);
+    expect(repo.services, isEmpty);
+    expect(savedCalls, 1);
+    expect(closed, isTrue);
+  });
+
+  testWidgets('delete ignores unsaved form errors', (tester) async {
+    final service = testService(4);
+    repo.seed([service]);
+    await pumpEditor(tester, service: service);
+    await tester.enterText(find.byKey(const Key('svc-name.en')), '');
+    await tester.enterText(find.byKey(const Key('svc-name.es')), '');
+    await tester.pump();
+
+    await tapKey(tester, 'service-delete');
+    await confirm(tester);
+
+    expect(repo.deleted.single, service.id);
+    expect(closed, isTrue);
+  });
+
+  testWidgets('delete with open requests stays open with one line',
+      (tester) async {
+    final service = testService(5);
+    repo.seed([service]);
+    repo.blockedDeletes.add(service.id);
+    await pumpEditor(tester, service: service, isEs: true);
+
+    await tapKey(tester, 'service-delete');
+    expect(find.text('¿Eliminar este servicio?'), findsOneWidget);
+    await confirm(tester);
+
+    expect(repo.services, hasLength(1));
+    expect(closed, isFalse);
+    expect(savedCalls, 0);
+    expect(find.text('Tiene solicitudes abiertas: ciérralas o desactívalo'),
+        findsOneWidget);
+  });
+
+  testWidgets('package: VPO includes 2 per stay as one bespoke choice',
+      (tester) async {
+    final service = testService(3, withCover: true);
+    repo.seed([service]);
+    repo.items[service.id] = [
+      const ServiceItem(
+          id: 'deep-60', name: LocalizedText(en: '60 min', es: '60 min')),
+    ];
+    await pumpEditor(tester, service: service);
+
+    await tapKey(tester, 'svc-package');
+    await tapKey(tester, 'svc-package-VPO');
+    await tester.enterText(
+        find.byKey(const Key('svc-package-VPO-quantity')), '2');
+    await tester.enterText(
+        find.byKey(const Key('svc-package-VPO-group')), 'bespoke_choice');
+    await tester.enterText(
+        find.byKey(const Key('svc-package-VPO-option')), 'MASSAGE');
+    await pick(tester, 'svc-package-VPO-item', '60 min');
+    await save(tester);
+
+    expect(repo.patches.single['packageInclusions'], [
+      {
+        'ratePlan': 'VPO',
+        'quantity': 2,
+        'perNight': false,
+        'choiceGroup': 'BESPOKE_CHOICE',
+        'choiceOption': 'MASSAGE',
+        'itemId': 'deep-60',
+      },
+    ]);
+  });
+
+  testWidgets('package: per-night inclusion for STANDARD, then removed',
+      (tester) async {
+    final service = testService(3, withCover: true);
+    repo.seed([service]);
+    await pumpEditor(tester, service: service);
+
+    await tapKey(tester, 'svc-package');
+    await tapKey(tester, 'svc-package-STANDARD');
+    await tapKey(tester, 'svc-package-STANDARD-per-night');
+    await save(tester);
+    expect(repo.patches.last['packageInclusions'], [
+      containsPair('perNight', true),
+    ]);
+
+    // Saving rebuilds the form: the section opens folded again.
+    await tapKey(tester, 'svc-package');
+    await tapKey(tester, 'svc-package-STANDARD');
+    await save(tester);
+    expect(repo.patches.last['packageInclusions'], isEmpty);
+  });
+
+  testWidgets('a new service has no delete', (tester) async {
+    await pumpEditor(tester);
+    expect(find.byKey(const Key('service-delete')), findsNothing);
   });
 
   testWidgets('a photo needs the usage-rights confirmation', (tester) async {

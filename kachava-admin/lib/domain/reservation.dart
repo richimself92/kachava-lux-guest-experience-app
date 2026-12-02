@@ -4,8 +4,12 @@ import 'list_query.dart';
 import 'paged_result.dart';
 import 'pms.dart';
 import 'reservation_folio.dart';
+import 'stay_checkin.dart';
+import 'stay_package.dart';
 
 export 'reservation_folio.dart';
+export 'stay_checkin.dart';
+export 'stay_package.dart';
 
 /// Stay lifecycle wire values and the staff moves (ADR-011 §4).
 abstract final class StayValues {
@@ -124,6 +128,15 @@ class StayDetail {
     required this.cancellationReason,
     required this.statusHistory,
     this.pms,
+    this.ratePlan = RatePlan.standard,
+    this.adultsCount,
+    this.childrenUnder3Count,
+    this.reservationCode,
+    this.packageEntitlements = const [],
+    this.digitalCheckIn = const DigitalCheckInStatus(),
+    this.releaseWaiver = const ReleaseWaiverStatus(),
+    this.selfCheckOutRequestedAt,
+    this.villaHousekeepingStatus,
   });
 
   factory StayDetail.fromJson(Map<String, dynamic> json) {
@@ -147,6 +160,20 @@ class StayDetail {
           StayStatusChange.fromJson(c),
       ],
       pms: StayPmsLink.tryParse(json['pms']),
+      ratePlan: RatePlan.parse(json['ratePlan']),
+      adultsCount: JsonRead.intOrNull(json, 'adultsCount'),
+      childrenUnder3Count: JsonRead.intOrNull(json, 'childrenUnder3Count'),
+      reservationCode: JsonRead.textOrNull(json, 'reservationCode'),
+      packageEntitlements: PackageEntitlement.listFrom(json),
+      digitalCheckIn: DigitalCheckInStatus.fromJson(
+          JsonRead.object(json, 'digitalCheckIn')),
+      releaseWaiver:
+          ReleaseWaiverStatus.fromJson(JsonRead.object(json, 'releaseWaiver')),
+      selfCheckOutRequestedAt:
+          DateTime.tryParse(JsonRead.text(json, 'selfCheckOutRequestedAt'))
+              ?.toUtc(),
+      villaHousekeepingStatus:
+          JsonRead.textOrNull(json, 'villaHousekeepingStatus'),
     );
   }
 
@@ -166,6 +193,23 @@ class StayDetail {
 
   /// The linked Cloudbeds reservation, `null` for stays created here.
   final StayPmsLink? pms;
+  final RatePlan ratePlan;
+
+  /// Party split (`null` on stays created with a bare guest count).
+  final int? adultsCount;
+  final int? childrenUnder3Count;
+  final String? reservationCode;
+
+  /// What the rate plan includes, with remaining units.
+  final List<PackageEntitlement> packageEntitlements;
+  final DigitalCheckInStatus digitalCheckIn;
+  final ReleaseWaiverStatus releaseWaiver;
+
+  /// The guest asked for express check-out (staff still check out).
+  final DateTime? selfCheckOutRequestedAt;
+
+  /// Housekeeping of the stay's villa (`CLEAN`, `DIRTY`, `IN_PROGRESS`).
+  final String? villaHousekeepingStatus;
 
   String get id => row.id;
 }
@@ -182,8 +226,16 @@ class ReservationPatch {
     this.wifiPassword,
     this.action,
     this.reason,
+    this.ratePlan,
+    this.adultsCount,
+    this.childrenUnder3Count,
+    this.reservationCode,
   });
 
+  final RatePlan? ratePlan;
+  final int? adultsCount;
+  final int? childrenUnder3Count;
+  final String? reservationCode;
   final String? resortHostName;
   final String? resortHostStaffId;
   final String? internalNotes;
@@ -205,6 +257,11 @@ class ReservationPatch {
           },
         if (action != null) 'action': action,
         if (reason != null) 'reason': reason,
+        if (ratePlan != null) 'ratePlan': ratePlan!.wire,
+        if (adultsCount != null) 'adultsCount': adultsCount,
+        if (childrenUnder3Count != null)
+          'childrenUnder3Count': childrenUnder3Count,
+        if (reservationCode != null) 'reservationCode': reservationCode,
       };
 }
 
@@ -220,8 +277,18 @@ class NewReservation {
     this.phone = '',
     this.language,
     this.occasion = '',
+    this.ratePlan = RatePlan.standard,
+    this.adultsCount,
+    this.childrenUnder3Count,
+    this.reservationCode = '',
   });
 
+  final RatePlan ratePlan;
+
+  /// With [childrenUnder3Count], replaces [guestsCount] (server sums them).
+  final int? adultsCount;
+  final int? childrenUnder3Count;
+  final String reservationCode;
   final String guestName;
   final String villaId;
   final String checkIn;
@@ -242,6 +309,12 @@ class NewReservation {
         if (phone.trim().isNotEmpty) 'phone': phone.trim(),
         if (language != null) 'language': language,
         if (occasion.trim().isNotEmpty) 'celebration': occasion.trim(),
+        'ratePlan': ratePlan.wire,
+        if (adultsCount != null) 'adultsCount': adultsCount,
+        if (adultsCount != null)
+          'childrenUnder3Count': childrenUnder3Count ?? 0,
+        if (reservationCode.trim().isNotEmpty)
+          'reservationCode': reservationCode.trim(),
       };
 }
 
@@ -269,4 +342,7 @@ abstract interface class ReservationRepository implements StayListRepository {
   Future<String> create(NewReservation reservation);
   Future<StayDetail> update(String id, ReservationPatch patch);
   Future<StayFolio> folio(String id);
+
+  /// Short-lived signed link to the guest's ID photo (HOST_ADMIN only).
+  Future<String> idDocumentUrl(String id);
 }

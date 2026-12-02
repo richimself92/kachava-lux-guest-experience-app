@@ -237,6 +237,9 @@ TransportProvider testProvider(String id, String name,
 
 /// Transport services and vehicles (only the reads the screen uses).
 class FakeTransportCatalog implements ServiceCatalogRepository {
+  @override
+  Future<void> delete(String id) => throw UnimplementedError();
+
   FakeTransportCatalog({
     this.services = const [],
     this.items = const {},

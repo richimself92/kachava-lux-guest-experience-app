@@ -19,13 +19,21 @@ class AdminFormAction {
     required this.label,
     required this.run,
     this.confirmTitle,
+    this.confirmMessage = '',
     this.destructive = false,
+    this.validates = true,
     this.key,
   });
 
   final String label;
   final Future<void> Function() run;
   final String? confirmTitle;
+
+  /// Optional second line of the confirm dialog.
+  final String confirmMessage;
   final bool destructive;
+
+  /// `false` runs without validating or saving the fields (e.g. Delete).
+  final bool validates;
   final Key? key;
 }

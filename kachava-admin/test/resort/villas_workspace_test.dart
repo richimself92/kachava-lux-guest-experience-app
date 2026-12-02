@@ -163,12 +163,17 @@ void main() {
 
     await tester.tap(_row('v1'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('More'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     final password = find.descendant(
         of: find.byKey(const Key('villa-wifi-password')),
         matching: find.byType(EditableText));
     expect(tester.widget<EditableText>(password).obscureText, isTrue);
+    await tester
+        .ensureVisible(find.byKey(const Key('villa-wifi-password-toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('villa-wifi-password-toggle')));
     await tester.pump();
     expect(tester.widget<EditableText>(password).obscureText, isFalse);

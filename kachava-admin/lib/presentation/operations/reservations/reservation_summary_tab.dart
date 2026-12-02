@@ -8,10 +8,12 @@ import '../../../domain/reservation.dart';
 import '../../../domain/staff_member.dart';
 import '../../components/components.dart';
 import '../ops_fields.dart';
+import 'reservation_checkin_badges.dart';
 import 'stay_pms_line.dart';
 
-/// Summary tab: guest link (Copy), stay facts, Resort Host, Wi-Fi and
-/// internal notes. Edits are saved with one "Save" (open stays only).
+/// Summary tab: guest link (Copy), stay facts, the rate plan package, Resort
+/// Host, party, Wi-Fi and internal notes. Edits are saved with one "Save"
+/// (open stays only).
 class ReservationSummaryTab extends StatefulWidget {
   const ReservationSummaryTab({
     super.key,
@@ -19,6 +21,7 @@ class ReservationSummaryTab extends StatefulWidget {
     required this.staff,
     required this.onSave,
     required this.isEs,
+    this.idDocumentUrl,
   });
 
   final StayDetail detail;
@@ -27,6 +30,9 @@ class ReservationSummaryTab extends StatefulWidget {
   /// Throws on failure (the edits stay in the form).
   final Future<void> Function(ReservationPatch patch) onSave;
   final bool isEs;
+
+  /// HOST_ADMIN: signs a preview link of the guest's ID photo.
+  final Future<String> Function()? idDocumentUrl;
 
   @override
   State<ReservationSummaryTab> createState() => _ReservationSummaryTabState();
@@ -40,6 +46,11 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
   late final TextEditingController _notes =
       TextEditingController(text: widget.detail.internalNotes);
   late String? _hostId = widget.detail.resortHostStaffId;
+  late RatePlan _ratePlan = widget.detail.ratePlan;
+  late final TextEditingController _adults =
+      TextEditingController(text: _countText(widget.detail.adultsCount));
+  late final TextEditingController _infants = TextEditingController(
+      text: _countText(widget.detail.childrenUnder3Count));
   bool _saving = false;
 
   StayStrings get _s => StayStrings(widget.isEs);
@@ -51,6 +62,8 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
     _ssid.dispose();
     _password.dispose();
     _notes.dispose();
+    _adults.dispose();
+    _infants.dispose();
     super.dispose();
   }
 
@@ -69,7 +82,17 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
           _notes.text.trim() == _d.internalNotes ? null : _notes.text.trim(),
       wifiSsid: _ssid.text.trim() == _d.wifiSsid ? null : _ssid.text.trim(),
       wifiPassword: _password.text == _d.wifiPassword ? null : _password.text,
+      ratePlan: _ratePlan == _d.ratePlan ? null : _ratePlan,
+      adultsCount: _changedCount(_adults, _d.adultsCount),
+      childrenUnder3Count: _changedCount(_infants, _d.childrenUnder3Count),
     );
+  }
+
+  static String _countText(int? count) => count == null ? '' : '$count';
+
+  static int? _changedCount(TextEditingController field, int? stored) {
+    final value = int.tryParse(field.text.trim());
+    return value == stored ? null : value;
   }
 
   Future<void> _save() async {
@@ -94,6 +117,8 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
         _link(),
         const SizedBox(height: KachavaTokens.space4),
         StayPmsLine(link: _d.pms, isEs: widget.isEs),
+        ReservationCheckInBadges(
+            detail: _d, isEs: widget.isEs, idDocumentUrl: widget.idDocumentUrl),
         FactRow(label: _s.villa, value: _d.row.villaName),
         FactRow(
             label: _s.dates,
@@ -103,6 +128,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
             label: _s.status,
             value: AdminI18n.statusLabel(_d.row.status, widget.isEs)),
         FactRow(label: _s.guests, value: '${_d.guestsCount}'),
+        ..._package(),
         FactRow(label: _s.language, value: _s.languageLabel(_d.language)),
         if (_d.occasion.isNotEmpty)
           FactRow(label: _s.occasion, value: _d.occasion),
@@ -127,8 +153,40 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
         ),
       ]);
 
+  /// Rate plan, code and how much of the package is used (all services).
+  List<Widget> _package() {
+    final entitlements = _d.packageEntitlements;
+    final used = entitlements.fold<int>(0, (n, e) => n + e.usedQuantity);
+    final included =
+        entitlements.fold<int>(0, (n, e) => n + e.includedQuantity);
+    return [
+      FactRow(label: _s.ratePlan, value: _s.ratePlanLabel(_d.ratePlan)),
+      if (_d.reservationCode case final code?)
+        FactRow(label: _s.reservationCode, value: code),
+      if (entitlements.isNotEmpty)
+        KeyedSubtree(
+          key: const Key('reservation-package'),
+          child: FactRow(
+              label: _s.package, value: _s.packageUsage(used, included)),
+        ),
+    ];
+  }
+
   List<Widget> _editor() => [
         _hostField(),
+        AdminDropdownFormField<RatePlan>(
+          label: _s.ratePlan,
+          info: _s.ratePlanInfo,
+          fieldKey: const Key('reservation-rate-plan-edit'),
+          initialValue: _ratePlan,
+          choices: [
+            for (final p in RatePlan.values) AdminChoice(p, _s.ratePlanLabel(p))
+          ],
+          onChanged: (v) => setState(() => _ratePlan = v ?? _ratePlan),
+          isEs: widget.isEs,
+        ),
+        _count(_s.adults, _adults, 'reservation-adults-edit'),
+        _count(_s.childrenUnder3, _infants, 'reservation-infants-edit'),
         AdminTextFormField(
           label: _s.wifiName,
           controller: _ssid,
@@ -162,6 +220,16 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
             ),
           ),
       ];
+
+  Widget _count(String label, TextEditingController c, String key) =>
+      AdminTextFormField(
+        label: label,
+        controller: c,
+        fieldKey: Key(key),
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        isEs: widget.isEs,
+      );
 
   Widget _hostField() {
     if (widget.staff.isEmpty) {

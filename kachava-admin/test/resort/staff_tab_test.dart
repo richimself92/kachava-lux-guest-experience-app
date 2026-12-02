@@ -164,6 +164,65 @@ void main() {
     expect(find.text('Inactive'), findsOneWidget);
   });
 
+  Future<void> deleteFromDetail(WidgetTester tester, String id,
+      {String confirm = 'Delete'}) async {
+    await tester.tap(find.byKey(Key('row-staff-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('staff-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('staff-action-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(confirm).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('delete asks first, then removes the member from the table',
+      (tester) async {
+    roster.staff.addAll([testMember(1), testMember(2)]);
+    await pumpStaff(tester);
+    await tester.tap(find.byKey(const Key('row-staff-staff_1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('staff-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('staff-action-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Member 1 from staff?'), findsOneWidget);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(roster.deleted, isEmpty);
+
+    await tester.tap(find.byKey(const Key('staff-actions')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('staff-action-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(roster.deleted.single, 'staff_1');
+    expect(changes, 1);
+    expect(find.text('Staff deleted'), findsOneWidget);
+    expect(find.text('Member 1'), findsNothing);
+    expect(find.text('Member 2'), findsOneWidget);
+  });
+
+  testWidgets('delete of a member with assigned work keeps it and says why',
+      (tester) async {
+    roster.staff.add(testMember(1));
+    roster.blockedIds.add('staff_1');
+    await pumpStaff(tester, isEs: true);
+
+    expect(find.text('Member 1'), findsOneWidget);
+    await deleteFromDetail(tester, 'staff_1', confirm: 'Eliminar');
+
+    expect(
+        find.text('¿Estás seguro de que deseas eliminar a Member 1 del staff?'),
+        findsNothing);
+    expect(roster.staff, hasLength(1));
+    expect(changes, 0);
+    expect(find.text('Tiene trabajo asignado: reasígnalo o desactívalo'),
+        findsOneWidget);
+  });
+
   testWidgets('mobile 375 and Spanish: compact rows, no overflow',
       (tester) async {
     roster.staff.add(testMember(1, department: StaffDepartment.housekeeping));

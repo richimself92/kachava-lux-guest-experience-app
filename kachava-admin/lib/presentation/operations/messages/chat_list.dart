@@ -198,7 +198,7 @@ class ChatRow extends StatelessWidget {
             ? InboxStrings(isEs).ago(now.difference(at))
             : resortTime.label(at, isEs: isEs);
     return Material(
-      // Selected = surface + brand rule; muted text stays AA (5.14:1).
+      // Selected = surface + brand rule; muted text stays AA (6.3:1).
       color: selected ? KachavaTokens.surface : Colors.transparent,
       child: InkWell(
         key: Key('chat-row-${row.stayId}'),

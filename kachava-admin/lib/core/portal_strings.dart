@@ -1,0 +1,67 @@
+/// EN/ES strings of Settings → Guest portal (the guest Home content).
+class PortalStrings {
+  const PortalStrings(this.isEs);
+
+  final bool isEs;
+  String _t(String en, String es) => isEs ? es : en;
+
+  String get guestPortal => _t('Guest portal', 'Portal del huésped');
+  String get guestPortalInfo => _t(
+      'What guests see on Home. Empty fields stay hidden.',
+      'Lo que ven los huéspedes en Inicio. Los campos vacíos no se muestran.');
+
+  // Welcome banner
+  String get welcomeBanner => _t('Welcome banner', 'Banner de bienvenida');
+  String get title => _t('Title', 'Título');
+  String get subtitle => _t('Subtitle', 'Subtítulo');
+  String get heroImage => _t('Hero image', 'Imagen principal');
+  String get imageInfo => _t(
+      'An https:// link, a bundled assets/… image or a catalog upload path.',
+      'Un enlace https://, una imagen assets/… incluida o una ruta del catálogo.');
+  String get heroImageInfo => _t(
+      'Optional. Empty uses the villa photo. $imageInfo',
+      'Opcional. Vacío usa la foto de la villa. $imageInfo');
+
+  // Directory
+  String get directory =>
+      _t('Villa & Guest Directory', 'Directorio de Villa y huésped');
+  String get checkInInstructions =>
+      _t('Check-In Instructions', 'Instrucciones de check-in');
+  String get villaInformation =>
+      _t('Villa Information', 'Información de tu Villa');
+  String get houseRules =>
+      _t('House Rules & Policies', 'Reglas y políticas de la casa');
+
+  // Map
+  String get mapDirections => _t('Map & Directions', 'Mapa y cómo llegar');
+  String get address => _t('Address', 'Dirección');
+  String get coordinates => _t('Coordinates', 'Coordenadas');
+  String get mapLink => _t('Map link', 'Enlace del mapa');
+
+  // Featured slides
+  String get featured => _t('Featured', 'Destacados');
+  String get featuredInfo => _t(
+      'Home carousel. Each slide opens a catalog service or an external link.',
+      'Carrusel de Inicio. Cada slide abre un servicio del catálogo o un enlace externo.');
+  String get addSlide => _t('Add slide', 'Agregar slide');
+  String slide(int n) => 'Slide $n';
+  String get image => _t('Image', 'Imagen');
+  String get opensService => _t('Opens service', 'Abre servicio');
+  String get noService => _t('None', 'Ninguno');
+  String get externalLink => _t('External link', 'Enlace externo');
+  String get remove => _t('Remove', 'Quitar');
+  String get noSlides => _t('No slides yet', 'Aún no hay slides');
+
+  // Contact & socials
+  String get contact => _t('Contact & socials', 'Contacto y redes');
+  String get messagingPhone => _t('Messaging phone', 'Teléfono de mensajes');
+  String get reservationsEmail =>
+      _t('Reservations email', 'Correo de reservaciones');
+  String get footerFinePrint => _t('Footer fine print', 'Texto legal del pie');
+
+  // Validation
+  String get fullLink =>
+      _t('Use a full https:// link', 'Usa un enlace https:// completo');
+  String get validEmail =>
+      _t('Enter a valid email', 'Escribe un correo válido');
+}

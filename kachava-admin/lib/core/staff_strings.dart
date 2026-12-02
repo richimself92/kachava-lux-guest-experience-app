@@ -35,6 +35,14 @@ class StaffStrings {
   String deactivateQ(String name) =>
       t('Deactivate $name?', '¿Desactivar a $name?');
   String activateQ(String name) => t('Activate $name?', '¿Activar a $name?');
+  String get delete => t('Delete', 'Eliminar');
+  String deleteQ(String name) => t('Delete $name from staff?',
+      '¿Estás seguro de que deseas eliminar a $name del staff?');
+  String get deleteHint =>
+      t("This can't be undone.", 'Esta acción no se puede deshacer.');
+  String get deleted => t('Staff deleted', 'Personal eliminado');
+  String get hasAssignments => t('Has assigned work: reassign or deactivate',
+      'Tiene trabajo asignado: reasígnalo o desactívalo');
   String get saved => t('Staff saved', 'Personal guardado');
   String get deactivated => t('Staff deactivated', 'Personal desactivado');
   String get activated => t('Staff activated', 'Personal activado');

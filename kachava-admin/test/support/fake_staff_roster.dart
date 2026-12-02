@@ -22,7 +22,7 @@ StaffMember testMember(int n,
     );
 
 /// Test-only `/admin/staff`: list rules of the backend, unique emails (409
-/// as [StaffEmailTakenException]) and recorded writes.
+/// as [StaffEmailTakenException]), refused deletes and recorded writes.
 class FakeStaffRoster implements StaffRosterRepository {
   FakeStaffRoster([List<StaffMember> staff = const []])
       : staff = List.of(staff);
@@ -31,6 +31,10 @@ class FakeStaffRoster implements StaffRosterRepository {
   final List<StaffMember> created = [];
   final List<StaffMember> updated = [];
   final List<(String, bool)> activations = [];
+  final List<String> deleted = [];
+
+  /// Members the backend refuses to delete (409: work still assigned).
+  final Set<String> blockedIds = {};
   final List<ListQuery> queries = [];
   int _ids = 100;
 
@@ -78,6 +82,15 @@ class FakeStaffRoster implements StaffRosterRepository {
     activations.add((staffId, isActive));
     final i = staff.indexWhere((s) => s.staffId == staffId);
     return staff[i] = _copy(staff[i], isActive: isActive);
+  }
+
+  @override
+  Future<void> delete(String staffId) async {
+    if (blockedIds.contains(staffId)) {
+      throw const StaffHasAssignmentsException();
+    }
+    deleted.add(staffId);
+    staff.removeWhere((s) => s.staffId == staffId);
   }
 
   static StaffMember _copy(StaffMember m, {String? id, bool? isActive}) =>

@@ -42,19 +42,19 @@ void main() {
       expect(StatusTone.onHold.foreground, KachavaTokens.plum);
       expect(StatusTone.warning.wash, KachavaTokens.pendingWash);
       expect(StatusTone.warning.line, KachavaTokens.pendingLine);
-      // Neutral: muted text on surface (muted on wash is only 4.47:1).
+      // Neutral: muted text on surface (muted is 6.3:1 there).
       expect(StatusTone.neutral.foreground, KachavaTokens.muted);
       expect(StatusTone.neutral.wash, KachavaTokens.surface);
       expect(StatusTone.neutral.line, KachavaTokens.line);
     });
 
     test('test_lineStrong_isTheStrongestHairline_ratioRecorded', () {
-      // Client value kept as specified: 1.76:1 on surface (not 3:1); inputs
-      // rely on the ink 1.5px focus border instead.
+      // Brand champagne #C7B79E kept as specified: 1.85:1 on surface (not
+      // 3:1); inputs rely on the ink 1.5px focus border instead.
       final strong =
           contrastRatio(KachavaTokens.lineStrong, KachavaTokens.surface);
       final line = contrastRatio(KachavaTokens.line, KachavaTokens.surface);
-      expect(strong, closeTo(1.76, 0.01));
+      expect(strong, closeTo(1.85, 0.01));
       expect(strong, greaterThan(line));
       expect(contrastRatio(KachavaTokens.ink, KachavaTokens.surface),
           greaterThanOrEqualTo(4.5));

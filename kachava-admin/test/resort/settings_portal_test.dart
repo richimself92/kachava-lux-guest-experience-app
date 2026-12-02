@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kachava_admin_dashboard/application/resort_settings_controller.dart';
+import 'package:kachava_admin_dashboard/core/admin_theme.dart';
+import 'package:kachava_admin_dashboard/domain/admin_settings.dart';
+import 'package:kachava_admin_dashboard/presentation/workspaces/settings_workspace.dart';
+
+import '../support/fake_resort_repositories.dart';
+
+const _stored = {
+  'checkInTime': '15:00',
+  'portalContent': {
+    'welcomeTitle': {'en': 'Welcome', 'es': 'Bienvenido'},
+    'houseRules': {'en': 'Quiet hours', 'es': 'Silencio'},
+    'featuredSlides': [
+      {
+        'id': 'slide-1',
+        'title': {'en': 'Sunset sail', 'es': 'Velero'},
+        'subtitle': {'en': '', 'es': ''},
+        'imageUrlOrPath': 'https://img.test/sail.jpg',
+        'targetServiceId': 'svc_sail',
+        'externalUrl': null,
+      },
+    ],
+    'contactAndSocials': {'reservationsEmail': 'stay@resort.test'},
+  },
+};
+
+Future<FakeSettingsRepository> _pump(WidgetTester tester,
+    {Map<String, dynamic> stored = _stored}) async {
+  tester.view.physicalSize = const Size(1440, 2600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final repo = FakeSettingsRepository(AdminSettings.fromJson(stored));
+  final controller = ResortSettingsController(repo);
+  addTearDown(controller.dispose);
+  await controller.load();
+  await tester.pumpWidget(MaterialApp(
+    theme: KachavaAdminTheme.build(),
+    home: Scaffold(
+      body: SettingsWorkspace(
+        settings: controller,
+        timeZones: testTimeZones,
+        isEs: false,
+        loadServiceOptions: () async => const [
+          (id: 'svc_sail', name: 'Sunset sail'),
+          (id: 'svc_grill', name: 'Grill'),
+        ],
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('settings-tab-portal')));
+  await tester.pumpAndSettle();
+  return repo;
+}
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)).first);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _type(WidgetTester tester, Finder field, String text) async {
+  await tester.ensureVisible(field);
+  await tester.enterText(field, text);
+  await tester.pump();
+}
+
+Finder _field(String path) => find.byKey(Key('svc-$path'));
+Finder _inSlide(int i, String path) => find.descendant(
+    of: find.byKey(Key('portal-slide-$i')), matching: _field(path));
+
+Map<String, dynamic> _savedPortal(FakeSettingsRepository repo) =>
+    repo.updates.single.toJson()['portalContent'] as Map<String, dynamic>;
+
+void main() {
+  testWidgets('the Guest portal tab shows the stored content', (tester) async {
+    await _pump(tester);
+    expect(find.text('Guest portal'), findsWidgets);
+    for (final label in [
+      'Welcome banner',
+      'Villa & Guest Directory',
+      'VILLA INFORMATION',
+      'Map & Directions',
+      'Featured',
+      'Contact & socials',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
+    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Quiet hours'), findsOneWidget);
+    expect(find.text('stay@resort.test'), findsOneWidget);
+    expect(find.byKey(const Key('portal-slide-0')), findsOneWidget);
+  });
+
+  testWidgets('edits, a new slide and socials save as one portalContent block',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _type(tester, _field('welcomeSubtitle.en'), 'Expedite your check-in');
+    await _type(tester, _field('contactAndSocials.instagram'),
+        'https://instagram.test/resort');
+    await _tap(tester, 'portal-slide-add');
+    await _type(tester, _inSlide(1, 'title.en'), 'Our journal');
+    await _type(tester, _inSlide(1, 'imageUrlOrPath'),
+        'assets/brand/kachava-composition.png');
+    await _type(tester, _inSlide(1, 'externalUrl'), 'https://journal.test');
+    await _tap(tester, 'portal-save');
+
+    final saved = _savedPortal(repo);
+    expect(saved['welcomeTitle'], {'en': 'Welcome', 'es': 'Bienvenido'});
+    expect((saved['welcomeSubtitle'] as Map)['en'], 'Expedite your check-in');
+    expect((saved['contactAndSocials'] as Map)['instagram'],
+        'https://instagram.test/resort');
+    final slides = saved['featuredSlides'] as List;
+    expect(slides, hasLength(2));
+    expect(slides[0], containsPair('targetServiceId', 'svc_sail'));
+    expect(slides[1], containsPair('externalUrl', 'https://journal.test'));
+    expect((slides[1] as Map)['id'], isNot(isEmpty));
+    expect(find.text('Settings saved'), findsOneWidget);
+  });
+
+  testWidgets('a slide can link to a catalog service from the list',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'portal-slide-target-0');
+    await tester.tap(find.text('Grill').last);
+    await tester.pumpAndSettle();
+    await _tap(tester, 'portal-save');
+    final slide = (_savedPortal(repo)['featuredSlides'] as List).single;
+    expect(slide, containsPair('targetServiceId', 'svc_grill'));
+  });
+
+  testWidgets('removing a slide drops it from the block', (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'portal-slide-remove-0');
+    await _tap(tester, 'portal-save');
+    expect(_savedPortal(repo)['featuredSlides'], isEmpty);
+  });
+
+  testWidgets('bad links, a bad email or a slide without image block saving',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _type(tester, _field('contactAndSocials.instagram'), 'instagram');
+    await _type(tester, _field('contactAndSocials.reservationsEmail'), 'x');
+    await _type(tester, _inSlide(0, 'imageUrlOrPath'), '');
+    await _tap(tester, 'portal-save');
+    expect(repo.updates, isEmpty);
+    expect(find.text('Use a full https:// link'), findsWidgets);
+    expect(find.text('Enter a valid email'), findsOneWidget);
+    expect(find.text('Required'), findsWidgets);
+  });
+
+  testWidgets('saving General keeps the guest portal content untouched',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'settings-tab-general');
+    await _tap(tester, 'settings-save');
+    expect(repo.updates.single.toJson().containsKey('portalContent'), isFalse);
+  });
+}

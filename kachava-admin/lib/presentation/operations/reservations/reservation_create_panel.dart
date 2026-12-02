@@ -3,14 +3,18 @@ import 'package:flutter/services.dart';
 
 import '../../../core/stay_strings.dart';
 import '../../../domain/admin_catalog_repositories.dart';
+import '../../../domain/admin_villa.dart';
 import '../../../domain/reservation.dart';
+import '../../../domain/villa_policy.dart';
 import '../../components/components.dart';
 import '../ops_fields.dart';
 import 'available_villa_field.dart';
 
-/// "+ New reservation": guest, arrival, departure, then a villa free on
-/// those nights; guest count, contact, language and occasion are folded
-/// under "Guest data". Server refusals (409 taken, 422 rule) show inline.
+/// "+ New reservation": guest, arrival, departure, a villa free on those
+/// nights, the rate plan and the party (adults, children under 3: checked
+/// against the villa's occupancy policy) with the reservation code; contact,
+/// language and occasion are folded under "Guest data". Server refusals
+/// (409 taken, 422 rule) show inline.
 class ReservationCreatePanel extends StatefulWidget {
   const ReservationCreatePanel({
     super.key,
@@ -44,7 +48,11 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
   final TextEditingController _checkOut = TextEditingController();
   String _guest = '';
   String? _villaId;
-  String _guests = '';
+  String _adults = '';
+  String _infants = '';
+  String _code = '';
+  RatePlan _ratePlan = RatePlan.standard;
+  List<AdminVilla> _freeVillas = const [];
   String _email = '';
   String _phone = '';
   String? _language;
@@ -73,7 +81,10 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
       villaId: _villaId!,
       checkIn: _checkIn.text.trim(),
       checkOut: _checkOut.text.trim(),
-      guestsCount: int.tryParse(_guests.trim()),
+      ratePlan: _ratePlan,
+      adultsCount: int.tryParse(_adults.trim()),
+      childrenUnder3Count: int.tryParse(_infants.trim()),
+      reservationCode: _code,
       email: _email,
       phone: _phone,
       language: _language,
@@ -111,6 +122,27 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
         _ => null,
       };
 
+  /// The party checked against the chosen villa (`null` until both known).
+  OccupancyIssue? get _occupancy {
+    final adults = int.tryParse(_adults.trim());
+    final villa = _freeVillas.where((v) => v.id == _villaId).firstOrNull;
+    if (adults == null || villa == null) return null;
+    return occupancyIssue(villa,
+        adults: adults, childrenUnder3: int.tryParse(_infants.trim()) ?? 0);
+  }
+
+  String? _adultsIssue(String? _) => switch (_occupancy) {
+        final issue? when issue.kind != OccupancyLimit.childrenUnder3 =>
+          _s.occupancyLimit(issue),
+        _ => null,
+      };
+
+  String? _infantsIssue(String? _) => switch (_occupancy) {
+        final issue? when issue.kind == OccupancyLimit.childrenUnder3 =>
+          _s.occupancyLimit(issue),
+        _ => null,
+      };
+
   String? _afterArrival(String? value) {
     final from = _checkIn.text.trim();
     if (!IsoDateField.isValid(from)) return null;
@@ -132,7 +164,9 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
       );
 
   Widget _text(String label, String key, ValueChanged<String> onChanged,
-          {bool required = false, TextInputType? type}) =>
+          {bool required = false,
+          TextInputType? type,
+          FormFieldValidator<String>? extra}) =>
       AdminTextFormField(
         label: label,
         isRequired: required,
@@ -144,10 +178,31 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
         validator: AdminValidators.all([
           if (required) AdminValidators.required(widget.isEs),
           AdminValidators.maxLength(200, widget.isEs),
+          if (extra != null) extra,
         ]),
         onChanged: onChanged,
         isEs: widget.isEs,
       );
+
+  /// Rate plan, party (validated against the villa) and reservation code.
+  List<Widget> _packageFields() => [
+        AdminDropdownFormField<RatePlan>(
+          label: _s.ratePlan,
+          info: _s.ratePlanInfo,
+          fieldKey: const Key('reservation-rate-plan'),
+          initialValue: _ratePlan,
+          choices: [
+            for (final p in RatePlan.values) AdminChoice(p, _s.ratePlanLabel(p))
+          ],
+          onChanged: (v) => _ratePlan = v ?? _ratePlan,
+          isEs: widget.isEs,
+        ),
+        _text(_s.adults, 'reservation-adults', (v) => _adults = v,
+            type: TextInputType.number, extra: _adultsIssue),
+        _text(_s.childrenUnder3, 'reservation-infants', (v) => _infants = v,
+            type: TextInputType.number, extra: _infantsIssue),
+        _text(_s.reservationCode, 'reservation-code', (v) => _code = v),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -168,14 +223,14 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
           repository: widget.villas,
           range: _range,
           onChanged: (v) => _villaId = v,
+          onLoaded: (villas) => _freeVillas = villas,
           isEs: widget.isEs,
         ),
+        ..._packageFields(),
         AdminAdvancedSection(
           key: const Key('reservation-guest-data'),
           title: _s.guestData,
           children: [
-            _text(_s.guests, 'reservation-guests', (v) => _guests = v,
-                type: TextInputType.number),
             _text(_s.email, 'reservation-email', (v) => _email = v),
             _text(_s.phone, 'reservation-phone', (v) => _phone = v),
             AdminDropdownFormField<String>(

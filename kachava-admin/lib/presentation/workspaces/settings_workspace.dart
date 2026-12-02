@@ -5,6 +5,7 @@ import '../../application/list_query_store.dart';
 import '../../application/resort_settings_controller.dart';
 import '../../core/admin_list_strings.dart';
 import '../../core/pms_strings.dart';
+import '../../core/portal_strings.dart';
 import '../../core/resort_strings.dart';
 import '../../core/resort_time.dart';
 import '../../core/staff_strings.dart';
@@ -14,15 +15,18 @@ import '../../domain/admin_settings.dart';
 import '../../domain/staff_member.dart';
 import '../components/components.dart';
 import 'settings_airports.dart';
+import 'settings_checkin.dart';
 import 'settings_cloudbeds.dart';
+import 'settings_portal.dart';
 import 'staff_tab.dart';
 
 /// Settings (top bar gear), in two tabs:
-/// - General: check-in/out times, time zone, airports and the trip alert
-///   lead time, in one form with one Save. Unset values show "Not set";
+/// - General: check-in/out times, time zone, airports, the trip alert lead
+///   time and the digital check-in options, in one form with one Save. Unset values show "Not set";
 ///   nothing is pre-filled.
 /// - Staff: the roster that feeds every owner picker ([StaffTab]).
 /// - Cloudbeds: auto-sync and the last sync ([SettingsCloudbedsSection]).
+/// - Guest portal: the guest Home content ([SettingsPortalTab]).
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
@@ -33,6 +37,7 @@ class SettingsWorkspace extends StatefulWidget {
     this.onStaffChanged,
     this.queries,
     this.zoneResolver,
+    this.loadServiceOptions,
   });
 
   final ResortSettingsController settings;
@@ -49,13 +54,16 @@ class SettingsWorkspace extends StatefulWidget {
   /// Resort time of the last Cloudbeds sync (platform resolver by default).
   final ZoneOffsetResolver? zoneResolver;
 
+  /// Catalog services a featured slide can open (Guest portal tab).
+  final Future<List<ServiceOption>> Function()? loadServiceOptions;
+
   @override
   State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
 }
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this)
+  late final TabController _tabs = TabController(length: 4, vsync: this)
     ..addListener(_onTab);
 
   void _onTab() {
@@ -91,13 +99,17 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
               Tab(
                   key: const Key('settings-tab-cloudbeds'),
                   text: PmsStrings(widget.isEs).cloudbeds),
+              Tab(
+                  key: const Key('settings-tab-portal'),
+                  text: PortalStrings(widget.isEs).guestPortal),
             ],
           ),
           Expanded(
               child: switch (_tabs.index) {
             0 => _general(),
             1 => _staff(s),
-            _ => _cloudbeds(),
+            2 => _cloudbeds(),
+            _ => _portal(),
           }),
         ],
       ),
@@ -131,7 +143,23 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
         isEs: widget.isEs,
       );
 
-  Widget _general() {
+  Widget _general() => _whenLoaded((settings) => _SettingsForm(
+        key: ObjectKey(settings.settings),
+        initial: settings.settings!,
+        controller: settings,
+        zones: widget.timeZones.zones(),
+        isEs: widget.isEs,
+      ));
+
+  Widget _portal() => _whenLoaded((settings) => SettingsPortalTab(
+        key: ObjectKey(settings.settings),
+        controller: settings,
+        isEs: widget.isEs,
+        loadServiceOptions: widget.loadServiceOptions,
+      ));
+
+  /// Loading bar, one error line with Retry, or [ready] once settings load.
+  Widget _whenLoaded(Widget Function(ResortSettingsController) ready) {
     final settings = widget.settings;
     final isEs = widget.isEs;
     return ListenableBuilder(
@@ -148,13 +176,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
               onAction: settings.load,
               isError: true,
             ),
-          ResortSettingsStatus.ready => _SettingsForm(
-              key: ObjectKey(settings.settings),
-              initial: settings.settings!,
-              controller: settings,
-              zones: widget.timeZones.zones(),
-              isEs: isEs,
-            ),
+          ResortSettingsStatus.ready => ready(settings),
         },
       ),
     );
@@ -190,6 +212,7 @@ class _SettingsFormState extends State<_SettingsForm> {
       text: widget.initial.transportAlertLeadHours?.toString());
   late final _zone = TextEditingController(text: widget.initial.timeZone);
   late List<AirportSetting> _airports = widget.initial.airports;
+  late GuestCheckInOptions _guestCheckIn = widget.initial.checkIn;
   String? _zoneError;
   bool _saving = false;
 
@@ -241,6 +264,7 @@ class _SettingsFormState extends State<_SettingsForm> {
       timeZone: orNull(_zone),
       airports: _airports,
       transportAlertLeadHours: int.tryParse(_alertLead.text.trim()),
+      checkIn: _guestCheckIn,
     );
   }
 
@@ -296,6 +320,12 @@ class _SettingsFormState extends State<_SettingsForm> {
                 SettingsAirportsSection(
                   airports: _airports,
                   onChanged: (next) => setState(() => _airports = next),
+                  isEs: widget.isEs,
+                ),
+                const SizedBox(height: KachavaTokens.space6),
+                SettingsCheckInSection(
+                  initial: _guestCheckIn,
+                  onChanged: (next) => _guestCheckIn = next,
                   isEs: widget.isEs,
                 ),
               ],

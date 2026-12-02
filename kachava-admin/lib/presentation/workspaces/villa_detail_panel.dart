@@ -9,13 +9,16 @@ import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_villa.dart';
 import '../../domain/pms.dart';
 import '../components/components.dart';
+import '../../domain/villa_policy.dart';
 import 'villa_pms_room_field.dart';
+import 'villa_residence_fields.dart';
 
 /// Create/edit one villa in the side panel (mobile: full-screen sheet).
 ///
-/// Main fields: name, category, capacity, status, housekeeping and, with
-/// Cloudbeds wired ([pmsRooms]), the Cloudbeds room. Optional
-/// ones (Wi-Fi, maintenance) sit in a collapsed "More". Secondary actions
+/// Main fields: villa type preset, name, category, capacity, occupancy
+/// (adults, children under 3), status, housekeeping and, with Cloudbeds wired
+/// ([pmsRooms]), the Cloudbeds villa mapping. Optional ones (residence facts,
+/// highlights, photo, Wi-Fi, maintenance) sit in a collapsed "More". Secondary actions
 /// (Deactivate/Activate, Delete) live in the header ⋮ menu.
 class VillaDetailPanel extends StatefulWidget {
   const VillaDetailPanel({
@@ -61,6 +64,10 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
   late String _wifiPassword = _v?.wifiPassword ?? '';
   late String _note = _v?.maintenanceNote ?? '';
   late PmsRoom? _pmsRoom = _v?.pmsRoom;
+  late final VillaResidenceDraft _residence = VillaResidenceDraft(_v);
+
+  /// Bumped when a preset rewrites field values (rebuilds their initials).
+  int _generation = 0;
 
   ResortStrings get _s => ResortStrings(widget.isEs);
 
@@ -68,7 +75,21 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
   static String _orDefault(String? value, List<String> allowed) =>
       value != null && allowed.contains(value) ? value : allowed.first;
 
-  AdminVilla _draft() => AdminVilla(
+  VillaResidenceFields get _residenceFields => VillaResidenceFields(
+        draft: _residence,
+        category: _category,
+        onPreset: _applyPreset,
+        isEs: widget.isEs,
+      );
+
+  void _applyPreset(VillaCategoryPreset preset) => setState(() {
+        _category = preset.code;
+        _capacity = '${preset.capacity}';
+        _residence.applyPreset(preset);
+        _generation++;
+      });
+
+  AdminVilla _draft() => _residence.applyTo(AdminVilla(
         id: _v?.id ?? '',
         name: _name.trim(),
         category: _category.trim(),
@@ -81,7 +102,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
         maintenanceNote: _note.trim(),
         isActive: _v?.isActive ?? true,
         pmsRoom: _pmsRoom,
-      );
+      ));
 
   /// Throws on failure so the form shows "Couldn't save" and stays open.
   Future<void> _save() async {
@@ -142,17 +163,26 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
             child: Text('${_s.currentGuest} · $guest',
                 key: const Key('villa-current-guest')),
           ),
-        ..._mainFields(),
-        AdminAdvancedSection(
-          key: const Key('villa-more'),
-          title: _s.more,
-          children: _moreFields(),
+        KeyedSubtree(
+          key: ValueKey('villa-fields-$_generation'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ..._mainFields(),
+              AdminAdvancedSection(
+                key: const Key('villa-more'),
+                title: _s.more,
+                children: [..._moreFields(), ..._residenceFields.more()],
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
   List<Widget> _mainFields() => [
+        _residenceFields.preset(),
         AdminTextFormField(
           label: _s.name,
           isRequired: true,
@@ -183,6 +213,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
           onChanged: (v) => _capacity = v,
           isEs: widget.isEs,
         ),
+        ..._residenceFields.occupancy(),
         AdminDropdownFormField<String>(
           label: _s.status,
           fieldKey: const Key('villa-status'),

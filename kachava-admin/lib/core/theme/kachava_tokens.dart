@@ -3,24 +3,25 @@ import 'dart:ui' show Color;
 
 import 'package:flutter/animation.dart' show Cubic;
 
-/// Kachava Lux admin design tokens (MUJI restyle, root `DESIGN.md` v2.0 and
-/// `doc/MUJI Design Implementation Guide.md`). This is the only file with color
-/// values; widgets read these tokens or `Theme.of(context)`.
+/// Kachava Lux admin design tokens (root `DESIGN.md` v2.1: official brand
+/// palette from `Kachava Lux - Brand Assets/4. Color Palette`, shared with the
+/// guest portal). This is the only file with color values; widgets read these
+/// tokens or `Theme.of(context)`.
 abstract final class KachavaTokens {
   // Neutrals (warm, tinted toward the brand).
-  static const Color paper = Color(0xFFF4F2EC); // scaffold
-  static const Color surface = Color(0xFFFAF9F5); // tables, dialogs, inputs
-  static const Color wash = Color(0xFFECE9E1); // hover, quiet fills, selected
-  static const Color ink = Color(0xFF2A2A28); // text, focus outline
-  static const Color muted = Color(0xFF6B6A65); // secondary text, labels
-  static const Color faint = Color(0xFFA3A097); // placeholder, disabled
-  static const Color line = Color(0xFFD9D6CD); // hairlines
-  static const Color lineStrong = Color(0xFFC2BEB2); // button/input outlines
+  static const Color paper = Color(0xFFF3EFE6); // scaffold
+  static const Color surface = Color(0xFFFAF8F4); // tables, dialogs, inputs
+  static const Color wash = Color(0xFFECE6DA); // hover, quiet fills, selected
+  static const Color ink = Color(0xFF2C241B); // text, focus outline
+  static const Color muted = Color(0xFF6A5A46); // secondary text, labels
+  static const Color faint = Color(0xFFA69A85); // placeholder, disabled
+  static const Color line = Color(0xFFDDD4C3); // hairlines
+  static const Color lineStrong = Color(0xFFC7B79E); // button/input outlines
 
   // The single accent.
-  static const Color brand = Color(0xFF6D4627);
-  static const Color brandDeep = Color(0xFF55361D); // primary hover
-  static const Color onBrand = Color(0xFFFAF9F5);
+  static const Color brand = Color(0xFF705836);
+  static const Color brandDeep = Color(0xFF51412C); // primary hover
+  static const Color onBrand = Color(0xFFFAF8F4);
 
   // Status colors: text / wash / line (text on wash >= 4.5:1).
   static const Color pending = Color(0xFF8F611A); // ochre
@@ -71,7 +72,7 @@ abstract final class KachavaTokens {
 enum StatusTone {
   success(KachavaTokens.ok, KachavaTokens.okWash, KachavaTokens.okLine),
   info(KachavaTokens.info, KachavaTokens.infoWash, KachavaTokens.infoLine),
-  // Muted on wash is 4.47:1, so neutral labels sit on surface (5.14:1).
+  // Neutral labels sit on surface (muted 6.3:1; 5.3:1 on wash).
   neutral(KachavaTokens.muted, KachavaTokens.surface, KachavaTokens.line),
   warning(KachavaTokens.pending, KachavaTokens.pendingWash,
       KachavaTokens.pendingLine),
