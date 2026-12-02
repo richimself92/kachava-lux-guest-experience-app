@@ -1,0 +1,264 @@
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { assembleNewItem, assembleNewService, DeepPartial } from '../../src/domain/catalog/catalog-assembly';
+import { assertValidService } from '../../src/domain/catalog/catalog-rules';
+import { CatalogItem, CatalogService } from '../../src/domain/catalog/catalog.models';
+import { assertValidItem } from '../../src/domain/catalog/item-rules';
+import { Villa } from '../../src/domain/models/resort-config.models';
+import { CreateItemDto } from '../../src/modules/catalog/dto/item.dto';
+import { CreateServiceDto } from '../../src/modules/catalog/dto/service.dto';
+import { UpdateSettingsDto } from '../../src/modules/settings/settings.dto';
+import { CreateVillaDto } from '../../src/modules/villas/villa.dto';
+import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
+import { BRANDING_SETTINGS } from '../../src/provisioning/branding/settings.data';
+import { BRANDING_VILLAS } from '../../src/provisioning/branding/villas.data';
+import {
+  matchService,
+  parseProvisionArgs,
+  planVillas,
+} from '../../src/provisioning/branding-plan';
+
+const AUDIT = { createdAt: 'x', createdBy: 'x', updatedAt: 'x', updatedBy: 'x' };
+const errorsOf = (cls: new () => object, plain: object) =>
+  validateSync(plainToInstance(cls, plain) as object, { whitelist: true, forbidNonWhitelisted: true });
+const byKey = (key: string) => {
+  const found = BRANDING_SERVICES.find((s) => s.key === key);
+  if (!found) throw new Error(`no service ${key}`);
+  return found;
+};
+
+describe('Branding data: villas', () => {
+  it('test_eightAuthoritativeVillas_byCategory', () => {
+    const count = (category: string) => BRANDING_VILLAS.filter((v) => v.category === category).length;
+    expect(BRANDING_VILLAS).toHaveLength(8);
+    expect([count('Ka’an'), count('Ka’an VIP'), count('Kuhul'), count('Náay')]).toEqual([2, 1, 3, 2]);
+  });
+
+  it('test_kaanVip_isTheOnlyTwoBedroomVilla_for4Adults', () => {
+    const twoBedroom = BRANDING_VILLAS.filter((v) => v.bedrooms === 2);
+    expect(twoBedroom.map((v) => v.category)).toEqual(['Ka’an VIP']);
+    expect(twoBedroom[0]).toMatchObject({ maxAdults: 4, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
+    for (const v of BRANDING_VILLAS.filter((x) => x.bedrooms === 3)) {
+      expect(v).toMatchObject({ maxAdults: 6, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
+    }
+  });
+
+  it.each(BRANDING_VILLAS.map((v) => [v.name, v] as const))('test_villa_%s_passesTheAdminDto', (_name, villa) => {
+    expect(errorsOf(CreateVillaDto, villa)).toEqual([]);
+    expect(villa.highlights?.en && villa.highlights.es).toBeTruthy();
+  });
+});
+
+describe('Branding data: settings', () => {
+  it('test_settings_passTheAdminDto_withCheckInAndPolicies', () => {
+    expect(errorsOf(UpdateSettingsDto, BRANDING_SETTINGS)).toEqual([]);
+    expect(BRANDING_SETTINGS).toMatchObject({
+      checkInTime: '15:00', checkOutTime: '11:00', timeZone: 'America/Cancun', checkInDaysBeforeArrival: 2,
+      autoCheckInRequiresCleanVilla: true, allowGuestIdUpload: true, requireReleaseWaiver: true,
+      stayPolicies: {
+        quietHoursStart: '23:00', quietHoursEnd: '07:00', maxPets: 2, petsMaxCombinedLbs: 20, smokingAllowed: false,
+        securityDepositUsdPerNight: 300, securityDepositMaxNights: 4, serviceFeePercent: 5, vatPercent: 16,
+        lodgingTaxPercent: 3, sanitationFeeUsdPerPerson: 4,
+      },
+    });
+    expect(BRANDING_SETTINGS.airports?.map((a) => a.code)).toEqual(['CUN', 'TQO']);
+  });
+
+  it('test_portalContent_isBilingual_withMapContactAndFiveSlides', () => {
+    const portal = BRANDING_SETTINGS.portalContent!;
+    for (const field of ['welcomeTitle', 'checkInInstructions', 'villaInformation', 'houseRules'] as const) {
+      expect(portal[field]?.en && portal[field]?.es).toBeTruthy();
+    }
+    expect(portal.mapDirections?.coordinatesLabel).toBe('Bosque Tulum · 20° N / 87° W');
+    expect(portal.contactAndSocials).toMatchObject({
+      messagingPhone: '+1 (786) 398-6900', reservationsEmail: 'reservations@kachavalux.com',
+      instagram: 'https://www.instagram.com/kachavalux_/', facebook: 'https://www.facebook.com/kachavalux/',
+      // Not confirmed by the owner yet: staff add them in Settings → Guest portal.
+      tiktok: '', spotify: '',
+    });
+    expect(portal.featuredSlides?.map((s) => s.targetServiceId)).toEqual([
+      'yacht', 'fire-and-gather', 'massage-relaxing', 'beach-club', 'golf',
+    ]);
+    expect(BRANDING_SETTINGS.releaseWaiverText?.en && BRANDING_SETTINGS.releaseWaiverText?.es).toBeTruthy();
+  });
+});
+
+describe('Branding data: service catalog', () => {
+  it.each(BRANDING_SERVICES.map((s) => [s.key, s] as const))(
+    'test_service_%s_passesTheAdminRules',
+    (_key, entry) => {
+      expect(errorsOf(CreateServiceDto, entry.service)).toEqual([]);
+      const service = assembleNewService(
+        { ...entry.service, status: 'DISABLED' } as DeepPartial<CatalogService> & CreateServiceDto, 'svc', AUDIT,
+      );
+      expect(() => assertValidService(service)).not.toThrow();
+      expect(entry.service.name.en && entry.service.name.es).toBeTruthy();
+      expect(entry.service.shortDescription?.en && entry.service.shortDescription?.es).toBeTruthy();
+      for (const item of entry.items) {
+        expect(errorsOf(CreateItemDto, item)).toEqual([]);
+        expect(() => assertValidItem(assembleNewItem(item as DeepPartial<CatalogItem>, 'svc', 'i', AUDIT))).not.toThrow();
+      }
+    },
+  );
+
+  it('test_keysAndSkus_areUnique', () => {
+    const keys = BRANDING_SERVICES.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    const skus = BRANDING_SERVICES.flatMap((s) => s.items.map((i) => i.sku));
+    expect(new Set(skus).size).toBe(skus.length);
+  });
+
+  it('test_sections_coverTheMasterBranding', () => {
+    const inSection = (section: string) => BRANDING_SERVICES.filter((s) => s.service.section === section).length;
+    expect(inSection('TRANSPORTATION')).toBe(3);
+    expect(inSection('IN_VILLA')).toBeGreaterThanOrEqual(7);
+    expect(inSection('DINING')).toBe(5);
+    expect(inSection('WELLNESS')).toBeGreaterThanOrEqual(7);
+    expect(inSection('EXPERIENCES')).toBeGreaterThanOrEqual(11);
+  });
+
+  it('test_gym_isIncludedForEveryStay_andItsOpeningIsARequestToTheResortHost', () => {
+    const gym = byKey('boutique-gym').service;
+    expect(gym).toMatchObject({ section: 'WELLNESS', pricing: { mode: 'INCLUDED', chargeToFolio: false } });
+    const opening = byKey('gym-opening').service;
+    expect(opening).toMatchObject({
+      section: 'WELLNESS', usageType: 'BOOKING', pricing: { mode: 'INCLUDED' },
+      guestForm: { date: true, time: true },
+      operation: { responsibleDepartment: 'CONCIERGE', requiresConfirmation: true },
+    });
+    expect(gym.name.es && opening.name.es).toBeTruthy();
+  });
+
+  it('test_noLocalTransportation_isComplimentary', () => {
+    const local = byKey('local-transportation');
+    expect(local.service.pricing.mode).toBe('ON_REQUEST');
+    expect(local.service.packageInclusions ?? []).toEqual([]);
+  });
+
+  it('test_airportTransfers_standardAndLuxuryInclusions', () => {
+    expect(byKey('airport-standard').service.packageInclusions).toEqual([
+      expect.objectContaining({ ratePlan: 'STANDARD', quantity: 1 }),
+    ]);
+    expect(byKey('airport-luxury').service.packageInclusions).toEqual([
+      expect.objectContaining({ ratePlan: 'VPO', quantity: 1 }),
+    ]);
+    expect(byKey('airport-standard').service.usageType).toBe('TRIP');
+  });
+
+  it('test_coreSixMassages_145and195_vpoTwoSixtyMinutesAsMassageChoice', () => {
+    const massages = BRANDING_SERVICES.filter((s) => s.key.startsWith('massage-'));
+    expect(massages.map((m) => m.service.name.en)).toEqual([
+      'Deep Tissue', 'Holistic', 'Relaxing', 'Thai', 'Maya', 'Lymphatic',
+    ]);
+    for (const m of massages) {
+      expect(m.items.map((i) => [i.priceUSD, i.name.en])).toEqual([[145, '60 min'], [195, '90 min']]);
+      expect(m.service.availability?.minLeadHours).toBe(24);
+      expect(m.service.packageInclusions).toEqual([
+        { ratePlan: 'VPO', quantity: 2, perNight: false, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: null },
+      ]);
+      expect(m.inclusionItemSku).toBe(m.items[0].sku);
+    }
+  });
+
+  it('test_vpoInclusions_breakfastYachtGrillGolf_andBeachClubIncluded', () => {
+    expect(byKey('breakfast').service.packageInclusions).toEqual([
+      expect.objectContaining({ ratePlan: 'VPO', quantity: 1, perNight: true }),
+    ]);
+    expect(byKey('fire-and-gather').service.packageInclusions).toEqual([
+      expect.objectContaining({ ratePlan: 'VPO', quantity: 1, perNight: false }),
+    ]);
+    expect(byKey('yacht').service.packageInclusions).toEqual([expect.objectContaining({ ratePlan: 'VPO', quantity: 1 })]);
+    expect(byKey('golf').service.packageInclusions).toEqual([
+      expect.objectContaining({ ratePlan: 'VPO', quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' }),
+    ]);
+    expect(byKey('beach-club').service.pricing.mode).toBe('INCLUDED');
+    // Fire & Gather is an EXPERIENCE (the kind of a service cannot change) listed under Dining.
+    expect(byKey('fire-and-gather').service).toMatchObject({ kind: 'EXPERIENCE', section: 'DINING' });
+  });
+
+  it('test_whaleShark_staysDisabledUntilConfirmed', () => {
+    expect(byKey('whale-shark').forceDisabled).toBe(true);
+  });
+});
+
+describe('Branding plan', () => {
+  const villa = (name: string, category: string, extra: Partial<Villa> = {}): Villa =>
+    ({ villaId: name, name, category, capacity: 8, ...extra }) as Villa;
+
+  it('test_planVillas_fillsSlotsByCategory_keepingNames', () => {
+    const existing = [villa('Villa 101', "Ka'an"), villa('Villa 102', 'Kuhul')];
+    const plan = planVillas(existing, BRANDING_VILLAS);
+    expect(plan.updates.map((u) => [u.villa.name, u.spec.category])).toEqual([
+      ['Villa 101', 'Ka’an'], ['Villa 102', 'Kuhul'],
+    ]);
+    expect(plan.creates.map((c) => c.name)).toEqual([
+      'Ka’an 2', 'Ka’an VIP', 'Kuhul 2', 'Kuhul 3', 'Náay 1', 'Náay 2',
+    ]);
+    expect(plan.conflicts).toEqual([]);
+  });
+
+  it('test_planVillas_theResortLayout_fillsAllEightSlots', () => {
+    const existing = [
+      villa('Villa 101', 'Ka’an VIP'),
+      ...['104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
+      ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
+      ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
+    ];
+    const plan = planVillas(existing, BRANDING_VILLAS);
+    expect(plan.updates).toHaveLength(8);
+    expect(plan.updates.find((u) => u.villa.name === 'Villa 101')?.spec).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    expect([plan.creates, plan.conflicts, plan.missing]).toEqual([[], [], []]);
+  });
+
+  it('test_planVillas_vipNotMarked_isAConflict_andNothingIsCreated', () => {
+    const existing = [
+      ...['101', '104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
+      ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
+      ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
+    ];
+    const plan = planVillas(existing, BRANDING_VILLAS);
+    expect(plan.updates).toHaveLength(7);
+    expect(plan.creates).toEqual([]);
+    expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa 107']);
+    expect(plan.missing.map((m) => m.category)).toEqual(['Ka’an VIP']);
+  });
+
+  it('test_planVillas_upToDateVillas_areUnchanged', () => {
+    const existing = BRANDING_VILLAS.map((spec) => villa(spec.name, spec.category, {
+      bedrooms: spec.bedrooms, bathrooms: spec.bathrooms, areaSqFt: spec.areaSqFt, maxAdults: spec.maxAdults,
+      maxChildrenUnder3: spec.maxChildrenUnder3, capacity: spec.capacity, highlights: spec.highlights,
+    }));
+    const plan = planVillas(existing, BRANDING_VILLAS);
+    expect(plan.updates).toEqual([]);
+    expect(plan.unchanged).toHaveLength(8);
+  });
+
+  it('test_matchService_byCanonicalNameOrAlias', () => {
+    const yacht = byKey('yacht');
+    const svc = (en: string) => ({ name: { en, es: '' } }) as CatalogService;
+    expect(matchService([svc('Kachava Caribe — Private Yacht Experience')], yacht)?.name.en)
+      .toBe('Kachava Caribe — Private Yacht Experience');
+    expect(matchService([svc(yacht.service.name.en)], yacht)).not.toBeNull();
+    expect(matchService([svc('Sunset catamaran')], yacht)).toBeNull();
+  });
+
+  it('test_parseArgs_dryRunByDefault_applyIsExplicit_typosFail', () => {
+    expect(parseProvisionArgs(['--project', 'demo'])).toMatchObject({ apply: false, project: 'demo' });
+    expect(parseProvisionArgs(['--project', 'demo', '--apply'])).toMatchObject({ apply: true });
+    expect(() => parseProvisionArgs(['--project', 'demo', '--aply'])).toThrow(/Invalid argument/);
+    expect(() => parseProvisionArgs([])).toThrow(/--project/);
+    expect(() => parseProvisionArgs(['--project', 'demo', '--dry-run', '--apply'])).toThrow(/either/);
+  });
+
+  it('test_parseArgs_photosFolder_isOptional', () => {
+    expect(parseProvisionArgs(['--project', 'demo']).photosDir).toBeNull();
+    expect(parseProvisionArgs(['--project', 'demo', '--photos', '../bank']).photosDir).toBe('../bank');
+    expect(parseProvisionArgs(['--project', 'demo', '--no-photos']).photosDir).toBe(false);
+  });
+
+  it('test_parseArgs_photosWithoutAFolder_isRejected_neverSwallowsTheNextFlag', () => {
+    expect(() => parseProvisionArgs(['--project', 'demo', '--photos'])).toThrow(/Invalid argument --photos/);
+    expect(() => parseProvisionArgs(['--project', 'demo', '--photos', '--apply'])).toThrow(/Invalid argument --photos/);
+    expect(() => parseProvisionArgs(['--project', '--apply'])).toThrow(/Invalid argument --project/);
+  });
+});
