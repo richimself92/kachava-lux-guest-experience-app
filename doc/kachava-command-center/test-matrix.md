@@ -6,6 +6,11 @@
 - Exit Code: 0 for Playwright (final full run), admin/web analyze+test, backend typecheck+test.
 - Date: 2026-11-03. Legacy `admin-dashboard.e2e.spec.ts` (old Command Center screens) deleted; `guest-explore.e2e.spec.ts` added.
 
+### Latest run — 2026-12-03 (branch `feat/kachava-luxury-guest-upgrade`)
+- Runner: isolated stack (backend :3111, guest :3110, admin :3112, emulators 8185/9299, empty data dir) with the `E2E_*` URL variables (see README › Running Tests). Never against the developer's prod-copy emulator.
+- Results: Playwright **29 passed / 0 failed** (9.4 min); backend `npm test` 1210 passed + 1 todo (78 suites, typecheck clean); admin `flutter test` 560 (analyze: 0 errors/warnings); web `flutter test` 266 (analyze: 0 errors/warnings).
+- Flaky under memory pressure (passed on rerun, not product defects): `admin-operations` P8-01, `guest-portal-journey`, `phase-a` PA03. Run the suite with free memory (no other dev stacks).
+
 ## 2. Test Case Matrix
 | ID | Ref | Level | Objective | Steps | Expected Result | Automated Test | Status |
 |---|---|---|---|---|---|---|---|
@@ -23,10 +28,16 @@
 | TC-12 | Phase A | E2E | Guest link reliability, 503, 401, remembered link | 1. Open link, soak polls. 2. Unknown/malformed. 3. 503, 401 | Server data only, Reconnecting, expired screen | `phase-a-guest-link.e2e.spec.ts::E2E-PA01..PA06` | PASS |
 | TC-13 | Exploratory guest | E2E | Home, Services, order/booking/transfer forms, Requests, Host+photo at 1440 and 375 | 1. Open each screen. 2. Open each form. 3. Send photo | 0 console errors, 0 4xx/5xx, no overflow, no raw enum, no demo data | `guest-explore.e2e.spec.ts::every screen and form is clean` | PASS |
 | TC-14 | Exploratory admin | E2E | 12 menu items x 1440/375 | 1. Open each item. 2. Read console, responses, semantics | 24 screens clean | `scratchpad/explore-final.mjs` (not committed) | PASS |
+| TC-15 | Welcome modal | E2E | First-visit welcome opens once, closes, stays closed after reload | 1. Enable via admin API. 2. Open guest link. 3. Explore my villa portal. 4. Reload | Seen once; replay trigger shown; portal content restored | `kachava-e2e/tests/welcome-modal.e2e.spec.ts::E2E-WM01` | PASS |
+| TC-16 | Welcome modal | Widget | EN/ES, swipe + prev/next, primary/secondary, seen-once, broken photo skipped, never after check-out or when disabled | 12 widget tests | As described | `kachava-web/test/welcome_modal_test.dart` | PASS |
+| TC-17 | All set hero | Widget | Completed journey celebrates the reservation photo (4:5 phone, 16:10 wide), steps collapsed but expandable, EN/ES | 5 widget tests | `journey-all-set` over the hero | `kachava-web/test/journey_complete_test.dart` | PASS |
 
 ## 3. Defects
 - Product (fixed, unit-tested): (1) Reservations villa picker loaded only the first 100 villas: now walks all pages (`reservations_screen_test.dart`). (2) Guest portal: a write made while a poll was in flight was not re-read until the next poll: `refresh(afterWrite:)` runs again (`portal_controller_test.dart`). (3) Journey step header read out only "Step 1 of 3": title now included (`home_journey_test.dart`).
 - Specs (fixed): missing villa statuses, `tab` role for portal nav, stale panel clicked, completed filter not scoped to the run, 8-row dashboard and long villa menu (run names sort first), empty staff roster (spec creates one in the emulator), first key lost in Flutter inputs, click during panel re-flow, dangling cover objects (now uploaded to Storage).
+
+- 2026-12-03 (fixed, tested): release waiver could be re-signed and overwrite the legal signature (now 422, first kept); e2e suites expired with the calendar (default pinned test clock); admin entitlements could show a negative remaining; provisioner crashed on a folder named like a photo; welcome eyebrow overflowed in Spanish on narrow phones; "Today's activity" rows were not announced as buttons (screen readers / e2e).
+- Known gap (owner: Cloudbeds integration): Cloudbeds date changes do not rebuild per-night package entitlements (`pms-sync.e2e.spec.ts` todo).
 
 ## 4. Remaining
 - Closed: Settings › Staff roster feeds every owner picker; Experiences/Dining/Wellness request queues (`admin-requests-staff.e2e.spec.ts`, PASS); portal photos decode at shown size (`services_tab_test.dart`).

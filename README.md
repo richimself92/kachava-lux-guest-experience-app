@@ -187,6 +187,20 @@ Once started, the local services are available at:
 
 The local database starts **empty** (no seed or demo data): create villas, stays and catalog items from the Admin. Data is saved to `.local-data/emulator` when you stop with `Ctrl+C` and restored on the next run.
 
+To load the official Kachava Lux branding instead (8 villas, settings, catalog, guest Home content, the
+welcome modal and the photography from the local `Kachava_lux_photo_bank_organized/` bank), with the stack
+running:
+
+```bash
+cd kachava-backend
+npm run provision:branding:local -- --dry-run   # what would change
+npm run provision:branding:local -- --apply     # writes to the local emulators only
+```
+
+Details and rules: [`doc/kachava-command-center/master-branding-provisioner.md`](doc/kachava-command-center/master-branding-provisioner.md).
+Tip: if your machine also runs other dev servers, the guest portal can move off :3000 with
+`GUEST_WEB_PORT=3010 ./run-local.sh --dev`.
+
 ---
 
 ## Guía Paso a Paso de Prueba End-to-End (Local y Cloud)
@@ -251,6 +265,20 @@ cd kachava-backend && npm test
 
 # 4. End-to-End Browser Verification (kachava-e2e/) — Playwright Chromium Suite
 cd kachava-e2e && npx playwright test
+```
+
+Playwright creates its own guests, villas and services. To keep your local data clean, run it against an
+isolated stack on other ports (empty emulator data dir) and point the suite at it with the `E2E_*` variables:
+
+```bash
+LOCAL_DATA_DIR=/tmp/kachava-e2e BACKEND_PORT=3111 GUEST_WEB_PORT=3110 ADMIN_WEB_PORT=3112 \
+  FIRESTORE_EMULATOR_PORT=8185 STORAGE_EMULATOR_PORT=9299 EMULATOR_UI_PORT=4105 \
+  EMULATOR_HUB_PORT=4415 EMULATOR_LOGGING_PORT=4515 ./run-local.sh --backend-only
+# web builds pointed at :3111 / emulator :8185 (flutter build web --dart-define-from-file=<config> -o <dir>),
+# served on :3110 (guest) and :3112 (admin), then:
+cd kachava-e2e && E2E_API_BASE_URL=http://localhost:3111/api/v1 E2E_ADMIN_URL=http://localhost:3112 \
+  E2E_GUEST_URL=http://localhost:3110 E2E_FIRESTORE_URL=http://127.0.0.1:8185 \
+  E2E_STORAGE_URL=http://127.0.0.1:9299 npx playwright test
 ```
 
 ---
