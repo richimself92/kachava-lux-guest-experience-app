@@ -300,6 +300,21 @@ class PortalController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The resort's welcome can show for this stay (upcoming or in house).
+  bool get canShowWelcome {
+    final stay = _stay;
+    return stay != null &&
+        stay.portal.welcomeModal.canShow &&
+        stay.phase != StayPhase.departed;
+  }
+
+  /// First visit on this device: the welcome opens by itself once.
+  bool get shouldShowWelcome =>
+      canShowWelcome && prefs.read(_key('welcome_seen')) == null;
+
+  void markWelcomeSeen() =>
+      prefs.write(_key('welcome_seen'), DateTime.now().toUtc().toIso8601String());
+
   // ------------------------------------------------------------ journey marks
 
   /// "Not now": stored on the stay; the task then leaves the count and sinks

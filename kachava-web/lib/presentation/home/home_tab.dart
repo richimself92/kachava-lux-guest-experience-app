@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
+import '../../core/i18n/welcome_l10n.dart';
 import '../../core/platform/link_opener.dart';
 import '../../core/platform/photo_picker.dart';
 import '../../core/pwa/install_prompt_port.dart';
@@ -19,6 +20,7 @@ import 'stay_action_sheets.dart';
 import 'stay_dates_block.dart';
 import 'villa_hero_card.dart';
 import 'villa_summary_panel.dart';
+import 'welcome_modal.dart';
 
 /// Home: villa hero, Check-In → Check-Out dates with the check-in / check-out
 /// action, the villa summary, the stay journey, quick actions, featured
@@ -49,8 +51,38 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   bool _skipping = false;
+  final _scroll = ScrollController();
 
   PortalController get _c => widget.controller;
+
+  /// The resort's welcome opens by itself on the first visit (once per device).
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _c.shouldShowWelcome) _openWelcome();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Seen however it closes; "Personalize" continues with the next pending
+  /// journey task, or brings the reservation hero into view when all is set.
+  Future<void> _openWelcome() async {
+    final choice = await showWelcomeModal(context, _c);
+    _c.markWelcomeSeen();
+    if (!mounted || choice != WelcomeChoice.personalize) return;
+    final next = _c.journey?.next;
+    if (next != null) return widget.onOpenTask(next);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    }
+  }
 
   /// "Not now" is stored on the stay; the row moves only after the server
   /// confirms, otherwise a one-line error with Retry.
@@ -77,6 +109,7 @@ class _HomeTabState extends State<HomeTab> {
           child: PageWidth(
             maxWidth: 720,
             child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,8 +129,8 @@ class _HomeTabState extends State<HomeTab> {
     final slides = stay.portal.slides;
     return [
       InstallAppBanner(port: widget.installPrompt, i18n: l10n),
-      VillaHeroCard(stay: stay, l10n: l10n),
-      const SizedBox(height: 18),
+      VillaHeroCard(stay: stay, l10n: l10n, allSet: _c.journey!.allSet),
+      if (_c.canShowWelcome) _replayWelcome() else const SizedBox(height: 18),
       StayDatesBlock(
         stay: stay,
         l10n: l10n,
@@ -132,6 +165,17 @@ class _HomeTabState extends State<HomeTab> {
       const BotanicalDivider(),
     ];
   }
+
+  /// Quiet way back to the welcome story, right under the hero.
+  Widget _replayWelcome() => Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          key: const Key('welcome-modal-replay'),
+          onPressed: _openWelcome,
+          icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+          label: Text(_c.l10n.welcomeReplay),
+        ),
+      );
 
   Widget _sticky(JourneyTask next) {
     final l10n = _c.l10n;

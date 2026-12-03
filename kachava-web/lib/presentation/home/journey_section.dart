@@ -37,18 +37,12 @@ class _JourneySectionState extends State<JourneySection> {
     final l10n = widget.l10n;
     if (_lastOpenStep != journey.openStep) {
       _lastOpenStep = journey.openStep;
-      _expanded = journey.openStep;
+      // All set: the reservation photo celebrates it, so every step folds.
+      _expanded = journey.allSet ? null : journey.openStep;
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (journey.allSet)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(l10n.allSet,
-                key: const Key('journey-all-set'),
-                style: Theme.of(context).textTheme.titleLarge),
-          ),
         for (final step in journey.steps) _stepCard(l10n, step),
         const Divider(height: 1, color: KachavaColors.lineStrong),
       ],

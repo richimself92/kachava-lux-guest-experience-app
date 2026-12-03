@@ -74,7 +74,6 @@ class L10n {
       : _t('Opens ${date(day)}', 'Abre ${date(day)}');
   String get lockedInfo => _t('You can do these tasks when this step opens.',
       'Podrás hacer estas tareas cuando abra este paso.');
-  String get allSet => _t('All set ✓', 'Todo listo ✓');
   String next(String number, String name) =>
       _t('Next: $number $name', 'Siguiente: $number $name');
   String get notNow => _t('Not now', 'Ahora no');

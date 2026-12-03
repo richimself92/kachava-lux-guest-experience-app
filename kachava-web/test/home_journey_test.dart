@@ -167,7 +167,8 @@ void main() {
       catalog: const [],
     );
     await pumpPortal(tester, api: api);
-    expect(find.text('All set ✓'), findsOneWidget);
+    // The completion line now sits over the reservation photo (phase 2).
+    expect(find.text('All set · Your private villa awaits'), findsOneWidget);
     expect(find.byKey(const Key('journey-next')), findsNothing);
     await unmount(tester);
   });

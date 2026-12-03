@@ -11,12 +11,16 @@ import '../common/widgets.dart' show ServicePhoto;
 
 /// Architectural villa hero: the resort hero (or villa photo, or bundled
 /// facade) under a warm cinematic scrim, a quiet gold mandala and the
-/// configured welcome title in Libre Baskerville; highlights below.
+/// configured welcome title in Libre Baskerville; highlights below. Once the
+/// journey is all set it celebrates the reservation: 4:5 on phones, with the
+/// completion line, the villa and its check-in day over the photo.
 class VillaHeroCard extends StatelessWidget {
-  const VillaHeroCard({super.key, required this.stay, required this.l10n});
+  const VillaHeroCard(
+      {super.key, required this.stay, required this.l10n, this.allSet = false});
 
   final GuestStay stay;
   final L10n l10n;
+  final bool allSet;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +37,9 @@ class VillaHeroCard extends StatelessWidget {
           label: alt,
           photo: photo,
           overrideUrl: stay.portal.heroImageUrl,
-          aspectRatio: 16 / 10,
+          aspectRatio: allSet && MediaQuery.sizeOf(context).width < 600
+              ? 4 / 5
+              : 16 / 10,
           overlay: _overlay(context),
         ),
         if (highlights.isNotEmpty)
@@ -48,11 +54,6 @@ class VillaHeroCard extends StatelessWidget {
   }
 
   Widget _overlay(BuildContext context) {
-    final portal = stay.portal;
-    final title = portal.welcomeTitle.isEmpty
-        ? l10n.welcomeFallback
-        : l10n.text(portal.welcomeTitle);
-    final subtitle = l10n.text(portal.welcomeSubtitle);
     return Stack(fit: StackFit.expand, children: [
       const DecoratedBox(
         decoration: BoxDecoration(
@@ -71,25 +72,48 @@ class VillaHeroCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: KachavaTheme.display(26, color: KachavaColors.onBrand)),
-            if (subtitle.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 15, color: KachavaColors.onBrand)),
-              ),
-          ],
+          children: allSet ? _completion() : _welcome(),
         ),
       ),
     ]);
   }
+
+  List<Widget> _welcome() {
+    final portal = stay.portal;
+    final title = portal.welcomeTitle.isEmpty
+        ? l10n.welcomeFallback
+        : l10n.text(portal.welcomeTitle);
+    final subtitle = l10n.text(portal.welcomeSubtitle);
+    return [
+      Text(title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: KachavaTheme.display(26, color: KachavaColors.onBrand)),
+      if (subtitle.isNotEmpty) _line(subtitle, top: 4),
+    ];
+  }
+
+  /// The completion line, then the villa, its category and the check-in day.
+  List<Widget> _completion() {
+    final checkIn = stay.checkIn;
+    return [
+      Text(l10n.allSetHero,
+          key: const Key('journey-all-set'),
+          style: KachavaTheme.display(24, color: KachavaColors.onBrand)),
+      _line(stay.villaName, top: 10),
+      if (stay.villaCategory.isNotEmpty) _line(stay.villaCategory, top: 2),
+      if (checkIn != null)
+        _line('${l10n.checkInLabel} · ${l10n.longDate(checkIn)}', top: 2),
+    ];
+  }
+
+  Widget _line(String text, {required double top}) => Padding(
+        padding: EdgeInsets.only(top: top),
+        child: Text(text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, color: KachavaColors.onBrand)),
+      );
 
   /// Decorative gold isotype watermark (never read by screen readers).
   Widget _mandala(BuildContext context) => ExcludeSemantics(

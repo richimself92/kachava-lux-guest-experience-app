@@ -45,6 +45,12 @@ abstract final class KachavaColors {
   static const Color heroScrimTop = Color(0x40251B16);
   static const Color heroScrimBottom = Color(0x8023170E);
 
+  // Welcome photographs: clear at the top, deep under the title so surface
+  // text keeps AA on any photo; the dialog barrier dims Home behind it.
+  static const Color photoScrimClear = Color(0x0023170E);
+  static const Color photoScrimDeep = Color(0xCC23170E);
+  static const Color dialogBarrier = Color(0x8C23170E);
+
   // Status colours carry meaning only (text / wash / line).
   static const Color pendingText = Color(0xFF8F611A);
   static const Color pendingWash = Color(0xFFF3EBD9);

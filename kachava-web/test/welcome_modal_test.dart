@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kachava_guest_portal/application/portal_controller.dart';
+import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
+import 'package:kachava_guest_portal/domain/json_read.dart';
+import 'package:kachava_guest_portal/domain/portal_content.dart';
+
+import 'support/fake_guest_api.dart';
+import 'support/fixtures.dart';
+
+Json _slide(String id, String en, String es, String image) => {
+      'id': id,
+      'title': {'en': en, 'es': es},
+      'subtitle': {'en': '$en caption', 'es': '$es leyenda'},
+      'imageUrl': image,
+      'targetServiceId': 'svc-$id',
+      'externalUrl': null,
+    };
+
+Json _welcome({bool enabled = true, List<Json>? slides}) => {
+      'enabled': enabled,
+      'eyebrow': {'en': 'MORE THAN A STAY', 'es': 'MÁS QUE UNA ESTANCIA'},
+      'headline': {
+        'en': 'Welcome to Kachava Lux, {firstName}',
+        'es': 'Te damos la bienvenida a Kachava Lux, {firstName}',
+      },
+      'story': {
+        'en': 'A villa is only the beginning.',
+        'es': 'Una villa es solo el comienzo.'
+      },
+      'slides': slides ??
+          [
+            _slide('ride', 'Private ride', 'Traslado privado',
+                'assets/brand/kachava-villa-hero.jpg'),
+            _slide('sea', 'Day at sea', 'Día en el mar',
+                'assets/brand/kachava-composition.png'),
+            _slide('grill', 'Rooftop grill', 'Asador',
+                'assets/brand/kachava-botanical-sun.png'),
+          ],
+    };
+
+FakeGuestApi _api({Json? welcome, String status = 'PRE_ARRIVAL'}) =>
+    FakeGuestApi(
+      stay: stayJson(
+        status: status,
+        checkIn: '2026-11-03',
+        checkOut: '2026-11-08',
+        portal: {...portalJson(), 'welcomeModal': welcome ?? _welcome()},
+      ),
+      catalog: fullCatalog(),
+    );
+
+Finder _modal() => find.byKey(const Key('welcome-modal'));
+
+/// Scrolls the target into view first, as the guest would.
+Future<void> _tap(WidgetTester tester, String key) async {
+  final target = find.byKey(Key(key));
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('WelcomeModal model', () {
+    test('headline greets by first name, or drops the placeholder', () {
+      final modal = WelcomeModal.fromJson(_welcome());
+      expect(modal.headlineFor(modal.headline.en, 'Ana'),
+          'Welcome to Kachava Lux, Ana');
+      expect(modal.headlineFor(modal.headline.en, ''), 'Welcome to Kachava Lux');
+    });
+
+    test('only enabled modals with slides can show', () {
+      expect(WelcomeModal.fromJson(_welcome()).canShow, isTrue);
+      expect(WelcomeModal.fromJson(_welcome(enabled: false)).canShow, isFalse);
+      expect(WelcomeModal.fromJson(_welcome(slides: [])).canShow, isFalse);
+      expect(WelcomeModal.fromJson(null).canShow, isFalse);
+    });
+  });
+
+  testWidgets('opens on the first visit with the story and the first slide',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    expect(_modal(), findsOneWidget);
+    expect(find.text('MORE THAN A STAY'), findsOneWidget);
+    expect(find.text('Welcome to Kachava Lux, Ana'), findsOneWidget);
+    expect(find.text('A villa is only the beginning.'), findsOneWidget);
+    expect(find.text('Private ride'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(find.text('Personalize my stay'), findsOneWidget);
+    expect(find.text('Explore my villa portal'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('reads in Spanish', (tester) async {
+    await pumpPortal(tester,
+        api: _api(),
+        prefs: MemoryDevicePrefs(seed: {PortalController.langKey: 'es'}));
+    expect(find.text('MÁS QUE UNA ESTANCIA'), findsOneWidget);
+    expect(find.text('Te damos la bienvenida a Kachava Lux, Ana'),
+        findsOneWidget);
+    expect(find.text('Traslado privado'), findsOneWidget);
+    expect(find.text('Personalizar mi estancia'), findsOneWidget);
+    expect(find.text('Explorar mi portal'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('next, previous and swipe move through the slides',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-next');
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('Day at sea'), findsOneWidget);
+    await _tap(tester, 'welcome-previous');
+    expect(find.text('1 / 3'), findsOneWidget);
+    final carousel = find.byKey(const Key('welcome-carousel'));
+    await tester.ensureVisible(carousel);
+    await tester.pumpAndSettle();
+    await tester.drag(carousel, const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('the secondary action closes it for good on this device',
+      (tester) async {
+    final prefs = MemoryDevicePrefs();
+    await pumpPortal(tester, api: _api(), prefs: prefs);
+    await _tap(tester, 'welcome-modal-dismiss');
+    expect(_modal(), findsNothing);
+    expect(find.byKey(const Key('screen-home')), findsOneWidget);
+
+    await pumpPortal(tester, api: _api(), prefs: prefs);
+    expect(_modal(), findsNothing);
+    await unmount(tester);
+  });
+
+  testWidgets('the primary action opens the next pending journey task',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-modal-primary');
+    expect(_modal(), findsNothing);
+    expect(find.text('1.1 Flight & transfer'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('the replay trigger on Home opens it again', (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-modal-dismiss');
+    final replay = find.byKey(const Key('welcome-modal-replay'));
+    await tester.ensureVisible(replay);
+    await tester.pumpAndSettle();
+    await tester.tap(replay);
+    await tester.pumpAndSettle();
+    expect(_modal(), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a slide whose photo fails is skipped', (tester) async {
+    final slides = [
+      _slide('ride', 'Private ride', 'Traslado',
+          'assets/brand/kachava-villa-hero.jpg'),
+      _slide('lost', 'Lost photo', 'Foto perdida',
+          'https://img.test/missing.jpg'),
+      _slide('grill', 'Rooftop grill', 'Asador',
+          'assets/brand/kachava-botanical-sun.png'),
+    ];
+    await pumpPortal(tester, api: _api(welcome: _welcome(slides: slides)));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Lost photo'), findsNothing);
+    await unmount(tester);
+  });
+
+  for (final (label, api) in [
+    ('disabled', () => _api(welcome: _welcome(enabled: false))),
+    ('without slides', () => _api(welcome: _welcome(slides: []))),
+    ('after check-out', () => _api(status: 'CHECKED_OUT')),
+  ]) {
+    testWidgets('never opens when $label', (tester) async {
+      await pumpPortal(tester, api: api());
+      expect(_modal(), findsNothing);
+      expect(find.byKey(const Key('welcome-modal-replay')), findsNothing);
+      await unmount(tester);
+    });
+  }
+}

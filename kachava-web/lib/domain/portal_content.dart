@@ -36,6 +36,47 @@ class FeaturedSlide {
   bool get isBundledAsset => imageUrl.startsWith('assets/');
 }
 
+/// One-time welcome on the first visit: a short story and the services the
+/// resort offers beyond lodging (all copy and slides come from the server).
+class WelcomeModal {
+  const WelcomeModal({
+    this.enabled = false,
+    this.eyebrow = LocalizedText.empty,
+    this.headline = LocalizedText.empty,
+    this.story = LocalizedText.empty,
+    this.slides = const [],
+  });
+
+  factory WelcomeModal.fromJson(Object? raw) {
+    final json = asJson(raw);
+    return WelcomeModal(
+      enabled: json['enabled'] == true,
+      eyebrow: LocalizedText.fromJson(json['eyebrow']),
+      headline: LocalizedText.fromJson(json['headline']),
+      story: LocalizedText.fromJson(json['story']),
+      slides: asJsonList(json['slides'])
+          .map(FeaturedSlide.fromJson)
+          .where((s) => s.id.isNotEmpty && s.imageUrl.isNotEmpty)
+          .toList(),
+    );
+  }
+
+  final bool enabled;
+  final LocalizedText eyebrow;
+
+  /// May contain `{firstName}`.
+  final LocalizedText headline;
+  final LocalizedText story;
+  final List<FeaturedSlide> slides;
+
+  bool get canShow => enabled && slides.isNotEmpty;
+
+  /// [text] with `{firstName}` filled in, or without it (and its comma).
+  String headlineFor(String text, String firstName) => firstName.isEmpty
+      ? text.replaceAll(RegExp(r',?\s*\{firstName\}'), '').trim()
+      : text.replaceAll('{firstName}', firstName);
+}
+
 /// Resort Host contact and the circled social links of the Home footer.
 class PortalContacts {
   const PortalContacts({
@@ -79,6 +120,7 @@ class PortalContent {
     this.mapUrl = '',
     this.slides = const [],
     this.contacts = const PortalContacts(),
+    this.welcomeModal = const WelcomeModal(),
     this.checkInTime,
     this.checkOutTime,
   });
@@ -102,6 +144,7 @@ class PortalContent {
           .where((s) => s.id.isNotEmpty && s.imageUrl.isNotEmpty)
           .toList(),
       contacts: PortalContacts.fromJson(asJson(json['contactAndSocials'])),
+      welcomeModal: WelcomeModal.fromJson(json['welcomeModal']),
       checkInTime: asStringOrNull(times['checkInTime']),
       checkOutTime: asStringOrNull(times['checkOutTime']),
     );
@@ -120,6 +163,7 @@ class PortalContent {
   final String mapUrl;
   final List<FeaturedSlide> slides;
   final PortalContacts contacts;
+  final WelcomeModal welcomeModal;
 
   /// `HH:mm` resort times; null when not configured.
   final String? checkInTime;

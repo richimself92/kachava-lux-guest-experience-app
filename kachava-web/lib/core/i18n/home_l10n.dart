@@ -8,6 +8,10 @@ extension HomeL10n on L10n {
 
   String get welcomeFallback => _h('Welcome', 'Bienvenido');
 
+  /// Over the reservation photo once nothing is pending in the journey.
+  String get allSetHero => _h('All set · Your private villa awaits',
+      'Todo listo · Tu villa privada te espera');
+
   // Stay dates
   String get checkInLabel => _h('Check-In', 'Llegada');
   String get checkOutLabel => _h('Check-Out', 'Salida');
