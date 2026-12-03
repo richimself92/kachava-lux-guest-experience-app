@@ -190,6 +190,20 @@ describe('Master Branding Provisioner', () => {
       expect(again.settings.changed).toEqual([]);
     });
 
+    it('test_apply_welcomeModal_showsEveryServiceWithItsCover', async () => {
+      const report = await provisioner.run({ apply: true, photos: fakeLibrary() });
+
+      const modal = (await get('/settings')).portalContent.welcomeModal;
+      const services = await allServices();
+      expect(modal.enabled).toBe(true);
+      expect(modal.slides).toHaveLength(6);
+      for (const slide of modal.slides) {
+        const target = services.find((s) => s.id === slide.targetServiceId)!;
+        expect(slide.imageUrlOrPath).toBe(target.cover.storagePath);
+      }
+      expect(report.welcomeModal.hidden).toEqual([]);
+    });
+
     it('test_staffPhotos_areKept', async () => {
       const created = await post('/services', {
         kind: 'EXPERIENCE', section: 'EXPERIENCES', usageType: 'BOOKING', status: 'ACTIVE',
@@ -300,6 +314,16 @@ describe('Master Branding Provisioner', () => {
       expect(report.photos?.problems).toEqual([`${missing} not found`]);
       const yacht = (await allServices()).find((s) => s.name.en === 'Kachava Caribe Private Yacht')!;
       expect(yacht.cover).toBeNull();
+    });
+  });
+
+  it('test_withoutPhotos_everyWelcomeSlideIsHidden_andReported', async () => {
+    const report = await provisioner.run({ apply: true });
+
+    const modal = (await get('/settings')).portalContent.welcomeModal;
+    expect(modal).toMatchObject({ enabled: true, slides: [] });
+    expect(report.welcomeModal).toEqual({
+      shown: [], hidden: ['airport-luxury', 'yacht', 'golf', 'massage-relaxing', 'breakfast', 'fire-and-gather'],
     });
   });
 

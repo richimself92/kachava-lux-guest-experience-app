@@ -8,6 +8,9 @@ import { Villa } from '../../src/domain/models/resort-config.models';
 import { CreateItemDto } from '../../src/modules/catalog/dto/item.dto';
 import { CreateServiceDto } from '../../src/modules/catalog/dto/service.dto';
 import { UpdateSettingsDto } from '../../src/modules/settings/settings.dto';
+import { PortalContentInput } from '../../src/domain/portal/portal-content';
+import { withServiceRefs } from '../../src/provisioning/branding-portal-refs';
+import { ServiceRefs } from '../../src/provisioning/branding-catalog-step';
 import { CreateVillaDto } from '../../src/modules/villas/villa.dto';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { BRANDING_SETTINGS } from '../../src/provisioning/branding/settings.data';
@@ -49,9 +52,61 @@ describe('Branding data: villas', () => {
   });
 });
 
+/** Every provisioned service with an id and a cover (as after a full apply). */
+const coveredRefs = (without: string[] = []): ServiceRefs =>
+  new Map(BRANDING_SERVICES.map((s) => [s.key, {
+    id: `id-${s.key}`,
+    cover: without.includes(s.key) ? null : { storagePath: `catalog/branding/services/${s.key}/c.jpg`, alt: { en: 'a', es: 'a' }, usageRightsConfirmed: false },
+  }]));
+
+const WELCOME_KEYS = ['airport-luxury', 'yacht', 'golf', 'massage-relaxing', 'breakfast', 'fire-and-gather'];
+const words = (text: string) => text.trim().split(/\s+/).length;
+
+describe('Branding data: welcome modal', () => {
+  const modal = () => BRANDING_SETTINGS.portalContent!.welcomeModal!;
+
+  it('test_welcomeModal_isEnabled_withABilingualStory', () => {
+    expect(modal().enabled).toBe(true);
+    expect(modal().eyebrow).toEqual({ en: 'MORE THAN A STAY', es: 'MÁS QUE UNA ESTANCIA' });
+    expect(modal().headline?.en).toBe('Welcome to Kachava Lux, {firstName}');
+    expect(modal().headline?.es).toBe('Te damos la bienvenida a Kachava Lux, {firstName}');
+    expect(modal().story?.en && modal().story?.es).toBeTruthy();
+  });
+
+  it('test_welcomeModal_sixServiceSlides_inOrder_withShortCaptions', () => {
+    const slides = modal().slides!;
+    expect(slides.map((s) => s.targetServiceId)).toEqual(WELCOME_KEYS);
+    for (const slide of slides) {
+      for (const lang of ['en', 'es'] as const) {
+        expect(slide.title?.[lang]).toBeTruthy();
+        expect(words(slide.subtitle![lang]!)).toBeGreaterThanOrEqual(6);
+        expect(words(slide.subtitle![lang]!)).toBeLessThanOrEqual(10);
+      }
+    }
+  });
+
+  it('test_withServiceRefs_welcomeSlides_takeTheServiceIdAndCover', () => {
+    const { content, welcome } = withServiceRefs(BRANDING_SETTINGS.portalContent as PortalContentInput, coveredRefs());
+    const slides = content.welcomeModal!.slides!;
+    expect(slides.map((s) => s.targetServiceId)).toEqual(WELCOME_KEYS.map((k) => `id-${k}`));
+    expect(slides[2].imageUrlOrPath).toBe('catalog/branding/services/golf/c.jpg');
+    expect(welcome).toEqual({ shown: WELCOME_KEYS, hidden: [] });
+  });
+
+  it('test_withServiceRefs_welcomeSlideWithoutACover_isHidden_notReplaced', () => {
+    const refs = coveredRefs(['golf', 'massage-relaxing']);
+    const { content, welcome } = withServiceRefs(BRANDING_SETTINGS.portalContent as PortalContentInput, refs);
+    expect(content.welcomeModal!.slides!.map((s) => s.id)).not.toContain('golf');
+    expect(welcome.hidden).toEqual(['golf', 'massage-relaxing']);
+    expect(content.welcomeModal!.slides).toHaveLength(4);
+  });
+});
+
 describe('Branding data: settings', () => {
   it('test_settings_passTheAdminDto_withCheckInAndPolicies', () => {
-    expect(errorsOf(UpdateSettingsDto, BRANDING_SETTINGS)).toEqual([]);
+    // What the provisioner writes: slide keys swapped for service ids and covers.
+    const written = withServiceRefs(BRANDING_SETTINGS.portalContent as PortalContentInput, coveredRefs()).content;
+    expect(errorsOf(UpdateSettingsDto, { ...BRANDING_SETTINGS, portalContent: written })).toEqual([]);
     expect(BRANDING_SETTINGS).toMatchObject({
       checkInTime: '15:00', checkOutTime: '11:00', timeZone: 'America/Cancun', checkInDaysBeforeArrival: 2,
       autoCheckInRequiresCleanVilla: true, allowGuestIdUpload: true, requireReleaseWaiver: true,

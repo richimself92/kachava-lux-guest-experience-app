@@ -63,6 +63,40 @@ const slide = (key: string, title: [string, string], subtitle: [string, string])
   targetServiceId: key,
 });
 
+/** A welcome slide: the provisioner swaps the key for the service id and its cover (or hides it). */
+const welcomeSlide = (key: string, title: [string, string], caption: [string, string]) => ({
+  id: key,
+  title: t(...title),
+  subtitle: t(...caption),
+  imageUrlOrPath: '',
+  targetServiceId: key,
+});
+
+/** First-visit story and the services beyond lodging (the guest app only renders this data). */
+const WELCOME_MODAL = {
+  enabled: true,
+  eyebrow: t('MORE THAN A STAY', 'MÁS QUE UNA ESTANCIA'),
+  headline: t('Welcome to Kachava Lux, {firstName}', 'Te damos la bienvenida a Kachava Lux, {firstName}'),
+  story: t(
+    'Your private villa in the Bosque Tulum jungle is only the beginning. From the moment you land until your last sunset, our team curates every detail around you.',
+    'Tu villa privada en la selva de Bosque Tulum es solo el comienzo. Desde que aterrizas hasta tu último atardecer, nuestro equipo cuida cada detalle a tu medida.',
+  ),
+  slides: [
+    welcomeSlide('airport-luxury', ['Private Transportation', 'Transportación Privada'],
+      ['A private chauffeur awaits you from landing to villa.', 'Un chofer privado te espera desde tu llegada.']),
+    welcomeSlide('yacht', ['Kachava Caribe Private Yacht', 'Yate Privado Kachava Caribe'],
+      ['Four hours on the Caribbean aboard our Galeon.', 'Cuatro horas en el Caribe a bordo del Galeon.']),
+    welcomeSlide('golf', ['PGA Riviera Maya Golf', 'Golf en PGA Riviera Maya'],
+      ['Tee off on a Robert Trent Jones II course.', 'Juega en un campo de Robert Trent Jones II.']),
+    welcomeSlide('massage-relaxing', ['In-Villa Massage', 'Masaje en tu Villa'],
+      ['Unwind with a signature massage without leaving your villa.', 'Un masaje de autor sin salir de tu villa.']),
+    welcomeSlide('breakfast', ['Gourmet In-Villa Breakfast', 'Desayuno Gourmet en tu Villa'],
+      ['Wake up to a chef-prepared breakfast in your villa.', 'Despierta con un desayuno de chef en tu villa.']),
+    welcomeSlide('fire-and-gather', ['Fire & Gather Rooftop Grill', 'Fire & Gather: asador en la azotea'],
+      ['A private rooftop grill dinner under the stars.', 'Una cena privada al asador bajo las estrellas.']),
+  ],
+};
+
 /** Settings and guest Home content of the master branding (EN + ES). */
 export const BRANDING_SETTINGS: UpdateSettingsDto = {
   checkInTime: '15:00',
@@ -124,5 +158,6 @@ export const BRANDING_SETTINGS: UpdateSettingsDto = {
       spotify: '',
       footerFinePrint: t('', ''),
     },
+    welcomeModal: WELCOME_MODAL,
   },
 };

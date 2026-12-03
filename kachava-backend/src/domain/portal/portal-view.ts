@@ -18,11 +18,12 @@ export function toGuestPortalView(
   settings: Pick<ResortSettings, 'portalContent' | 'checkInTime' | 'checkOutTime'>,
   urlOf: ImageUrlResolver,
 ) {
-  const { heroImageUrlOrPath, featuredSlides, ...content }: PortalContent = settings.portalContent;
+  const { heroImageUrlOrPath, featuredSlides, welcomeModal, ...content }: PortalContent = settings.portalContent;
   return {
     ...structuredClone(content),
     heroImageUrl: resolveImageRef(heroImageUrlOrPath, urlOf),
     featuredSlides: featuredSlides.map((slide) => toSlideView(slide, urlOf)),
+    welcomeModal: { ...structuredClone(welcomeModal), slides: welcomeModal.slides.map((s) => toSlideView(s, urlOf)) },
     stayTimes: { checkInTime: settings.checkInTime, checkOutTime: settings.checkOutTime },
   };
 }

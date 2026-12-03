@@ -23,6 +23,8 @@ const DINNER = 'services/private-chef-dinner';
 const FOOD = 'services/food';
 const GYM = 'amenities/gym';
 const RUINS = 'services/maya-ruins';
+const GOLF = 'services/PGA_RIVIERAMAYA';
+const MASSAGE = 'services/invilla_massage';
 
 /**
  * The curated covers and galleries, by service provisioning key. Only services with photos of
@@ -121,6 +123,18 @@ export const SERVICE_PHOTOS: Record<string, PhotoSet> = {
     photo(`${RUINS}/tulum-ruins-3.jpg`, 'The Tulum temple on the rocky coast', 'El templo de Tulum sobre la costa rocosa'),
     photo(`${RUINS}/tulum-ruins-4.jpg`, 'The Tulum ruins at dusk over turquoise water', 'Las ruinas de Tulum al anochecer sobre agua turquesa'),
     photo(`${RUINS}/tulum-ruins-5.jpg`, 'El Castillo of Tulum seen through the palms', 'El Castillo de Tulum visto entre palmeras'),
+  ),
+  golf: set(
+    photo(`${GOLF}/fcjups140205a-0307-bearbeitet_54921340516_o (1).jpg`, 'Aerial view of the PGA Riviera Maya course by the sea at sunset', 'Vista aérea del campo PGA Riviera Maya junto al mar al atardecer'),
+    photo(`${GOLF}/PHOTO-2026-10-15-11-02-54 3.jpg`, 'A golfer driving off the tee among the palms', 'Un golfista sale del tee entre palmeras'),
+    photo(`${GOLF}/PHOTO-2026-10-15-11-02-54 2.jpg`, 'Two golfers on the tee by the jungle', 'Dos golfistas en el tee junto a la selva'),
+    photo(`${GOLF}/PHOTO-2026-10-15-11-01-12.jpg`, 'A golfer lining up a shot on the fairway', 'Una golfista prepara su tiro en el fairway'),
+    photo(`${GOLF}/PHOTO-2026-10-15-11-02-54.jpg`, 'A golfer at address on a sunny morning', 'Un golfista listo para su tiro en una mañana soleada'),
+  ),
+  'massage-relaxing': set(
+    photo(`${MASSAGE}/12102026-Captura 2026-10-12 163025_1.192.2.jpg`, 'An in-villa massage in the private garden', 'Un masaje en el jardín privado de la villa'),
+    photo(`${MASSAGE}/12102026-Captura 2026-10-12 163025_1.81.1.jpg`, 'Massage table set on the villa terrace', 'Mesa de masaje montada en la terraza de la villa'),
+    photo(`${MASSAGE}/12102026-Captura 2026-10-12 163025_1.196.1.jpg`, 'A relaxing facial massage', 'Un relajante masaje facial'),
   ),
   laundry: set(
     photo(`${VILLA_101}/KG_101_62.jpg`, 'Washer and dryer in the villa', 'Lavadora y secadora en la villa'),

@@ -27,7 +27,7 @@ describe('Branding photos: selection', () => {
 
   it('test_everyPhoto_isABankJpeg_withBilingualAltText', () => {
     for (const photo of allPhotos()) {
-      expect(photo.file).toMatch(/^[a-z0-9-]+(\/[a-z0-9-]+)*\/[A-Za-z0-9._-]+\.jpg$/);
+      expect(photo.file).toMatch(/^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\/[^/]+\.jpe?g$/);
       expect(photo.alt.en.trim() && photo.alt.es.trim()).toBeTruthy();
     }
   });
@@ -42,10 +42,18 @@ describe('Branding photos: selection', () => {
     expect(SERVICE_PHOTOS['gym-opening'].cover.file).toMatch(/^amenities\/gym\//);
     expect(SERVICE_PHOTOS['beach-club'].cover.file).toMatch(/^services\/yacht\/KG_BOAT/);
     expect(SERVICE_PHOTOS['maya-ruins'].cover.file).toMatch(/^services\/maya-ruins\//);
+    expect(SERVICE_PHOTOS.golf.cover.file).toMatch(/^services\/PGA_RIVIERAMAYA\//);
+    expect(SERVICE_PHOTOS['massage-relaxing'].cover.file).toMatch(/^services\/invilla_massage\//);
   });
 });
 
 describe('Branding photos: storage paths', () => {
+  it('test_brandingPhotoPath_makesBankNamesStorageSafe', () => {
+    expect(brandingPhotoPath('services/golf', 'services/PGA_RIVIERAMAYA/PHOTO-2026-10-15 3.jpg'))
+      .toBe('catalog/branding/services/golf/PHOTO-2026-10-15-3.jpg');
+    expect(brandingPhotoPath('services/golf', 'x/fc_o (1).jpg')).toBe('catalog/branding/services/golf/fc_o-1.jpg');
+  });
+
   it('test_brandingPhotoPath_isADeterministicCatalogPath', () => {
     expect(brandingPhotoPath('services/yacht', 'services/yacht/KG_BOAT4.jpg')).toBe(`${BRANDING_PHOTO_PREFIX}services/yacht/KG_BOAT4.jpg`);
     expect(BRANDING_PHOTO_PREFIX).toBe('catalog/branding/');

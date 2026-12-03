@@ -25,6 +25,7 @@ import { BrandingCatalogStep, CatalogReport, ItemReport, PROVISION_ACTOR, Servic
 import { PhotoLibrary } from './branding-photo-library';
 import { BrandingPhotoStep, PhotoReport } from './branding-photo-step';
 import { planVillas } from './branding-plan';
+import { WelcomeSlidesReport, withServiceRefs } from './branding-portal-refs';
 
 export interface ProvisionReport {
   mode: 'dry-run' | 'apply';
@@ -34,6 +35,8 @@ export interface ProvisionReport {
   items: ItemReport;
   /** Null when no photo bank was given. */
   photos: PhotoReport | null;
+  /** Welcome modal slides by provisioning key: shown, or hidden for lack of a service cover. */
+  welcomeModal: WelcomeSlidesReport;
 }
 
 export interface ProvisionDeps {
@@ -76,7 +79,8 @@ export class BrandingProvisioner {
     const catalog = new BrandingCatalogStep(this.deps.catalog, this.deps.serviceRepo, this.deps.itemRepo, options.apply);
     await catalog.run(BRANDING_SERVICES, options.prestocking ?? []);
     const photos = await this.syncPhotos(catalog, options.photos, options.apply);
-    const portal = { portalContent: withServiceRefs(portalContent as PortalContentInput, catalog.refs) };
+    const { content, welcome } = withServiceRefs(portalContent as PortalContentInput, catalog.refs);
+    const portal = { portalContent: content };
     changed.push(...(await this.syncSettings(portal as UpdateSettingsDto, options.apply)));
     return {
       mode: options.apply ? 'apply' : 'dry-run',
@@ -85,6 +89,7 @@ export class BrandingProvisioner {
       services: catalog.report,
       items: catalog.items,
       photos,
+      welcomeModal: welcome,
     };
   }
 
@@ -144,17 +149,4 @@ function comparable(key: string, value: unknown): unknown {
   if (key === 'portalContent') return normalizePortalContent(value as PortalContentInput);
   if (key === 'airports') return (value as Array<Record<string, unknown>>).map((a) => ({ ...a, isActive: a.isActive ?? true }));
   return value;
-}
-
-/** Slides point at provisioned services by key: swap in their ids and covers. */
-function withServiceRefs(content: PortalContentInput, refs: ServiceRefs): PortalContentInput {
-  const slides = (content.featuredSlides ?? []).map((slide) => {
-    const ref = refs.get(String(slide.targetServiceId ?? ''));
-    return {
-      ...slide,
-      targetServiceId: ref?.id ?? null,
-      imageUrlOrPath: ref?.cover?.storagePath ?? slide.imageUrlOrPath,
-    };
-  });
-  return { ...content, featuredSlides: slides };
 }

@@ -81,6 +81,7 @@ describe('Guest portal content (settings → guest stay view)', () => {
         messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
         spotify: '', footerFinePrint: text('', ''),
       },
+      welcomeModal: { enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [] },
     });
   });
 
@@ -148,12 +149,67 @@ describe('Guest portal content (settings → guest stay view)', () => {
     expect(stored).not.toHaveProperty('imageUrlOrPath');
   });
 
+  describe('welcome modal', () => {
+    const welcomeModal = () => ({
+      enabled: true,
+      eyebrow: text(' MORE THAN A STAY ', 'MÁS QUE UNA ESTANCIA'),
+      headline: text('Welcome, {firstName}', 'Bienvenida, {firstName}'),
+      story: text('A villa is only the beginning.', 'Una villa es solo el comienzo.'),
+      slides: [
+        { id: 'sail', title: text('Sail', 'Vela'), subtitle: text('At sea', 'En el mar'),
+          imageUrlOrPath: 'catalog/branding/services/sail/a.jpg', targetServiceId: 'svc_sail' },
+        { id: 'grill', title: text('Grill', 'Asador'), subtitle: text('Rooftop', 'Azotea'),
+          imageUrlOrPath: 'https://img.test/grill.jpg', targetServiceId: null },
+      ],
+    });
+
+    it('test_patch_storesTrimmedCopyAndSlides', async () => {
+      const res = await patch({ portalContent: { ...portalContent(), welcomeModal: welcomeModal() } });
+
+      expect(res.status).toBe(200);
+      const stored = res.body.data.portalContent.welcomeModal;
+      expect(stored).toMatchObject({ enabled: true, eyebrow: text('MORE THAN A STAY', 'MÁS QUE UNA ESTANCIA') });
+      expect(stored.slides.map((s: { id: string }) => s.id)).toEqual(['sail', 'grill']);
+      expect(stored.slides[1]).toMatchObject({ targetServiceId: null, externalUrl: null });
+    });
+
+    it.each([
+      ['repeated slide ids', 422, { slides: [welcomeModal().slides[0], welcomeModal().slides[0]] }],
+      ['a slide without image', 400, { slides: [{ ...welcomeModal().slides[0], imageUrlOrPath: '' }] }],
+      ['too many slides', 400, { slides: Array.from({ length: 13 }, (_, i) => ({ ...welcomeModal().slides[0], id: `s${i}` })) }],
+      ['a non-boolean enabled', 400, { enabled: 'yes' }],
+    ])('test_patch_rejects_%s', async (_label, status, override) => {
+      const res = await patch({ portalContent: { ...portalContent(), welcomeModal: { ...welcomeModal(), ...override } } });
+      expect(res.status).toBe(status);
+    });
+
+    it('test_guestStayView_resolvesTheModalSlideImages', async () => {
+      await patch({ portalContent: { ...portalContent(), welcomeModal: welcomeModal() } });
+      const guest = await createStay();
+
+      const modal = (await request(t.server()).get(guest)).body.data.portal.welcomeModal;
+
+      expect(modal).toMatchObject({ enabled: true, headline: text('Welcome, {firstName}', 'Bienvenida, {firstName}') });
+      const [stored, external] = modal.slides;
+      expect(stored.imageUrl).toMatch(/catalog\/branding\/services\/sail\/a\.jpg$/);
+      expect(external.imageUrl).toBe('https://img.test/grill.jpg');
+      expect(stored).not.toHaveProperty('imageUrlOrPath');
+    });
+
+    it('test_patchWithoutTheModal_disablesIt', async () => {
+      await patch({ portalContent: { ...portalContent(), welcomeModal: welcomeModal() } });
+      const res = await patch({ portalContent: portalContent() });
+      expect(res.body.data.portalContent.welcomeModal).toMatchObject({ enabled: false, slides: [] });
+    });
+  });
+
   it('test_guestStayView_unconfiguredPortal_isEmptyNotInvented', async () => {
     const guest = await createStay();
     const portal = (await request(t.server()).get(guest)).body.data.portal;
     expect(portal.welcomeTitle).toEqual(text('', ''));
     expect(portal.heroImageUrl).toBeNull();
     expect(portal.featuredSlides).toEqual([]);
+    expect(portal.welcomeModal).toMatchObject({ enabled: false, slides: [] });
     expect(portal.stayTimes).toEqual({ checkInTime: null, checkOutTime: null });
   });
 });

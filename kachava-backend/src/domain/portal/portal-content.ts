@@ -29,6 +29,18 @@ export interface ContactAndSocials {
   footerFinePrint: LocalizedText;
 }
 
+/**
+ * One-time welcome on the guest's first visit: a short story and a carousel of the services beyond
+ * lodging. Slides reuse [FeaturedSlide]; [headline] may contain `{firstName}`.
+ */
+export interface WelcomeModal {
+  enabled: boolean;
+  eyebrow: LocalizedText;
+  headline: LocalizedText;
+  story: LocalizedText;
+  slides: FeaturedSlide[];
+}
+
 /** Guest Home content set by HOST_ADMIN (ResortSettings.portalContent). Empty = not configured. */
 export interface PortalContent {
   welcomeTitle: LocalizedText;
@@ -41,6 +53,7 @@ export interface PortalContent {
   mapDirections: MapDirections;
   featuredSlides: FeaturedSlide[];
   contactAndSocials: ContactAndSocials;
+  welcomeModal: WelcomeModal;
 }
 
 export const FEATURED_SLIDES_MAX = 12;
@@ -61,16 +74,21 @@ export function emptyPortalContent(): PortalContent {
       messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
       spotify: '', footerFinePrint: emptyText(),
     },
+    welcomeModal: { enabled: false, eyebrow: emptyText(), headline: emptyText(), story: emptyText(), slides: [] },
   };
 }
 
 type TextInput = { en?: string; es?: string } | undefined;
 type Input<T> = { [K in keyof T]?: T[K] extends LocalizedText ? TextInput : T[K] extends string ? string : unknown };
 
-export interface PortalContentInput extends Omit<Input<PortalContent>, 'mapDirections' | 'featuredSlides' | 'contactAndSocials'> {
+type SlideInput = Input<FeaturedSlide> & { targetServiceId?: string | null; externalUrl?: string | null };
+
+export interface PortalContentInput
+  extends Omit<Input<PortalContent>, 'mapDirections' | 'featuredSlides' | 'contactAndSocials' | 'welcomeModal'> {
   mapDirections?: Input<MapDirections>;
-  featuredSlides?: Array<Input<FeaturedSlide> & { targetServiceId?: string | null; externalUrl?: string | null }>;
+  featuredSlides?: SlideInput[];
   contactAndSocials?: Input<ContactAndSocials>;
+  welcomeModal?: Omit<Input<WelcomeModal>, 'slides' | 'enabled'> & { enabled?: boolean; slides?: SlideInput[] };
 }
 
 const trimText = (value: TextInput): LocalizedText => ({ en: value?.en?.trim() ?? '', es: value?.es?.trim() ?? '' });
@@ -91,10 +109,24 @@ export function normalizePortalContent(input: PortalContentInput): PortalContent
     mapDirections: normalizeMap(input.mapDirections),
     featuredSlides: slides,
     contactAndSocials: normalizeContacts(input.contactAndSocials),
+    welcomeModal: normalizeWelcome(input.welcomeModal),
   };
 }
 
-function normalizeSlide(slide: NonNullable<PortalContentInput['featuredSlides']>[number]): FeaturedSlide {
+/** Absent = disabled and empty (a PATCH replaces the whole portal block). */
+function normalizeWelcome(modal: PortalContentInput['welcomeModal']): WelcomeModal {
+  const slides = (modal?.slides ?? []).map(normalizeSlide);
+  assertUniqueSlideIds(slides);
+  return {
+    enabled: modal?.enabled === true,
+    eyebrow: trimText(modal?.eyebrow),
+    headline: trimText(modal?.headline),
+    story: trimText(modal?.story),
+    slides,
+  };
+}
+
+function normalizeSlide(slide: SlideInput): FeaturedSlide {
   return {
     id: trim(slide.id),
     title: trimText(slide.title),

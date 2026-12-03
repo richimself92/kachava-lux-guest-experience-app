@@ -8,7 +8,12 @@ export const BRANDING_PHOTO_PREFIX = 'catalog/branding/';
 
 /** The deterministic storage path of a bank photo (same file, same path: re-runs upload nothing). */
 export function brandingPhotoPath(folder: string, file: string): string {
-  return `${BRANDING_PHOTO_PREFIX}${folder}/${path.basename(file)}`;
+  return `${BRANDING_PHOTO_PREFIX}${folder}/${storageSafe(path.basename(file))}`;
+}
+
+/** Bank file names may hold spaces or parentheses; storage segments only take [A-Za-z0-9._-]. */
+function storageSafe(name: string): string {
+  return name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+(\.[^.]+)$/, '$1');
 }
 
 /** Stock placeholders of the demo catalog (not Kachava photography): the bank may replace them. */

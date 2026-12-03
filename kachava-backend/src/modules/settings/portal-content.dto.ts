@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsNotEmpty,
   IsOptional,
@@ -90,6 +91,25 @@ export class ContactAndSocialsDto {
   footerFinePrint?: LongTextDto;
 }
 
+/** The one-time welcome: story copy and its service slides (same shape as the Home slides). */
+export class WelcomeModalDto {
+  @IsOptional() @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
+  eyebrow?: ShortTextDto;
+
+  @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
+  headline?: ShortTextDto;
+
+  @IsOptional() @ValidateNested() @Type(() => LongTextDto)
+  story?: LongTextDto;
+
+  @IsOptional() @IsArray() @ArrayMaxSize(FEATURED_SLIDES_MAX)
+  @ValidateNested({ each: true }) @Type(() => FeaturedSlideDto)
+  slides?: FeaturedSlideDto[];
+}
+
 /** The whole guest Home content block; a PATCH replaces it (absent fields become empty). */
 export class PortalContentDto {
   @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
@@ -119,4 +139,7 @@ export class PortalContentDto {
 
   @IsOptional() @ValidateNested() @Type(() => ContactAndSocialsDto)
   contactAndSocials?: ContactAndSocialsDto;
+
+  @IsOptional() @ValidateNested() @Type(() => WelcomeModalDto)
+  welcomeModal?: WelcomeModalDto;
 }
