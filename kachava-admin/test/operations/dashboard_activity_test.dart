@@ -153,6 +153,16 @@ void main() {
     expect(messagesOf, ['arr']);
   });
 
+  testWidgets('test_rows_areAnnouncedAsButtons_thatOpenTheStay',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, const Size(1440, 900));
+    final row = tester.getSemantics(find.byKey(const Key('activity-arr')));
+    expect(row.flagsCollection.isButton, isTrue);
+    expect(row.label, contains('Guest arr'));
+    handle.dispose();
+  });
+
   testWidgets('test_375_stackedRows_withoutOverflow', (tester) async {
     await pump(tester, const Size(375, 1400));
     expect(find.byKey(const Key('activity-action-arr')), findsOneWidget);

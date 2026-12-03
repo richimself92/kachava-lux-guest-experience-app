@@ -206,12 +206,16 @@ class _ActivityLineState extends State<_ActivityLine> {
             _action(),
           ])
         : _compact(context, chip);
+    // The whole row opens the stay: screen readers announce it as a button.
     return FocusRing(
       borderRadius: KachavaTokens.radius,
-      child: InkWell(
-        key: Key('activity-${_row.stayId}'),
-        onTap: () => _t.onOpenStay(_row.stayId),
-        child: content,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: Key('activity-${_row.stayId}'),
+          onTap: () => _t.onOpenStay(_row.stayId),
+          child: content,
+        ),
       ),
     );
   }
