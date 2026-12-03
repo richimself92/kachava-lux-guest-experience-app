@@ -6,6 +6,7 @@ import '../../core/resort_strings.dart';
 import '../../core/theme/kachava_tokens.dart';
 import '../../domain/json_draft.dart';
 import '../components/components.dart';
+import '../services/draft_choice_fields.dart' show DraftSwitch;
 import '../services/draft_text_fields.dart';
 import 'settings_portal_slides.dart';
 import 'settings_portal_validators.dart';
@@ -37,12 +38,13 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
   final _formKey = GlobalKey<FormState>();
   late final Map<String, dynamic> _initial =
       widget.controller.settings?.portalContent ?? const {};
-  late final JsonDraft _draft =
-      JsonDraft({..._initial}..remove('featuredSlides'));
-  late final List<JsonDraft> _slides = [
-    for (final s in (_initial['featuredSlides'] as List?) ?? const [])
-      if (s is Map) JsonDraft(Map<String, dynamic>.from(s)),
-  ];
+  late final Map<String, dynamic> _welcome =
+      Map<String, dynamic>.from(_initial['welcomeModal'] as Map? ?? const {});
+  late final JsonDraft _draft = JsonDraft({..._initial}
+    ..remove('featuredSlides')
+    ..['welcomeModal'] = ({..._welcome}..remove('slides')));
+  late final List<JsonDraft> _slides = _drafts(_initial['featuredSlides']);
+  late final List<JsonDraft> _welcomeSlides = _drafts(_welcome['slides']);
   List<ServiceOption> _services = const [];
   bool _saving = false;
 
@@ -57,7 +59,13 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
     }, onError: (_) {});
   }
 
-  void _addSlide() => setState(() => _slides.add(JsonDraft({
+  static List<JsonDraft> _drafts(Object? raw) => [
+        for (final s in (raw as List?) ?? const [])
+          if (s is Map) JsonDraft(Map<String, dynamic>.from(s)),
+      ];
+
+  /// A blank slide for [list] (Home or welcome); ids stay unique per list.
+  void _addSlide(List<JsonDraft> list) => setState(() => list.add(JsonDraft({
         'id': 'slide-${DateTime.now().microsecondsSinceEpoch}',
         'title': {'en': '', 'es': ''},
         'subtitle': {'en': '', 'es': ''},
@@ -66,10 +74,17 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
         'externalUrl': null,
       })));
 
-  Map<String, dynamic> _collect() => {
-        ..._draft.json,
-        'featuredSlides': [for (final s in _slides) s.json],
-      };
+  Map<String, dynamic> _collect() {
+    final json = _draft.json;
+    return {
+      ...json,
+      'featuredSlides': [for (final s in _slides) s.json],
+      'welcomeModal': {
+        ...Map<String, dynamic>.from(json['welcomeModal'] as Map? ?? const {}),
+        'slides': [for (final s in _welcomeSlides) s.json],
+      },
+    };
+  }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
@@ -114,7 +129,8 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ..._welcome(),
+                ..._welcomeBanner(),
+                ..._welcomeModal(),
                 ..._directory(),
                 ..._map(),
                 ..._featured(),
@@ -170,11 +186,34 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
           tip: tip,
           validator: validator);
 
-  List<Widget> _welcome() => [
+  List<Widget> _welcomeBanner() => [
         _section(_s.welcomeBanner),
         _localized('welcomeTitle', _s.title),
         _localized('welcomeSubtitle', _s.subtitle),
         _text('heroImageUrlOrPath', _s.heroImage, tip: _s.heroImageInfo),
+      ];
+
+  /// The first-visit story and its service slides (reusing the slide editor).
+  List<Widget> _welcomeModal() => [
+        _section(_s.welcomeModal, info: _s.welcomeModalInfo),
+        DraftSwitch(
+            draft: _draft,
+            path: 'welcomeModal.enabled',
+            label: _s.showOnFirstVisit),
+        _localized('welcomeModal.eyebrow', _s.eyebrow),
+        _localized('welcomeModal.headline', _s.headline),
+        Text(_s.headlineInfo, style: Theme.of(context).textTheme.bodySmall),
+        _localized('welcomeModal.story', _s.story, maxLines: 4),
+        const SizedBox(height: KachavaTokens.space2),
+        SettingsPortalSlides(
+          slides: _welcomeSlides,
+          services: _services,
+          onAdd: () => _addSlide(_welcomeSlides),
+          onRemove: (i) => setState(() => _welcomeSlides.removeAt(i)),
+          isEs: widget.isEs,
+          keyPrefix: 'welcome-slide',
+          showExternalLink: false,
+        ),
       ];
 
   List<Widget> _directory() => [
@@ -196,7 +235,7 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
         SettingsPortalSlides(
           slides: _slides,
           services: _services,
-          onAdd: _addSlide,
+          onAdd: () => _addSlide(_slides),
           onRemove: (i) => setState(() => _slides.removeAt(i)),
           isEs: widget.isEs,
         ),

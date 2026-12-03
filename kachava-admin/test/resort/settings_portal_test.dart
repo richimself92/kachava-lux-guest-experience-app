@@ -23,6 +23,22 @@ const _stored = {
       },
     ],
     'contactAndSocials': {'reservationsEmail': 'stay@resort.test'},
+    'welcomeModal': {
+      'enabled': false,
+      'eyebrow': {'en': 'MORE THAN A STAY', 'es': 'MÁS QUE UNA ESTANCIA'},
+      'headline': {'en': 'Welcome, {firstName}', 'es': 'Bienvenida, {firstName}'},
+      'story': {'en': 'A villa is only the beginning.', 'es': 'Una villa es solo el comienzo.'},
+      'slides': [
+        {
+          'id': 'yacht',
+          'title': {'en': 'Private yacht', 'es': 'Yate privado'},
+          'subtitle': {'en': 'Four hours at sea', 'es': 'Cuatro horas en el mar'},
+          'imageUrlOrPath': 'catalog/branding/services/yacht/a.jpg',
+          'targetServiceId': 'svc_sail',
+          'externalUrl': null,
+        },
+      ],
+    },
   },
 };
 
@@ -150,6 +166,46 @@ void main() {
     expect(find.text('Use a full https:// link'), findsWidgets);
     expect(find.text('Enter a valid email'), findsOneWidget);
     expect(find.text('Required'), findsWidgets);
+  });
+
+  Finder inWelcome(int i, String path) => find.descendant(
+      of: find.byKey(Key('welcome-slide-$i')), matching: _field(path));
+
+  testWidgets('the welcome modal saves its switch, story and slides',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'svc-welcomeModal.enabled');
+    await _type(tester, _field('welcomeModal.story.en'), 'More than a villa.');
+    await _tap(tester, 'welcome-slide-add');
+    await _type(tester, inWelcome(1, 'title.en'), 'Rooftop grill');
+    await _type(tester, inWelcome(1, 'imageUrlOrPath'),
+        'catalog/branding/services/grill/a.jpg');
+    await _tap(tester, 'portal-save');
+
+    final modal = _savedPortal(repo)['welcomeModal'] as Map;
+    expect(modal['enabled'], isTrue);
+    expect((modal['story'] as Map)['en'], 'More than a villa.');
+    expect((modal['headline'] as Map)['en'], 'Welcome, {firstName}');
+    final slides = modal['slides'] as List;
+    expect(slides, hasLength(2));
+    expect(slides[0], containsPair('targetServiceId', 'svc_sail'));
+    expect((slides[1] as Map)['title'], containsPair('en', 'Rooftop grill'));
+    expect(_savedPortal(repo)['featuredSlides'], hasLength(1));
+  });
+
+  testWidgets('welcome slides open services only (no external link field)',
+      (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const Key('welcome-slide-0')), findsOneWidget);
+    expect(inWelcome(0, 'externalUrl'), findsNothing);
+    expect(find.byKey(const Key('portal-slide-0')), findsOneWidget);
+  });
+
+  testWidgets('a welcome slide without image blocks saving', (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'welcome-slide-add');
+    await _tap(tester, 'portal-save');
+    expect(repo.updates, isEmpty);
   });
 
   testWidgets('saving General keeps the guest portal content untouched',

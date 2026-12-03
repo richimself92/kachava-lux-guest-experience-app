@@ -10,6 +10,20 @@ class PortalStrings {
       'What guests see on Home. Empty fields stay hidden.',
       'Lo que ven los huéspedes en Inicio. Los campos vacíos no se muestran.');
 
+  // Welcome modal (first visit)
+  String get welcomeModal => _t('Welcome modal', 'Modal de bienvenida');
+  String get welcomeModalInfo => _t(
+      'Opens once on the guest\'s first visit: a short story and the services beyond lodging.',
+      'Se abre una vez en la primera visita: una historia breve y los servicios más allá del alojamiento.');
+  String get showOnFirstVisit =>
+      _t('Show on the first visit', 'Mostrar en la primera visita');
+  String get eyebrow => _t('Eyebrow', 'Antetítulo');
+  String get headline => _t('Headline', 'Encabezado');
+  String get headlineInfo => _t('{firstName} becomes the guest\'s first name.',
+      '{firstName} se reemplaza por el nombre del huésped.');
+  String get story => _t('Story', 'Historia');
+  String get welcomeSlides => _t('Slides', 'Diapositivas');
+
   // Welcome banner
   String get welcomeBanner => _t('Welcome banner', 'Banner de bienvenida');
   String get title => _t('Title', 'Título');

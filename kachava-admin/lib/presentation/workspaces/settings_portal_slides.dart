@@ -19,6 +19,8 @@ class SettingsPortalSlides extends StatelessWidget {
     required this.onAdd,
     required this.onRemove,
     required this.isEs,
+    this.keyPrefix = 'portal-slide',
+    this.showExternalLink = true,
   });
 
   final List<JsonDraft> slides;
@@ -26,6 +28,12 @@ class SettingsPortalSlides extends StatelessWidget {
   final VoidCallback onAdd;
   final ValueChanged<int> onRemove;
   final bool isEs;
+
+  /// Keys of this list's cards and buttons (two lists share the Guest portal).
+  final String keyPrefix;
+
+  /// Home slides may open a page; the welcome slides only open services.
+  final bool showExternalLink;
 
   PortalStrings get _s => PortalStrings(isEs);
 
@@ -45,7 +53,7 @@ class SettingsPortalSlides extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
-            key: const Key('portal-slide-add'),
+            key: Key('$keyPrefix-add'),
             onPressed: onAdd,
             icon: const Icon(Icons.add, size: 18),
             label: Text(_s.addSlide),
@@ -58,7 +66,7 @@ class SettingsPortalSlides extends StatelessWidget {
   Widget _card(int i, JsonDraft draft) {
     final v = PortalValidators(isEs);
     return Container(
-      key: Key('portal-slide-$i'),
+      key: Key('$keyPrefix-$i'),
       margin: const EdgeInsets.only(bottom: KachavaTokens.space3),
       padding: const EdgeInsets.all(KachavaTokens.space3),
       decoration: BoxDecoration(
@@ -80,12 +88,13 @@ class SettingsPortalSlides extends StatelessWidget {
               tip: _s.imageInfo,
               validator: v.requiredImage),
           _target(i, draft),
-          DraftTextField(
-              draft: draft,
-              path: 'externalUrl',
-              label: _s.externalLink,
-              nullIfBlank: true,
-              validator: v.link),
+          if (showExternalLink)
+            DraftTextField(
+                draft: draft,
+                path: 'externalUrl',
+                label: _s.externalLink,
+                nullIfBlank: true,
+                validator: v.link),
         ],
       ),
     );
@@ -97,7 +106,7 @@ class SettingsPortalSlides extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w500)),
         ),
         TextButton(
-          key: Key('portal-slide-remove-$i'),
+          key: Key('$keyPrefix-remove-$i'),
           onPressed: () => onRemove(i),
           child: Text(_s.remove),
         ),
@@ -114,7 +123,7 @@ class SettingsPortalSlides extends StatelessWidget {
     return DraftLabelled(
       label: _s.opensService,
       child: DropdownButtonFormField<String?>(
-        key: Key('portal-slide-target-$i'),
+        key: Key('$keyPrefix-target-$i'),
         initialValue: current,
         isDense: true,
         items: [
