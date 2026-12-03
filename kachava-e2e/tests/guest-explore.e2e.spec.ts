@@ -58,7 +58,11 @@ for (const width of [1440, 375]) {
       page.on('response', (res) => {
         if (res.status() >= 400) problems.push(`${res.status()} ${res.url()}`);
       });
-      page.on('requestfailed', (req) => problems.push(`failed ${req.url()}`));
+      // The Firestore listen channel (WebChannel long-poll) is aborted by design on navigation and
+      // reconnects; any other failed request is a real problem.
+      page.on('requestfailed', (req) => {
+        if (!req.url().includes('google.firestore.v1.Firestore/Listen/channel')) problems.push(`failed ${req.url()}`);
+      });
       const shot = (area: string) => page.screenshot({ path: path.join(EVIDENCE, `final-guest-${area}-${width}.png`) });
       const all = () => [...monitor.pageErrors, ...monitor.consoleErrors, ...monitor.overflowErrors, ...problems];
 
