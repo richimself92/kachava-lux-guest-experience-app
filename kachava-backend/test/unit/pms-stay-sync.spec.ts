@@ -121,6 +121,14 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     expect(plan.next?.statusHistory?.at(-1)).toMatchObject({ from: 'PRE_ARRIVAL', to: 'CANCELLED', by: 'Cloudbeds' });
   });
 
+  it.each(['PRE_ARRIVAL', 'ACTIVE_STAY'] as const)('test_canceled_%s_stillRecordsTheOrigin', (status) => {
+    const raw = { status: 'canceled', sourceID: 'ss-949071-1', sourceName: 'Expedia' };
+
+    const plan = planStaySync(linkedStay({ status }), reservation(raw), { at: AT, datesOverlap: false });
+
+    expect(plan.next?.pms?.origin).toEqual({ channel: 'OTA', label: 'Expedia' });
+  });
+
   it.each(['checked_in', 'checked_out'])('test_%s_doesNotChangeKachavaStatus', (status) => {
     const { next } = planStaySync(linkedStay(), reservation({ status }), { at: AT, datesOverlap: false });
 

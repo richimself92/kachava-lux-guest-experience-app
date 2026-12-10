@@ -29,29 +29,38 @@ export interface StaySyncContext {
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
   if (CLOSED_STATUSES.includes(stay.status)) return { outcome: 'UNCHANGED', next: null, raiseConflictAlert: false };
-  if (reservation.status === PMS_CANCELED_STATUS) return planCancellation(stay, ctx.at);
+  if (reservation.status === PMS_CANCELED_STATUS) return planCancellation(stay, reservation, ctx.at);
   const next = withSyncedAt(structuredClone(stay), ctx.at);
   applyGuestData(next, reservation);
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
   if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
-  if (next.pms) next.pms = { ...next.pms, conflict, origin: reservation.origin ?? next.pms.origin ?? null };
+  withOrigin(next, reservation);
+  if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
   if (hasSyncedChanges(stay, next)) next.updatedAt = ctx.at;
   else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert };
   return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert };
 }
 
-function planCancellation(stay: StayAggregate, at: string): StaySyncPlan {
+/** The origin is still recorded: a cancelled booking keeps showing where it came from. */
+function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: string): StaySyncPlan {
   if (stay.status !== 'PRE_ARRIVAL') {
-    return { outcome: 'UNCHANGED', next: withSyncedAt(structuredClone(stay), at), raiseConflictAlert: false };
+    const next = withOrigin(withSyncedAt(structuredClone(stay), at), reservation);
+    return { outcome: 'UNCHANGED', next, raiseConflictAlert: false };
   }
   const cancelled = transitionStay(stay, { action: 'CANCEL', reason: PMS_CANCELLATION_REASON }, PMS_ACTOR, at);
-  return { outcome: 'CANCELLED', next: withSyncedAt(cancelled, at), raiseConflictAlert: false };
+  return { outcome: 'CANCELLED', next: withOrigin(withSyncedAt(cancelled, at), reservation), raiseConflictAlert: false };
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
   if (stay.pms) stay.pms = { ...stay.pms, syncedAt: at };
+  return stay;
+}
+
+/** Cloudbeds wins; a reservation without a source keeps the stored origin. */
+function withOrigin(stay: StayAggregate, reservation: PmsReservation): StayAggregate {
+  if (stay.pms) stay.pms = { ...stay.pms, origin: reservation.origin ?? stay.pms.origin ?? null };
   return stay;
 }
 
