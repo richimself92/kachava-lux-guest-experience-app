@@ -54,6 +54,7 @@ flowchart LR
 - **Mandatory Passwordless Magic Link Gate & Real-Time Sync**:
   - **Strict `?guestId=<uuid-v4>` Gate**: Accessing the root URL without a valid `?guestId=<uuid>` query parameter displays the **`Acceso Restringido — ID de Huésped Obligatorio`** security screen; valid links bind the guest session immediately with automatic 2-second bi-directional state synchronization and read-only lock upon Host Check-Out (`CHECK-OUT COMPLETADO`).
   - Instant language toggle (`ES / EN`) across all guest screens.
+- **Expedite Villa Check-In (2026-12-10)**: any time before arrival; confirm stay → one card per reservation guest (name, nationality, date of birth, passport number, passport photo; lead guest required) → release waiver. Details: [`doc/kachava-command-center/guest-ux.md`](doc/kachava-command-center/guest-ux.md).
 - **Step 1 — Private Aviation & Airport Transfer (`transport`)**:
   - Stay-bounded calendar date picker (`checkInDate .. checkOutDate`), airline, flight number, airport, terminal, estimated arrival time, and transfer notes.
   - Live synchronization of the assigned chauffeur name, vehicle, and airport meeting point dispatched by the Host Admin.
@@ -88,6 +89,7 @@ flowchart LR
   - **Stay Creation & Magic Link Generator**: Create new guest stays on available villas with automatic nights calculation (`checkOut - checkIn`), configurable per-villa/per-stay Wi-Fi credentials, and one-click Magic Link copying.
   - **Guest Preferences & Flight Dispatch Panel**: Framed summary of guest comfort, scent, cleaning schedule, diet, and critical allergies alongside full flight metadata and Chauffeur / Meeting Point assignment.
   - **Host-Only Check-Out Confirmation Modal**: Dedicated confirmation dialog displaying the complete stay summary (stay dates, acquired experiences, minibar orders, and concierge activity) before executing check-out and releasing the villa back to `🟢 LIBRE`.
+- **Registered guests & passports (2026-12-10)**: Reservations › Summary lists every guest from digital check-in; HOST_ADMIN opens each passport photo through a signed link.
 - **3. Pre-Arrival Minibar & Pantry (`LarderWorkspace`)**:
   - Dynamic product catalog management (create and delete minibar/pantry SKUs with bilingual titles, categories, and prices).
   - Per-stay order fulfillment cards displaying exact requested item quantities (`Cantidad: Nx`) and 3-stage status progression (`Pending → Assigned → Stocked in Villa`).

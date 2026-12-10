@@ -11,6 +11,7 @@ Inputs (read-only): client spec [`../improvements/spec.md`](../improvements/spec
   - AC-04 On API failure the admin shows an error; never a locally invented UUID/link.
 - US-03 Guest installs the portal (Android/iOS) and reopens it without the link.
   - AC-05 Installed app opens with the stored `guestId`; a newer link replaces it; 401/404 clears it.
+  - AC-05b iPhone/iPad (no install prompt): the install banner opens Add to Home Screen steps.
 - US-04 Staff navigate a sectioned Command Center matching the client mockup (Villas; no Folio, no TEAM).
 - US-05 Staff see today's overview: 6 KPIs + guest activity (Guest, Villa, Status); row -> detail with
   Resort Host, internal notes and Stay summary (folio).
@@ -20,6 +21,11 @@ Inputs (read-only): client spec [`../improvements/spec.md`](../improvements/spec
 - US-08 Guest uses a simple 4-tab portal: Home, Services, My requests, Resort Host.
 - US-09 Staff track tasks (Pending -> Assigned -> In Progress -> Completed) and notifications by severity.
 - US-10 Staff manage Reservations, Guests and Villas (housekeeping/maintenance).
+- US-11 Guest expedites check-in before arrival for the whole party ([`guest-ux.md`](guest-ux.md) › Digital check-in).
+  - AC-07 Available any time before arrival; steps: confirm stay → Guests → release waiver (when required).
+  - AC-08 One card per reservation guest (name, nationality, date of birth, passport number, passport photo when enabled); lead guest required, others optional; server enforces the same rules.
+  - AC-09 Passport data is staff-only; HOST_ADMIN opens each photo via a signed link.
+- US-12 Staff see where each reservation came from (OTA channel, main-site booking engine, VPO landing). Partly built: Cloudbeds `sourceName` and VPO (rate with promo code `KACHAVAVPO`) are synced; showing the origin on every reservation is pending with the Cloudbeds integration owner.
 Pending from Kachava: service copy/prices/photos, real villa names, Spanish copy approval.
 
 ## Design
@@ -39,7 +45,7 @@ Pending from Kachava: service copy/prices/photos, real villa names, Spanish copy
 Full rules and wireframes: [`guest-ux.md`](guest-ux.md). Brand look kept (not root `DESIGN.md`); text >= 14px, 48px targets, AA contrast.
 - 4 bottom tabs: Home (guided journey) · Services · Requests · Host. No "all screens" drawer.
 - Home = numbered journey built from the catalog: Step 1 Before arrival, 2 During stay, 3 Departure; tasks 1.1, 1.2... (core tasks in fixed slots, then one task per catalog section by `offeredWhen`).
-- Current step open by resort date, others collapsed (headers are buttons); "2 of 4" progress, ✓ per task; sticky "Next" + "Not now" for skippable tasks.
+- Current step open by resort date, others collapsed (headers are buttons); no step is date-locked (2026-12-10); "2 of 4" progress, ✓ per task; sticky "Next" + "Not now" for skippable tasks.
 - Steps with 10+ services show sections (max 5 rows, then "See all"); long forms (flight/TRIP) are wizards.
 - Services: search + section chips, photo cards (name, one line, price or "Included", lead time), detail sheet with gallery, form by usage type.
 - Requests: one list, Received → Confirmed → Preparing / On the way → Done; change/cancel while Received.

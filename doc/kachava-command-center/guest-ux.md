@@ -25,10 +25,15 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 ### 2b. All set (journey completed) — 2026-12-02
 - When nothing is pending, the reservation photo becomes the celebration: 4:5 on phones (< 600px), 16:10 wider, with `journey-all-set` "All set · Your private villa awaits" / "Todo listo · Tu villa privada te espera", the villa name, its category and "Check-In · <day>" over the scrim. The steps start collapsed (still expandable; `step-N` keys unchanged). The old "All set ✓" line above the steps was removed.
 
+### 2c. Home hero and install — 2026-12-10
+- **Hero title** = the welcome modal greeting: `portalContent.welcomeTitle` "Welcome to Kachava Lux, {firstName}" (first word of the reservation name; Settings shows the `{firstName}` hint). Modal story: "Your private villa in the Riviera Maya jungle is only the beginning…".
+- **Install:** Android/desktop Chrome use the native prompt. iPhone/iPad Safari has none, so the banner is tappable with a "How" button that opens the Add to Home Screen steps (Share → Add to Home Screen → Add).
+
 ## Digital check-in (owner decisions, 2026-12-10)
 - **When:** "Expedite Villa Check-In" shows any time before arrival (no day window; `checkInDaysBeforeArrival` is kept in settings but no longer used, and its Command Center field was removed).
 - **Steps:** confirm the stay → **Guests** → release waiver (when required). Guests has one card per person on the reservation (`guestsCount`), lead guest first and prefilled with the reservation name: full name (as on passport), nationality, date of birth, passport number and, when `allowGuestIdUpload` is on, a passport photo.
 - **Required:** only the lead guest (every field, plus the photo when the resort asks for one); the others are optional and blank cards are dropped. The server enforces the same rules and caps the list at the reservation's guests.
+- **Production (2026-12-10):** `allowGuestIdUpload` and `requireReleaseWaiver` are on, with the EN/ES waiver text in Settings › Digital check-in (applied with owner approval; only those three fields).
 - **Privacy:** passport data never returns to the guest app (only `partyGuestsCount`); staff see it under Reservations → Summary → "Registered guests", and HOST_ADMIN opens each passport photo through a signed link (`GET /admin/stays/:id/id-document?guest=<n>`).
 
 ## 3. Services tab (large catalogs)
