@@ -5,10 +5,11 @@ import '../../core/i18n/l10n.dart';
 import '../../core/theme/kachava_colors.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
-import '../../domain/forms.dart';
+import '../../domain/dietary.dart';
 import '../../domain/requests.dart';
 import '../../domain/resort_clock.dart';
 import '../common/widgets.dart';
+import 'diet_allergy_fields.dart';
 import 'form_scaffold.dart';
 
 /// Items already chosen for a PREFERENCE service.
@@ -166,8 +167,9 @@ class _PreferenceFormState extends State<PreferenceForm> {
   }
 }
 
-/// 1.2 Preferences: diet & allergies (explicit "None"), then one page per
-/// active PREFERENCE service. Each page is saved when leaving it.
+/// 1.2 Preferences: diet (dropdown, "No restrictions" explicit) & allergen
+/// chips, then one page per active PREFERENCE service. Each page is saved
+/// when leaving it.
 class PreferencesWizard extends StatefulWidget {
   const PreferencesWizard({
     super.key,
@@ -185,9 +187,8 @@ class PreferencesWizard extends StatefulWidget {
 }
 
 class _PreferencesWizardState extends State<PreferencesWizard> {
-  late final TextEditingController _diet;
-  late final TextEditingController _allergies;
-  late bool _none;
+  late DietAnswer _diet;
+  late AllergyAnswer _allergies;
   late final List<Set<String>> _choices;
   int _page = 0;
   bool _busy = false;
@@ -201,32 +202,16 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
   void initState() {
     super.initState();
     final stay = widget.controller.stay;
-    final diet = stay?.dietary ?? '';
-    _none = diet == noneValue;
-    _diet = TextEditingController(text: _none ? '' : diet);
-    _allergies =
-        TextEditingController(text: (stay?.allergies ?? const []).join(', '));
+    _diet = DietAnswer.fromStored(stay?.dietary ?? '');
+    _allergies = AllergyAnswer.fromStored(stay?.allergies ?? const []);
     _choices = [
       for (final s in widget.services) savedChoices(widget.controller, s)
     ];
   }
 
-  /// Stored when the guest has no diet or allergies.
-  static const String noneValue = 'None';
-
-  @override
-  void dispose() {
-    _diet.dispose();
-    _allergies.dispose();
-    super.dispose();
-  }
-
   Future<void> _savePage() async {
     final l10n = widget.controller.l10n;
-    if (_page == 0 &&
-        !_none &&
-        _diet.text.trim().isEmpty &&
-        _allergies.text.trim().isEmpty) {
+    if (_page == 0 && !_diet.isComplete) {
       setState(() => _showIssues = true);
       return;
     }
@@ -236,18 +221,8 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
     });
     final ApiResult<void> result;
     if (_page == 0) {
-      final allergies = _none
-          ? const <String>[]
-          : _allergies.text
-              .split(',')
-              .map((a) => a.trim())
-              .where((a) => a.isNotEmpty)
-              .toList();
-      result = await widget.controller.savePreferences(
-          _none
-              ? noneValue
-              : (_diet.text.trim().isEmpty ? noneValue : _diet.text.trim()),
-          allergies);
+      result = await widget.controller
+          .savePreferences(_diet.toStored(), _allergies.toStored());
     } else {
       final service = widget.services[_page - 1];
       result =
@@ -293,27 +268,13 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       onPrimary: _savePage,
       children: service == null
           ? [
-              SwitchListTile(
-                key: const Key('diet-none'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.none, style: const TextStyle(fontSize: 16)),
-                value: _none,
-                onChanged: (v) => setState(() => _none = v),
-              ),
-              LabeledField(
-                label: l10n.diet,
-                issue: _showIssues ? l10n.issue(FormIssue.required) : null,
-                child: TextField(
-                    key: const Key('diet-field'),
-                    controller: _diet,
-                    enabled: !_none),
-              ),
-              LabeledField(
-                label: l10n.allergies,
-                child: TextField(
-                    key: const Key('allergies-field'),
-                    controller: _allergies,
-                    enabled: !_none),
+              DietAllergyFields(
+                l10n: l10n,
+                diet: _diet,
+                allergies: _allergies,
+                showIssues: _showIssues,
+                onDiet: (f) => setState(() => _diet = f(_diet)),
+                onAllergies: (f) => setState(() => _allergies = f(_allergies)),
               ),
             ]
           : [

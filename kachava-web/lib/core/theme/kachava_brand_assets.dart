@@ -14,7 +14,7 @@ abstract final class KachavaBrandAssets {
   static const String botanicalLeaf = 'assets/brand/kachava-botanical-leaf.png';
   static const String botanicalSun = 'assets/brand/kachava-botanical-sun.png';
 
-  /// Default architectural villa photo while a stay has no villa photo.
+  /// Default villa photo (real facade, photo bank KG_101_70) while a stay has no villa photo.
   static const String villaHero = 'assets/brand/kachava-villa-hero.jpg';
 
   static const List<String> all = [

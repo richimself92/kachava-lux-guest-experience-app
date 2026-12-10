@@ -230,7 +230,8 @@ class L10n {
       'The resort sets the pickup time from your flight.',
       'El resort fija la hora de recogida según tu vuelo.');
   String get dietInfo =>
-      _t('Choose None if nothing applies.', 'Elige Ninguna si no aplica.');
+      _t('Choose "No restrictions" if nothing applies.',
+          'Elige "Sin restricciones" si no aplica.');
   String get rating => _t('Rating', 'Calificación');
   String stars(int n) => _t('$n of 5 stars', '$n de 5 estrellas');
   String get rateInfo => _t('Optional. Goes only to your Resort Host.',
