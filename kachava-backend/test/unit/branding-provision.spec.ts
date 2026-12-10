@@ -86,6 +86,17 @@ describe('Branding data: welcome modal', () => {
     expect(modal().story?.en && modal().story?.es).toBeTruthy();
   });
 
+  it('test_welcomeStory_isTheOwnersRivieraMayaCopy', () => {
+    expect(modal().story).toEqual({
+      en: 'Your private villa in the Riviera Maya jungle is only the beginning. From the moment you land until your last sunset, our team curates every detail around you.',
+      es: 'Tu villa privada en la selva de la Riviera Maya es solo el comienzo. Desde que aterrizas hasta tu último atardecer, nuestro equipo cuida cada detalle a tu medida.',
+    });
+  });
+
+  it('test_homeHeroTitle_isTheSameGreetingAsTheModalHeadline', () => {
+    expect(BRANDING_SETTINGS.portalContent!.welcomeTitle).toEqual(modal().headline);
+  });
+
   it('test_welcomeModal_sixServiceSlides_inOrder_withShortCaptions', () => {
     const slides = modal().slides!;
     expect(slides.map((s) => s.targetServiceId)).toEqual(WELCOME_KEYS);

@@ -5,6 +5,7 @@ import '../../core/i18n/l10n.dart';
 import '../../core/theme/kachava_brand_assets.dart';
 import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
+import '../../domain/portal_content.dart' show greetByFirstName;
 import '../../domain/stay.dart';
 import '../common/brand.dart';
 import '../common/widgets.dart' show ServicePhoto;
@@ -82,7 +83,7 @@ class VillaHeroCard extends StatelessWidget {
     final portal = stay.portal;
     final title = portal.welcomeTitle.isEmpty
         ? l10n.welcomeFallback
-        : l10n.text(portal.welcomeTitle);
+        : greetByFirstName(l10n.text(portal.welcomeTitle), stay.guestFirstName);
     final subtitle = l10n.text(portal.welcomeSubtitle);
     return [
       Text(title,

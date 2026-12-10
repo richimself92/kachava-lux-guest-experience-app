@@ -189,6 +189,7 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
   List<Widget> _welcomeBanner() => [
         _section(_s.welcomeBanner),
         _localized('welcomeTitle', _s.title),
+        Text(_s.headlineInfo, style: Theme.of(context).textTheme.bodySmall),
         _localized('welcomeSubtitle', _s.subtitle),
         _text('heroImageUrlOrPath', _s.heroImage, tip: _s.heroImageInfo),
       ];

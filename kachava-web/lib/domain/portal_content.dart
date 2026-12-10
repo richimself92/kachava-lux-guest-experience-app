@@ -36,6 +36,12 @@ class FeaturedSlide {
   bool get isBundledAsset => imageUrl.startsWith('assets/');
 }
 
+/// [text] with `{firstName}` filled in, or without it (and its comma) when
+/// the name is unknown. Used by the Home hero title and the welcome headline.
+String greetByFirstName(String text, String firstName) => firstName.isEmpty
+    ? text.replaceAll(RegExp(r',?\s*\{firstName\}'), '').trim()
+    : text.replaceAll('{firstName}', firstName);
+
 /// One-time welcome on the first visit: a short story and the services the
 /// resort offers beyond lodging (all copy and slides come from the server).
 class WelcomeModal {
@@ -72,9 +78,8 @@ class WelcomeModal {
   bool get canShow => enabled && slides.isNotEmpty;
 
   /// [text] with `{firstName}` filled in, or without it (and its comma).
-  String headlineFor(String text, String firstName) => firstName.isEmpty
-      ? text.replaceAll(RegExp(r',?\s*\{firstName\}'), '').trim()
-      : text.replaceAll('{firstName}', firstName);
+  String headlineFor(String text, String firstName) =>
+      greetByFirstName(text, firstName);
 }
 
 /// Resort Host contact and the circled social links of the Home footer.

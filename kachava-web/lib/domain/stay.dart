@@ -381,6 +381,9 @@ class GuestStay {
   final int nights;
   final int guestsCount;
   final String guestName;
+
+  /// The first word of [guestName] ('' when unknown).
+  String get guestFirstName => guestName.trim().split(' ').first;
   final String hostName;
   final String hostAvatarUrl;
   final String wifiSsid;

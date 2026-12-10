@@ -29,7 +29,7 @@ Future<WelcomeChoice?> showWelcomeModal(
     pageBuilder: (_, __, ___) => WelcomeModalView(
       modal: controller.stay!.portal.welcomeModal,
       l10n: controller.l10n,
-      firstName: controller.stay!.guestName.trim().split(' ').first,
+      firstName: controller.stay!.guestFirstName,
     ),
   );
 }

@@ -30,6 +30,25 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('hero: greets the guest by first name, like the welcome modal',
+      (tester) async {
+    await pumpPortal(tester,
+        api: _api(
+            stay: stayJson(
+                checkIn: '2026-11-03',
+                checkOut: '2026-11-08',
+                portal: {
+              ...portalJson(),
+              'welcomeTitle': {
+                'en': 'Welcome to Kachava Lux, {firstName}',
+                'es': 'Te damos la bienvenida a Kachava Lux, {firstName}',
+              },
+            })));
+    expect(find.text('Welcome to Kachava Lux, Ana'), findsOneWidget);
+    expect(find.textContaining('{firstName}'), findsNothing);
+    await unmount(tester);
+  });
+
   testWidgets('dates: check-in → check-out with weekday and resort times',
       (tester) async {
     await pumpPortal(tester, api: _api());

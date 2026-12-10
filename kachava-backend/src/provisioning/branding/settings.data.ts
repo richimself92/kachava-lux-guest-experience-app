@@ -78,8 +78,8 @@ const WELCOME_MODAL = {
   eyebrow: t('MORE THAN A STAY', 'MÁS QUE UNA ESTANCIA'),
   headline: t('Welcome to Kachava Lux, {firstName}', 'Te damos la bienvenida a Kachava Lux, {firstName}'),
   story: t(
-    'Your private villa in the Bosque Tulum jungle is only the beginning. From the moment you land until your last sunset, our team curates every detail around you.',
-    'Tu villa privada en la selva de Bosque Tulum es solo el comienzo. Desde que aterrizas hasta tu último atardecer, nuestro equipo cuida cada detalle a tu medida.',
+    'Your private villa in the Riviera Maya jungle is only the beginning. From the moment you land until your last sunset, our team curates every detail around you.',
+    'Tu villa privada en la selva de la Riviera Maya es solo el comienzo. Desde que aterrizas hasta tu último atardecer, nuestro equipo cuida cada detalle a tu medida.',
   ),
   slides: [
     welcomeSlide('airport-luxury', ['Private Transportation', 'Transportación Privada'],
@@ -126,7 +126,8 @@ export const BRANDING_SETTINGS: UpdateSettingsDto = {
     sanitationFeeUsdPerPerson: 4,
   },
   portalContent: {
-    welcomeTitle: t('Welcome to Kachava Lux', 'Bienvenido a Kachava Lux'),
+    // Same greeting as the welcome modal headline; the guest app fills {firstName}.
+    welcomeTitle: WELCOME_MODAL.headline,
     welcomeSubtitle: t('Expedite your Villa Check-In', 'Agiliza el check-in de tu Villa'),
     heroImageUrlOrPath: '',
     checkInInstructions: t(

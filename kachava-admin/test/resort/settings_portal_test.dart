@@ -106,6 +106,9 @@ void main() {
       expect(find.text(label), findsWidgets, reason: label);
     }
     expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text("{firstName} becomes the guest's first name."),
+        findsNWidgets(2),
+        reason: 'banner title and modal headline both greet by name');
     expect(find.text('Quiet hours'), findsOneWidget);
     expect(find.text('stay@resort.test'), findsOneWidget);
     expect(find.byKey(const Key('portal-slide-0')), findsOneWidget);
