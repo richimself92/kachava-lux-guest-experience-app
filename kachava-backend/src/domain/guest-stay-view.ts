@@ -1,3 +1,7 @@
+import { GuestCheckInSettings, Villa } from './models/resort-config.models';
+import { ImageUrlResolver, withImageUrl } from './catalog/catalog-rules';
+import { heroImageOf } from './villas/villa-policy';
+import { toGuestEntitlementViews } from './stays/package-entitlements';
 import {
   ConciergeMessage,
   ConciergeRequest,
@@ -24,7 +28,7 @@ import { messagePhotoPath } from './conversations/conversation-rules';
  */
 const STAY_KEYS = [
   'status', 'villaName', 'suiteName', 'stayDatesLabel', 'checkInDate', 'checkOutDate', 'nights', 'guestsCount',
-  'selectedSignaturePrivilege',
+  'selectedSignaturePrivilege', 'adultsCount', 'childrenUnder3Count', 'reservationCode',
 ] as const satisfies ReadonlyArray<keyof StayAggregate>;
 const GUEST_PROFILE_KEYS = ['name', 'partner', 'celebration', 'folioCard'] as const satisfies ReadonlyArray<keyof GuestProfile>;
 /** Resident host: display name, role label and photo only. */
@@ -46,7 +50,7 @@ const LARDER_KEYS = [
 ] as const satisfies ReadonlyArray<keyof LarderOrderItem>;
 const BOOKING_KEYS = [
   'bookingId', 'serviceId', 'itemId', 'section', 'usageType', 'category', 'snapshot', 'title', 'scheduledDate',
-  'scheduledTimeSlot', 'partySize', 'isIncludedWithStay', 'originalValuationUSD',
+  'scheduledTimeSlot', 'partySize', 'isIncludedWithStay', 'isComplimentary', 'originalValuationUSD',
   'priceChargedUSD', 'status', 'cancellationReason', 'createdAt', 'updatedAt',
 ] as const satisfies ReadonlyArray<keyof ExperienceBooking>;
 const CONCIERGE_KEYS = [
@@ -153,6 +157,12 @@ export function toGuestPersonalizationView(personalization: Personalization) {
 export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolver = NO_PHOTO_URLS) {
   return {
     ...pick(stay, STAY_KEYS),
+    digitalCheckIn: toCheckInStatusView(stay),
+    releaseWaiver: toWaiverView(stay),
+    selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
+    ratePlan: stay.ratePlan ?? 'STANDARD',
+    /** Service ids only (no names): the guest app badges catalog services by id. */
+    packageEntitlements: toGuestEntitlementViews(stay.packageEntitlements ?? []),
     skippedTaskIds: [...(stay.skippedTaskIds ?? [])],
     completedTaskIds: [...(stay.completedTaskIds ?? [])],
     guestProfile: pick(stay.guestProfile, GUEST_PROFILE_KEYS),
@@ -169,3 +179,45 @@ export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolve
 }
 
 export type GuestStayView = ReturnType<typeof toGuestStayView>;
+
+/** What the guest sees of the villa: category, hero photo (public URL), highlights and residence facts. */
+export function toGuestVillaView(villa: Villa | null, urlOf: ImageUrlResolver) {
+  if (!villa) return null;
+  return {
+    category: villa.category ?? '',
+    heroImage: withImageUrl(heroImageOf(villa.heroImage), urlOf),
+    highlights: villa.highlights ? structuredClone(villa.highlights) : null,
+    bedrooms: villa.bedrooms ?? null,
+    bathrooms: villa.bathrooms ?? null,
+    areaSqFt: villa.areaSqFt ?? null,
+  };
+}
+
+export type GuestVillaView = ReturnType<typeof toGuestVillaView>;
+
+/** Digital check-in without the private ID path (guest and admin views): only whether one was uploaded. */
+/** Guest-safe check-in status: no storage paths and no passport data, only how many registered. */
+export function toCheckInStatusView(stay: StayAggregate) {
+  const { idDocumentStoragePath, partyGuests, ...rest } = stay.digitalCheckIn ?? { status: 'NOT_STARTED' as const };
+  return {
+    ...structuredClone(rest),
+    idDocumentUploaded: !!idDocumentStoragePath,
+    partyGuestsCount: partyGuests?.length ?? 0,
+  };
+}
+
+export function toWaiverView(stay: StayAggregate) {
+  return structuredClone(stay.releaseWaiver ?? { signed: false });
+}
+
+/** What the guest app needs to offer check-in, the waiver and express check-out (no staff options). */
+export function toCheckInOptionsView(stay: StayAggregate, settings: GuestCheckInSettings) {
+  return {
+    allowGuestIdUpload: settings.allowGuestIdUpload,
+    requireReleaseWaiver: settings.requireReleaseWaiver,
+    releaseWaiverText: structuredClone(settings.releaseWaiverText),
+    allowSelfCheckOut: settings.allowSelfCheckOut,
+  };
+}
+
+export type GuestCheckInOptionsView = ReturnType<typeof toCheckInOptionsView>;

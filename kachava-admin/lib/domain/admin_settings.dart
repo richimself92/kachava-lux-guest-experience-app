@@ -54,6 +54,8 @@ class AdminSettings {
     this.transportAlertLeadHours,
     this.audit = const AuditInfo(),
     this.pms,
+    this.checkIn = const GuestCheckInOptions(),
+    this.portalContent,
   });
 
   factory AdminSettings.fromJson(Map<String, dynamic> json) => AdminSettings(
@@ -69,6 +71,10 @@ class AdminSettings {
         audit: AuditInfo.fromJson(json),
         pms: json['pms'] is Map
             ? PmsSettings.fromJson(JsonRead.object(json, 'pms'))
+            : null,
+        checkIn: GuestCheckInOptions.fromJson(json),
+        portalContent: json['portalContent'] is Map
+            ? Map<String, dynamic>.from(json['portalContent'] as Map)
             : null,
       );
 
@@ -88,6 +94,28 @@ class AdminSettings {
   /// `updatePms`; never part of [toJson].
   final PmsSettings? pms;
 
+  /// Digital check-in, release waiver and express check-out options.
+  final GuestCheckInOptions checkIn;
+
+  /// Guest Home content as the server JSON (`portalContent`); edited with a
+  /// `JsonDraft` in the Guest portal tab. `null` leaves it out of [toJson], so
+  /// saving General never touches it.
+  final Map<String, dynamic>? portalContent;
+
+  /// The same settings with a new guest Home content block.
+  AdminSettings withPortalContent(Map<String, dynamic> content) =>
+      AdminSettings(
+        checkInTime: checkInTime,
+        checkOutTime: checkOutTime,
+        timeZone: timeZone,
+        airports: airports,
+        transportAlertLeadHours: transportAlertLeadHours,
+        audit: audit,
+        pms: pms,
+        checkIn: checkIn,
+        portalContent: content,
+      );
+
   bool get isConfigured =>
       checkInTime != null && checkOutTime != null && timeZone != null;
 
@@ -98,5 +126,55 @@ class AdminSettings {
         'timeZone': timeZone,
         'airports': [for (final a in airports) a.toJson()],
         'transportAlertLeadHours': transportAlertLeadHours,
+        ...checkIn.toJson(),
+        if (portalContent case final content?) 'portalContent': content,
+      };
+}
+
+/// Digital check-in options (flat keys of `/admin/settings`). The server
+/// defaults are a 2-day window with the clean-villa gate on and the rest off.
+class GuestCheckInOptions {
+  const GuestCheckInOptions({
+    this.daysBeforeArrival = 2,
+    this.allowGuestIdUpload = false,
+    this.requireReleaseWaiver = false,
+    this.releaseWaiverText = const LocalizedText(),
+    this.autoCheckInRequiresCleanVilla = true,
+    this.allowSelfCheckOut = false,
+  });
+
+  factory GuestCheckInOptions.fromJson(Map<String, dynamic> json) =>
+      GuestCheckInOptions(
+        daysBeforeArrival:
+            JsonRead.intOrNull(json, 'checkInDaysBeforeArrival') ?? 2,
+        allowGuestIdUpload: JsonRead.flag(json, 'allowGuestIdUpload'),
+        requireReleaseWaiver: JsonRead.flag(json, 'requireReleaseWaiver'),
+        releaseWaiverText: LocalizedText.fromJson(json['releaseWaiverText']),
+        autoCheckInRequiresCleanVilla: JsonRead.flag(
+            json, 'autoCheckInRequiresCleanVilla',
+            fallback: true),
+        allowSelfCheckOut: JsonRead.flag(json, 'allowSelfCheckOut'),
+      );
+
+  /// Backend `CHECK_IN_DAYS_MAX`.
+  static const int maxDays = 30;
+
+  final int daysBeforeArrival;
+  final bool allowGuestIdUpload;
+  final bool requireReleaseWaiver;
+  final LocalizedText releaseWaiverText;
+
+  /// On arrival day the stay checks in by itself only when its villa is
+  /// CLEAN, AVAILABLE and free; otherwise the Resort Host finalizes.
+  final bool autoCheckInRequiresCleanVilla;
+  final bool allowSelfCheckOut;
+
+  Map<String, dynamic> toJson() => {
+        'checkInDaysBeforeArrival': daysBeforeArrival,
+        'allowGuestIdUpload': allowGuestIdUpload,
+        'requireReleaseWaiver': requireReleaseWaiver,
+        'releaseWaiverText': releaseWaiverText.toJson(),
+        'autoCheckInRequiresCleanVilla': autoCheckInRequiresCleanVilla,
+        'allowSelfCheckOut': allowSelfCheckOut,
       };
 }

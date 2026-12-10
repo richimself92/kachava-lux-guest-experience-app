@@ -105,6 +105,7 @@ class OpsStrings {
         'TRANSFER' => _t('Trip', 'Traslado'),
         'TASK' => _t('Task', 'Tarea'),
         'MIDSTAY' => _t('Feedback', 'Comentario'),
+        'CHECKIN' => _t('Check-in', 'Entrada'),
         'CHECKOUT' => _t('Check-out', 'Salida'),
         'DIETARY' => _t('Dietary', 'Dieta'),
         _ => c,

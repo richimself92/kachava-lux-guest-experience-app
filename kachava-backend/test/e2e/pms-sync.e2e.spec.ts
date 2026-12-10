@@ -174,6 +174,7 @@ describe('Cloudbeds reservation sync', () => {
         villaId, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', guestsCount: 3, status: 'PRE_ARRIVAL',
         guestProfile: { name: 'Lucia Ferrer', email: 'lucia@example.com', phone: '+34 600 000 000' },
         pms: { provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: NOW, conflict: null },
+        ratePlan: 'STANDARD', adultsCount: 2, childrenUnder3Count: 1, reservationCode: 'CB-1',
       });
       const stayId = res.body.data.stay.stayId;
       expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ inboxStatus: 'LINKED', stayId });
@@ -181,6 +182,24 @@ describe('Cloudbeds reservation sync', () => {
       const folio = await request(t.server()).get(`${ADMIN}/stays/${stayId}/folio`).set(admin);
       expect(folio.body.data.pmsIntegrated).toBe(true);
       expect((await assign('CB-1', villaId)).status).toBe(409);
+    });
+
+    it('test_assign_bookedWithKachavavpo_createsAVpoStay', async () => {
+      pms.promoRates = { KACHAVAVPO: ['901'] };
+      pms.reservations = [
+        cloudbedsReservation({
+          reservationID: 'CB-1', startDate: '2026-12-17', endDate: '2026-12-21',
+          guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '901', ratePlanName: 'VPO' }] } },
+        }),
+        cloudbedsReservation({ reservationID: 'CB-2', startDate: '2026-12-10', endDate: '2026-12-12' }),
+      ];
+      await sync();
+
+      expect(pms.rateQueries).toEqual([{ promoCode: 'KACHAVAVPO', startDate: '2026-12-10', endDate: '2026-12-21' }]);
+      const vpo = await assign('CB-1', await createVilla('Villa Uno'));
+      expect(vpo.status).toBe(201);
+      expect(vpo.body.data.stay.ratePlan).toBe('VPO');
+      expect((await assign('CB-2', await createVilla('Villa Dos'))).body.data.stay.ratePlan).toBe('STANDARD');
     });
 
     it('test_assign_checkInAlreadyPast_isAllowed', async () => {
@@ -247,6 +266,10 @@ describe('Cloudbeds reservation sync', () => {
       });
       expect(signals.batches.map((b) => b.topic)).toContain('stay');
     });
+
+    // Known bug, owned by the Cloudbeds integration: moved dates do not rebuild per-night package
+    // entitlements (a VPO stay extended to 6 nights keeps 4 breakfasts).
+    it.todo('test_sync_newDates_rebuildThePerNightPackageEntitlements_keepingUsage');
 
     it('test_sync_newDatesOverlapAnotherStay_keepsDatesFlagsConflictAndAlertsOnce', async () => {
       const blocker = await request(t.server()).post(`${ADMIN}/stays`).set(admin).send({

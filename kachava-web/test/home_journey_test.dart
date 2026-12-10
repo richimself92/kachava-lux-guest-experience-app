@@ -12,6 +12,15 @@ FakeGuestApi _api() => FakeGuestApi(
       catalog: fullCatalog(),
     );
 
+/// Home scrolls (hero, dates, summary above the journey): bring the row in
+/// view before tapping it.
+Future<void> _tapVisible(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('step 1 open before arrival with numbered rows and progress',
       (tester) async {
@@ -23,9 +32,8 @@ void main() {
     expect(find.text('1.4 Massage'), findsOneWidget);
     expect(find.byKey(const Key('progress-1')), findsOneWidget);
     expect(find.text('0 of 4'), findsOneWidget);
-    // Future steps are buttons that read "Opens Nov 3", never dead text.
-    expect(find.text('Opens Nov 3'), findsOneWidget);
-    expect(find.text('Opens Nov 7'), findsOneWidget);
+    // Later steps never wait for a date: no "Opens …" line anywhere.
+    expect(find.textContaining('Opens '), findsNothing);
     expect(
         find.bySemanticsLabel(
             RegExp(r'Step 1 of 3, Before arrival, 0 of 4 done, expanded')),
@@ -34,13 +42,16 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('a future step expands to a read-only preview', (tester) async {
+  testWidgets('during-stay and departure tasks can be filled before arrival',
+      (tester) async {
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('step-2')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'step-2');
     expect(find.text('2.1 Pool bar'), findsOneWidget);
     final row = tester.widget<InkWell>(find.byKey(const Key('task-2.1')));
-    expect(row.onTap, isNull);
+    expect(row.onTap, isNotNull);
+    await _tapVisible(tester, 'step-3');
+    final departure = tester.widget<InkWell>(find.byKey(const Key('task-3.1')));
+    expect(departure.onTap, isNotNull);
     await unmount(tester);
   });
 
@@ -54,7 +65,8 @@ void main() {
     expect(api.writes.single.$2, {
       'skippedTaskIds': ['1:core:flight']
     });
-    expect(find.text('0 of 3'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('progress-1'))).data,
+        '0 of 3');
     expect(find.text('Skipped'), findsOneWidget);
     expect(find.text('Next: 1.2 Preferences'), findsOneWidget);
     expect(prefs.read('kachava_skips_$guestUuid'), isNull,
@@ -101,8 +113,7 @@ void main() {
   testWidgets('section row opens Services filtered and titled; Back returns',
       (tester) async {
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('task-1.3')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'task-1.3');
     expect(find.byKey(const Key('screen-services')), findsOneWidget);
     expect(find.text('1.3 Villa stocking'), findsOneWidget);
     expect(find.text('1 services'), findsNothing);
@@ -137,8 +148,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
     await pumpPortal(tester, api: _api());
-    await tester.tap(find.byKey(const Key('wifi-button')));
-    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'wifi-button');
     expect(copied, ['sea-breeze-77']);
     expect(find.text('Casa-Ceiba · sea-breeze-77'), findsOneWidget);
     expect(find.text('Wi-Fi password copied'), findsOneWidget);
@@ -161,7 +171,8 @@ void main() {
       catalog: const [],
     );
     await pumpPortal(tester, api: api);
-    expect(find.text('All set ✓'), findsOneWidget);
+    // The completion line now sits over the reservation photo (phase 2).
+    expect(find.text('All set · Your private villa awaits'), findsOneWidget);
     expect(find.byKey(const Key('journey-next')), findsNothing);
     await unmount(tester);
   });

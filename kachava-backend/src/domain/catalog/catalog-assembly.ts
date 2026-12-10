@@ -1,4 +1,4 @@
-import { AuditTrail, CatalogImage, CatalogItem, CatalogService, KIND_DETAIL_FIELD, LocalizedText, ServiceKind, ServiceKindDetails } from './catalog.models';
+import { AuditTrail, CatalogImage, CatalogItem, CatalogService, KIND_DETAIL_FIELD, LocalizedText, PackageInclusion, ServiceKind, ServiceKindDetails } from './catalog.models';
 import { emptyKindDetails } from './catalog-rules';
 import { withItemDefaults } from './item-rules';
 import { withServiceDefaults } from './service-defaults';
@@ -76,6 +76,18 @@ function emptyService(kind: ServiceKind): Omit<CatalogService, 'serviceId' | 'se
     },
     ...kindTemplate(kind),
     status: 'DISABLED',
+    packageInclusions: [],
+  };
+}
+
+function normalizeInclusion(inclusion: DeepPartial<PackageInclusion>): PackageInclusion {
+  return {
+    ratePlan: inclusion.ratePlan as PackageInclusion['ratePlan'],
+    quantity: inclusion.quantity ?? 1,
+    perNight: inclusion.perNight === true,
+    choiceGroup: inclusion.choiceGroup?.trim() || null,
+    choiceOption: inclusion.choiceOption?.trim() || null,
+    itemId: inclusion.itemId?.trim() || null,
   };
 }
 
@@ -99,6 +111,7 @@ function normalizeService(stored: CatalogService): CatalogService {
     name: trimText(service.name),
     cover: normalizeImage(service.cover),
     gallery: service.gallery.map((image) => normalizeImage(image) as CatalogImage),
+    packageInclusions: (service.packageInclusions ?? []).map(normalizeInclusion),
   };
 }
 

@@ -73,6 +73,8 @@ export interface Trip {
   origin: string | null;
   destination: string | null;
   roundTrip: boolean;
+  /** Covered by the stay's package entitlements (absent on older trips = false). */
+  isComplimentary?: boolean;
   waitMinutes: number | null;
   passengers: number;
   luggage: number;

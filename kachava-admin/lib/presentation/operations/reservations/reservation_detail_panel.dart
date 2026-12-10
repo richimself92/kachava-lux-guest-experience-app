@@ -26,6 +26,7 @@ class ReservationDetailPanel extends StatefulWidget {
     required this.isEs,
     this.onOpenTrips,
     this.onOpenTrip,
+    this.canViewIdDocuments = false,
   });
 
   final ReservationRow row;
@@ -39,6 +40,9 @@ class ReservationDetailPanel extends StatefulWidget {
   final bool isEs;
   final ValueChanged<ReservationRow>? onOpenTrips;
   final ValueChanged<String>? onOpenTrip;
+
+  /// HOST_ADMIN: the ID badge offers the signed preview.
+  final bool canViewIdDocuments;
 
   @override
   State<ReservationDetailPanel> createState() => _ReservationDetailPanelState();
@@ -195,6 +199,10 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
       detail: detail,
       staff: widget.staff,
       onSave: (patch) => _update(patch, _s.saved),
+      idDocumentUrl: widget.canViewIdDocuments
+          ? (guest) =>
+              widget.reservations.idDocumentUrl(detail.id, guest: guest)
+          : null,
       isEs: widget.isEs,
     );
   }

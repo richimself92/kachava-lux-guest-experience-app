@@ -69,7 +69,7 @@ class AdminDataTable<T> extends StatelessWidget {
     final selected = id == selectedId;
     return FocusRing(
       borderRadius: KachavaTokens.radius,
-      // Selected = surface + 2px brand left rule (muted text keeps 5.14:1);
+      // Selected = surface + 2px brand left rule (muted text keeps 6.3:1);
       // wash is only the transient hover.
       child: Material(
         color: KachavaTokens.surface,

@@ -1,6 +1,6 @@
 import { resolveOptionalSecret } from '../../common/config/runtime-secrets';
 import { CloudbedsReservation, CloudbedsRoom } from '../../domain/pms/pms.models';
-import { PmsFetchWindow, PmsReservationsPort, PmsUnavailableError } from '../../domain/ports/pms.ports';
+import { PmsDateRange, PmsFetchWindow, PmsReservationsPort, PmsUnavailableError } from '../../domain/ports/pms.ports';
 
 export const CLOUDBEDS_DEFAULT_BASE_URL = 'https://api.cloudbeds.com/api/v1.3';
 export const CLOUDBEDS_PAGE_SIZE = 100;
@@ -27,6 +27,12 @@ interface CloudbedsPage<T> {
 }
 
 /** `getRooms` groups the rooms of each property. */
+/** One `getRatePlans` row (only the fields read here). */
+interface CloudbedsRatePlan {
+  rateID: string | number;
+  promoCode?: string | null;
+}
+
 interface CloudbedsPropertyRooms {
   propertyID?: string;
   rooms?: CloudbedsRoom[];
@@ -76,6 +82,20 @@ export class CloudbedsClient implements PmsReservationsPort {
       if (rooms.length < CLOUDBEDS_PAGE_SIZE) break;
     }
     return all;
+  }
+
+  /** `getRatePlans` for the range filtered to `promoCode`; only rates carrying that code are kept. */
+  async fetchRateIdsForPromoCode(promoCode: string, range: PmsDateRange): Promise<string[]> {
+    this.assertConfigured();
+    const params = new URLSearchParams({
+      startDate: range.startDate, endDate: range.endDate, promoCode, includePromoCode: 'true',
+    });
+    const page = await this.fetchPage<CloudbedsRatePlan>(`${this.baseUrl}/getRatePlans?${params.toString()}`);
+    const wanted = promoCode.trim().toUpperCase();
+    const ids = (page.data ?? [])
+      .filter((rate) => (rate.promoCode ?? '').trim().toUpperCase() === wanted)
+      .map((rate) => String(rate.rateID));
+    return [...new Set(ids)];
   }
 
   private assertConfigured(): void {

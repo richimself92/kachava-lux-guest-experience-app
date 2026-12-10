@@ -80,3 +80,9 @@ Thumbs.db
 
 # Local Firebase emulator data (persisted between runs) and generated local secrets
 .local-data/
+
+# Photo bank: read from disk by the branding provisioner (not versioned).
+Kachava_lux_photo_bank_organized/
+
+# Firestore/Storage emulator exports (local data snapshots, may hold guest data)
+firebase-export-*/

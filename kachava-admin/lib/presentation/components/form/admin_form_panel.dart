@@ -104,10 +104,12 @@ class _AdminFormPanelState extends State<AdminFormPanel>
   }
 
   Future<void> _submit(Future<void> Function() run,
-      {required bool close}) async {
-    if (!_validate()) return;
-    for (final form in _forms) {
-      form.save();
+      {required bool close, bool validate = true}) async {
+    if (validate) {
+      if (!_validate()) return;
+      for (final form in _forms) {
+        form.save();
+      }
     }
     setState(() {
       _saving = true;
@@ -133,12 +135,13 @@ class _AdminFormPanelState extends State<AdminFormPanel>
     if (title != null) {
       final ok = await showConfirmDialog(context,
           title: title,
+          message: action.confirmMessage,
           confirmLabel: action.label,
           cancelLabel: _s.cancel,
           destructive: action.destructive);
       if (!ok || !mounted) return;
     }
-    await _submit(action.run, close: false);
+    await _submit(action.run, close: false, validate: action.validates);
   }
 
   Future<void> _requestClose() async {

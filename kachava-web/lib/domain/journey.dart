@@ -67,16 +67,10 @@ class JourneyStep {
   const JourneyStep({
     required this.number,
     required this.tasks,
-    required this.locked,
-    this.opensOn,
   });
 
   final int number;
   final List<JourneyTask> tasks;
-
-  /// A future step: read-only preview until [opensOn].
-  final bool locked;
-  final DateTime? opensOn;
 
   Iterable<JourneyTask> get _counted =>
       tasks.where((t) => !t.optional && t.state != TaskState.skipped);
@@ -222,15 +216,10 @@ Journey buildJourney({
     ),
   ];
 
-  final opens = {2: stay.checkIn, 3: departureOpens};
   final steps = [
     for (final (n, tasks) in [(1, step1), (2, step2), (3, step3)])
-      JourneyStep(
-        number: n,
-        tasks: tasks,
-        locked: n > dateStep,
-        opensOn: n > dateStep ? opens[n] : null,
-      ),
+      // Every step can be filled any time; the date only picks which opens first.
+      JourneyStep(number: n, tasks: tasks),
   ];
 
   var openStep = dateStep;
@@ -245,7 +234,7 @@ Journey buildJourney({
   }
 
   JourneyTask? next;
-  for (final s in steps.where((s) => s.number >= openStep && !s.locked)) {
+  for (final s in steps.where((s) => s.number >= openStep)) {
     final pending = s.tasks.where((t) => t.isPending);
     if (pending.isNotEmpty) {
       next = pending.first;

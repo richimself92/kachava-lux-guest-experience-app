@@ -1,7 +1,7 @@
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { attachErrorMonitor, waitForFlutterSemantics } from './e2e-helpers';
+import { attachErrorMonitor, waitForFlutterSemantics, visibleSearch } from './e2e-helpers';
 
 /**
  * Phases 6-8 (plan v2): Dashboard, Reservations, Guests › Messages, Tasks and
@@ -13,6 +13,7 @@ import { attachErrorMonitor, waitForFlutterSemantics } from './e2e-helpers';
 const ADMIN_URL = process.env.E2E_ADMIN_URL ?? 'http://localhost:3002';
 const API = process.env.E2E_API_BASE_URL ?? 'http://localhost:3011/api/v1';
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@kachava.local';
+const FIRESTORE_EMULATOR = process.env.E2E_FIRESTORE_URL ?? 'http://127.0.0.1:8085';
 const EVIDENCE = path.resolve(__dirname, '../../doc/kachava-command-center/evidence');
 // Leading "0": names sort first, so the dashboard (8 rows by guest) and the long villa menu show this run's data.
 const RUN = `0P8${Date.now().toString(36).slice(-5).toUpperCase()}`;
@@ -85,7 +86,7 @@ async function ensureStaff(request: APIRequestContext, api: Api): Promise<Json[]
   const staffId = `staff_${RUN.toLowerCase()}`;
   const str = (stringValue: string) => ({ stringValue });
   const res = await request.patch(
-    `http://127.0.0.1:8085/v1/projects/demo-kachava/databases/(default)/documents/staff_members/${staffId}`,
+    `${FIRESTORE_EMULATOR}/v1/projects/demo-kachava/databases/(default)/documents/staff_members/${staffId}`,
     {
       headers: { Authorization: 'Bearer owner' },
       data: {
@@ -131,7 +132,7 @@ async function openMenu(page: Page, item: string): Promise<void> {
 }
 
 async function search(page: Page, text: string): Promise<void> {
-  await typeInto(page, page.getByRole('textbox', { name: 'Search' }).first(), text);
+  await typeInto(page, visibleSearch(page), text);
 }
 
 test.describe('Phases 6-8 — operations (admin http://localhost:3002)', () => {
@@ -258,10 +259,21 @@ test.describe('Phases 6-8 — operations (admin http://localhost:3002)', () => {
     await search(page, RUN);
     await expectText(page, 'Action');
     await shot(page, 'notifications-1440');
-    await button(page, 'Open').first().click();
+    // The list's newest message row (time sorted descending). Not the live "New message" banner:
+    // that one opens the thread but leaves the operational notification to the list.
+    await page
+      .getByRole('group', { name: new RegExp(`New Chat Message from ${RUN}`) })
+      .first()
+      .getByRole('button', { name: 'Open' })
+      .click();
     await expectText(page, 'One more pillow please');
-    const opened = (await api.get(`/notifications?q=${encodeURIComponent(RUN)}`)).data as Json[];
-    expect(opened.find((n) => n.id === message!.id)?.read).toBe(true);
+    // Opening marks it read before navigating; poll the server for that write.
+    await expect
+      .poll(async () => {
+        const opened = (await api.get(`/notifications?q=${encodeURIComponent(RUN)}`)).data as Json[];
+        return opened.find((n) => n.id === message!.id)?.read;
+      }, { timeout: 10000 })
+      .toBe(true);
 
     expect(monitor.pageErrors).toEqual([]);
     expect(monitor.overflowErrors).toEqual([]);

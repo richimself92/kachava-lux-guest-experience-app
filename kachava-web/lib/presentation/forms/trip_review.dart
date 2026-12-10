@@ -57,8 +57,11 @@ class TripReview extends StatelessWidget {
           const SizedBox(height: 4),
           Row(children: [
             Expanded(child: Text(l10n.text(vehicle.name), style: body)),
-            if (vehicle.priceUSD != null)
-              Text(l10n.money(vehicle.priceUSD!),
+            if (vehicle.packageOnly || vehicle.priceUSD != null)
+              Text(
+                  vehicle.packageOnly
+                      ? l10n.includedInPackage
+                      : l10n.money(vehicle.priceUSD!),
                   style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -141,6 +144,7 @@ class TripGroup extends StatelessWidget {
         title: l10n.text(v.name),
         subtitle: [
           if (v.capacity != null) l10n.seats(v.capacity!.passengers),
+          if (v.packageOnly) l10n.includedInPackage,
           if (v.priceUSD != null) l10n.money(v.priceUSD!),
         ].join(' · '),
         leading: v.image == null

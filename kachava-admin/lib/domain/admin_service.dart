@@ -2,10 +2,12 @@ import 'catalog_values.dart';
 import 'json_read.dart';
 import 'service_catalog_enums.dart';
 import 'service_parts.dart';
+import 'stay_package.dart';
 
 export 'service_catalog_enums.dart';
 export 'service_item.dart';
 export 'service_parts.dart';
+export 'stay_package.dart';
 
 /// One catalog service (`/admin/services`, backend `AdminServiceView`).
 /// Sections (Dining, Experiences, Wellness...) are filtered views of this
@@ -32,6 +34,7 @@ class AdminService {
     this.operation = const ServiceOperation(),
     this.details = const {},
     this.status = CatalogStatus.disabled,
+    this.packageInclusions = const [],
     this.audit = const AuditInfo(),
   });
 
@@ -68,6 +71,7 @@ class AdminService {
       operation: ServiceOperation.fromJson(JsonRead.object(json, 'operation')),
       details: JsonRead.object(json, kind.detailField),
       status: CatalogStatus.parse(json['status']),
+      packageInclusions: PackageInclusion.listFrom(json),
       audit: AuditInfo.fromJson(json),
     );
   }
@@ -110,6 +114,9 @@ class AdminService {
   /// (`ageConfirmationRequired`, `itinerary`, `maxPerItem`...).
   final Map<String, dynamic> details;
   final CatalogStatus status;
+
+  /// Rate plans that include this service (STANDARD / VPO package).
+  final List<PackageInclusion> packageInclusions;
   final AuditInfo audit;
 
   /// Activation needs a cover and EN+ES name and short description.
@@ -142,6 +149,7 @@ class AdminService {
         'operation': operation.toJson(),
         kind.detailField: details,
         'status': status.wire,
+        'packageInclusions': [for (final p in packageInclusions) p.toJson()],
       };
 
   /// Editable JSON for the form (keeps image URLs for previews).

@@ -6,7 +6,13 @@ import {
   TripRepositoryPort,
   TripWindowQuery,
 } from '../../domain/ports/repository.ports';
-import { Trip, TripStatus, UNCONFIRMED_TRIP_STATUSES } from '../../domain/trips/trip.models';
+import {
+  FINAL_TRIP_STATUSES,
+  Trip,
+  TRIP_STATUSES,
+  TripStatus,
+  UNCONFIRMED_TRIP_STATUSES,
+} from '../../domain/trips/trip.models';
 import { ALERTS_COLLECTION } from './firestore-alert.repository';
 import { toFirestoreDocument } from './firestore-document.mapper';
 
@@ -87,6 +93,12 @@ export class FirestoreTripRepository implements TripRepositoryPort {
 
   async countByStatuses(statuses: readonly TripStatus[]): Promise<number> {
     const snapshot = await this.trips().where('status', 'in', [...statuses]).count().get();
+    return snapshot.data().count;
+  }
+
+  async countOpenForService(serviceId: string): Promise<number> {
+    const open = TRIP_STATUSES.filter((status) => !FINAL_TRIP_STATUSES.includes(status));
+    const snapshot = await this.trips().where('serviceId', '==', serviceId).where('status', 'in', open).count().get();
     return snapshot.data().count;
   }
 

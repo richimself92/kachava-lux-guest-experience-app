@@ -78,7 +78,7 @@ export function changeGuestBooking(
     partySize,
     snapshot,
     originalValuationUSD: total,
-    priceChargedUSD: total,
+    priceChargedUSD: booking.isComplimentary ? 0 : total,
     updatedAt: at,
   });
   rechargeBooking(stay, booking);

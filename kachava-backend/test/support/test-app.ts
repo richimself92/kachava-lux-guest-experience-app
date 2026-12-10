@@ -60,9 +60,21 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
+/** Default "now" of every test app (resort day 2026-11-20): before every hardcoded stay date. */
+export const TEST_NOW = new Date('2026-11-20T12:00:00.000Z');
+
+class PinnedClock implements ClockPort {
+  now(): Date {
+    return new Date(TEST_NOW);
+  }
+}
+
 export interface TestAppOptions {
-  /** Pins "now" for time-dependent rules; the system clock is used when omitted. */
-  clock?: ClockPort;
+  /**
+   * "Now" for time-dependent rules. Defaults to [TEST_NOW] so hardcoded stay dates never expire;
+   * pass 'system' only for flows stamped with the real time.
+   */
+  clock?: ClockPort | 'system';
   /** Replaces the Cloudbeds client (otherwise the real one, unconfigured without CLOUDBEDS_API_KEY). */
   pms?: PmsReservationsPort;
 }
@@ -80,7 +92,7 @@ export async function createTestApp(fake = new FakeFirestore(), options: TestApp
     .useValue(fake.asFirestore())
     .overrideProvider(OBJECT_URL_SIGNER)
     .useValue(signer);
-  if (options.clock) builder = builder.overrideProvider(CLOCK_PORT).useValue(options.clock);
+  if (options.clock !== 'system') builder = builder.overrideProvider(CLOCK_PORT).useValue(options.clock ?? new PinnedClock());
   if (options.pms) builder = builder.overrideProvider(PMS_RESERVATIONS_PORT).useValue(options.pms);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();

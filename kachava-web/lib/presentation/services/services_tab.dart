@@ -314,7 +314,32 @@ class _ServicesTabState extends State<ServicesTab> {
   }
 }
 
-/// Whole card is the target: photo, name, one line, price chip, lead time.
+/// "Included in package ✓": the stay's package still covers this service.
+class PackageBadge extends StatelessWidget {
+  const PackageBadge({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: KachavaColors.wash,
+            border: Border.all(color: KachavaColors.lineStrong),
+            borderRadius: KachavaTheme.borderRadius,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(label,
+                style:
+                    const TextStyle(fontSize: 14, color: KachavaColors.brand)),
+          ),
+        ),
+      );
+}
+
+/// Whole card is the target: photo, name, one line, price chip, lead time,
+/// and the package badge when the stay's package covers it.
 class ServiceCard extends StatelessWidget {
   const ServiceCard(
       {super.key, required this.controller, required this.service});
@@ -352,6 +377,10 @@ class ServiceCard extends StatelessWidget {
                           fontSize: 15, color: KachavaColors.muted)),
                 const SizedBox(height: 6),
                 ServiceChips(l10n: l10n, service: service),
+                if (controller.stay?.includesInPackage(service.id) ?? false)
+                  PackageBadge(
+                      key: Key('service-included-${service.id}'),
+                      label: l10n.includedInPackage),
               ],
             ),
           ),

@@ -42,9 +42,11 @@ void main() {
         await _tab(tester, es ? 'Solicitudes' : 'Requests');
         await _tab(tester, 'Host');
         await _tab(tester, es ? 'Inicio' : 'Home');
-        final home = find.descendant(
-            of: find.byKey(const Key('screen-home')),
-            matching: find.byType(Scrollable));
+        final home = find
+            .descendant(
+                of: find.byKey(const Key('screen-home')),
+                matching: find.byType(Scrollable))
+            .first; // the page, not the carousel
         await tester.scrollUntilVisible(find.byKey(const Key('step-3')), 200,
             scrollable: home);
         await tester.ensureVisible(find.byKey(const Key('step-3')));

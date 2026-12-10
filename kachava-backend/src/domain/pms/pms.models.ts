@@ -1,3 +1,4 @@
+import { RatePlan } from '../catalog/catalog.models';
 /** Cloudbeds (PMS) reservation sync: contract in docs/cloudbeds-sync/PLAN.md. */
 export const PMS_PROVIDER = 'CLOUDBEDS' as const;
 export type PmsProvider = typeof PMS_PROVIDER;
@@ -57,7 +58,21 @@ export interface CloudbedsGuest {
   guestPhone?: string | null;
   guestCellPhone?: string | null;
   isMainGuest?: boolean;
+  /** Rooms booked for this guest (`includeGuestsDetails`): the rate each one was booked on. */
+  rooms?: CloudbedsGuestRoom[];
+  unassignedRooms?: CloudbedsGuestRoom[];
 }
+
+export interface CloudbedsGuestRoom {
+  rateID?: string | number | null;
+  ratePlanName?: string | null;
+}
+
+/**
+ * Promo code of the VPO package rate in Cloudbeds: the booking engine of www.vpo.kachavalux.com
+ * books with it, and a reservation is VPO when a room was booked on a rate carrying it.
+ */
+export const VPO_PROMO_CODE = 'KACHAVAVPO';
 
 /** `pms_reservations/{reservationId}`: the last synced copy of a Cloudbeds reservation. */
 export interface PmsReservation {
@@ -79,6 +94,9 @@ export interface PmsReservation {
   syncedAt: string;
   stayId: string | null;
   inboxStatus: PmsInboxStatus;
+  /** VPO when a room was booked on a rate with the KACHAVAVPO promo code; absent on older rows (= STANDARD). */
+  ratePlan?: RatePlan;
+  ratePlanName?: string | null;
 }
 
 /** `StayRecord.pms`: the Cloudbeds reservation a stay was created from. */

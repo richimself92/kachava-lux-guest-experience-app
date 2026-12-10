@@ -6,6 +6,7 @@ import { FirestoreEntityRepository } from '../../src/infrastructure/repositories
 import { FirestoreStayRepository } from '../../src/infrastructure/repositories/firestore-stay.repository';
 import { FirestoreSettingsRepository } from '../../src/infrastructure/repositories/firestore-settings.repository';
 import { AdminService } from '../../src/modules/admin/admin.service';
+import { StayPackageService } from '../../src/modules/admin/stay-package.service';
 import { VillaAvailabilityService } from '../../src/modules/villas/villa-availability.service';
 import { FakeFirestore } from '../support/fake-firestore';
 import { villaFixture } from '../support/stay-fixtures';
@@ -22,7 +23,8 @@ async function adminServiceOver(fake: FakeFirestore, villa: Villa | null = villa
   await settings.update((current) => ({ ...current, timeZone: 'America/Cancun' }));
   const stays = new FirestoreStayRepository(db);
   const availability = new VillaAvailabilityService(settings, villas, stays, new FixedClock());
-  return new AdminService(stays, villas, new SecurityTokenService(), availability);
+  const packages = new StayPackageService({ list: async () => [] } as never);
+  return new AdminService(stays, villas, new SecurityTokenService(), availability, packages);
 }
 
 describe('AdminService reservations & magic link URL', () => {

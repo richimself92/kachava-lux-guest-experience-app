@@ -1,6 +1,11 @@
 import 'catalog.dart';
 import 'json_read.dart';
+import 'portal_content.dart';
 import 'realtime_channels.dart';
+import 'stay_checkin.dart';
+
+export 'portal_content.dart';
+export 'stay_checkin.dart';
 
 /// Stay phase from the server lifecycle (used when dates are not published).
 enum StayPhase {
@@ -290,6 +295,16 @@ class GuestStay {
     this.skippedTaskIds = const {},
     this.completedTaskIds = const {},
     this.realtime,
+    this.ratePlan = 'STANDARD',
+    this.includedServiceIds = const {},
+    this.villaHero,
+    this.villaHighlights = const LocalizedText(),
+    this.villaCategory = '',
+    this.adults = 0,
+    this.childrenUnder3 = 0,
+    this.reservationCode = '',
+    this.portal = const PortalContent(),
+    this.checkInFlow = const StayCheckIn(),
   });
 
   factory GuestStay.fromJson(String guestUuid, Json json) {
@@ -328,8 +343,28 @@ class GuestStay {
       skippedTaskIds: asStringList(json['skippedTaskIds']).toSet(),
       completedTaskIds: asStringList(json['completedTaskIds']).toSet(),
       realtime: RealtimeChannels.fromJson(json['realtime']),
+      ratePlan: asString(json['ratePlan']).isEmpty
+          ? 'STANDARD'
+          : asString(json['ratePlan']),
+      includedServiceIds: _includedServiceIds(json['packageEntitlements']),
+      villaHero: CatalogImage.fromJson(asJson(json['villa'])['heroImage']),
+      villaHighlights:
+          LocalizedText.fromJson(asJson(json['villa'])['highlights']),
+      villaCategory: asString(asJson(json['villa'])['category']),
+      adults: asInt(json['adultsCount']) ?? 0,
+      childrenUnder3: asInt(json['childrenUnder3Count']) ?? 0,
+      reservationCode: asString(json['reservationCode']),
+      portal: PortalContent.fromJson(json['portal']),
+      checkInFlow: StayCheckIn.fromJson(json),
     );
   }
+
+  /// Catalog service ids the package still covers (units left > 0).
+  static Set<String> _includedServiceIds(Object? raw) => {
+        for (final e in asJsonList(raw))
+          if ((asInt(e['remainingQuantity']) ?? 0) > 0)
+            asString(e['serviceId']),
+      };
 
   /// `YYYY-MM-DD` resort calendar day; null when not published.
   static DateTime? _date(Object? raw) {
@@ -346,6 +381,9 @@ class GuestStay {
   final int nights;
   final int guestsCount;
   final String guestName;
+
+  /// The first word of [guestName] ('' when unknown).
+  String get guestFirstName => guestName.trim().split(' ').first;
   final String hostName;
   final String hostAvatarUrl;
   final String wifiSsid;
@@ -370,6 +408,35 @@ class GuestStay {
 
   /// Firestore signal docs to listen to; null disables realtime.
   final RealtimeChannels? realtime;
+
+  /// `STANDARD` or `VPO` (the package).
+  final String ratePlan;
+
+  /// Services with package units left: booking them is complimentary.
+  final Set<String> includedServiceIds;
+
+  /// Staff-set villa photo (null: the bundled default) and highlights.
+  final CatalogImage? villaHero;
+  final LocalizedText villaHighlights;
+
+  /// Villa category label set by staff (e.g. "Private 3-Bedroom Villa").
+  final String villaCategory;
+
+  /// Party from the reservation (0 = not published).
+  final int adults;
+  final int childrenUnder3;
+  final String reservationCode;
+
+  /// Guest Home content from the Command Center.
+  final PortalContent portal;
+
+  /// Digital check-in, release waiver and express check-out state.
+  final StayCheckIn checkInFlow;
+
+  bool get isVpo => ratePlan == 'VPO';
+
+  bool includesInPackage(String serviceId) =>
+      includedServiceIds.contains(serviceId);
 
   /// Resort Host chat threads (type `ask`).
   List<HostThread> get chatThreads => threads.where((t) => t.isChat).toList();

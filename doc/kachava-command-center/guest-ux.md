@@ -10,10 +10,31 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 
 ## 2. Home journey
 - Top strip: villa, dates, Wi-Fi (tap = reveal + real clipboard copy). No hero, no stat cards, no sentence subtitles.
-- **Open step by resort date** (`America/Cancun`, adr-005): before check-in → Step 1; from check-in → Step 2; Step 3 from check-out minus max(departure-transfer lead time, 1 day). If the open step has nothing pending, open the next with pending tasks; none left → "All set ✓". Accordion: one step open, others collapsed; every header is a button (`aria-expanded`), never dead text (`SPECIFICATION.md` §137). A future step reads "Opens Nov 3" and expands to a read-only preview (rows disabled, ⓘ says why).
+- **Open step by resort date** (`America/Cancun`, adr-005): before check-in → Step 1; from check-in → Step 2; Step 3 from check-out minus max(departure-transfer lead time, 1 day). If the open step has nothing pending, open the next with pending tasks; none left → "All set ✓". Accordion: one step open, others collapsed; every header is a button (`aria-expanded`), never dead text (`SPECIFICATION.md` §137). No step is locked by date (owner decision, 2026-12-10): guests can fill During stay and Departure tasks before arriving; the date only picks which step opens first.
 - **Progress per step:** "2 of 4" + bar. States by shape + word, never color alone: pending (number in ring) · in progress (half ring, "Draft": wizard/cart started, saved per guest) · done (✓ + one-line summary, e.g. "AA 1482 · Nov 3"). Staff progress lives in Requests, not here.
 - **Next** (sticky primary above the tab bar): "Next: 1.3 Villa stocking" opens the first pending task of the open step, then of the next opened step; hidden when done. **Not now** (text button, 48px) skips a pending task; skipped tasks leave the count ("2 of 3"), sink as "Skipped" and stay tappable (stored on the stay: backend `skippedTaskIds`).
 - **10+ services in a step:** rows are sections, not services ("Dining 6"); at most 5 rows (`journeyMaxRows`), then "See all 7" expands inline. A row opens Services filtered to that section, titled "2.1 Dining"; Back returns to the same open step.
+
+### 2a. Welcome modal (first visit) — 2026-12-02
+- **What:** a one-time welcome with a short story ("a private villa is only the beginning") and a carousel of the services beyond lodging. All copy and slides are data (`ResortSettings.portalContent.welcomeModal`: `enabled`, `eyebrow`, `headline` with `{firstName}`, `story`, `slides` reusing `FeaturedSlide`); the web only owns generic controls (`WelcomeL10n`). Edited in Command Center › Settings › Guest portal › Welcome modal; provisioned by the master branding provisioner (see [`master-branding-provisioner.md`](master-branding-provisioner.md)).
+- **When:** opens by itself once per guest and device (`DevicePrefs` `kachava_welcome_seen_<guestId>`), only when enabled, with at least one slide that has a photo, and for an upcoming or in-house stay (never checked out / cancelled). "Discover your stay" under the Home hero replays it. Disabled by default, so an unconfigured resort shows nothing.
+- **Layout:** full-screen sheet on phones (< 600px), centered 4px dialog (max 560) on wider screens. Mandala + eyebrow on a 1px editorial-gold rule (decorative) + close · Libre Baskerville headline · story · photograph 4:5 on phones / 16:10 wider with the service title over a warm scrim (AA). The slide controls (prev / 2px bars / "2 / 6" / next) and both actions stay pinned at the bottom so they are always in reach on a phone; the story and photo scroll.
+- **Actions:** `welcome-modal-primary` "Personalize my stay" opens the next pending journey task (or brings the reservation hero into view when all is set); `welcome-modal-dismiss` "Explore my villa portal" closes. Esc, close and the barrier also close; it is marked seen however it closes.
+- **Robustness:** a slide whose photo cannot load is skipped (precache, never a blank frame); the eyebrow shortens with an ellipsis instead of overflowing on narrow phones; reduced motion skips the 220ms fade and page animation; slide changes are announced ("Slide 2 of 6").
+
+### 2b. All set (journey completed) — 2026-12-02
+- When nothing is pending, the reservation photo becomes the celebration: 4:5 on phones (< 600px), 16:10 wider, with `journey-all-set` "All set · Your private villa awaits" / "Todo listo · Tu villa privada te espera", the villa name, its category and "Check-In · <day>" over the scrim. The steps start collapsed (still expandable; `step-N` keys unchanged). The old "All set ✓" line above the steps was removed.
+
+### 2c. Home hero and install — 2026-12-10
+- **Hero title** = the welcome modal greeting: `portalContent.welcomeTitle` "Welcome to Kachava Lux, {firstName}" (first word of the reservation name; Settings shows the `{firstName}` hint). Modal story: "Your private villa in the Riviera Maya jungle is only the beginning…".
+- **Install:** Android/desktop Chrome use the native prompt. iPhone/iPad Safari has none, so the banner is tappable with a "How" button that opens the Add to Home Screen steps (Share → Add to Home Screen → Add).
+
+## Digital check-in (owner decisions, 2026-12-10)
+- **When:** "Expedite Villa Check-In" shows any time before arrival (no day window; `checkInDaysBeforeArrival` is kept in settings but no longer used, and its Command Center field was removed).
+- **Steps:** confirm the stay → **Guests** → release waiver (when required). Guests has one card per person on the reservation (`guestsCount`), lead guest first and prefilled with the reservation name: full name (as on passport), nationality, date of birth, passport number and, when `allowGuestIdUpload` is on, a passport photo.
+- **Required:** only the lead guest (every field, plus the photo when the resort asks for one); the others are optional and blank cards are dropped. The server enforces the same rules and caps the list at the reservation's guests.
+- **Production (2026-12-10):** `allowGuestIdUpload` and `requireReleaseWaiver` are on, with the EN/ES waiver text in Settings › Digital check-in (applied with owner approval; only those three fields).
+- **Privacy:** passport data never returns to the guest app (only `partyGuestsCount`); staff see it under Reservations → Summary → "Registered guests", and HOST_ADMIN opens each passport photo through a signed link (`GET /admin/stays/:id/id-document?guest=<n>`).
 
 ## 3. Services tab (large catalogs)
 - Top: search (300 ms debounce; name, one line, tags in the current language) + section chips (All · each section; selected = filled + ✓) + "When" chip (Any / Before / During). "All" = section blocks: header + 3 cards + "See all N"; one section = 12 cards + "Show 12 more" (no infinite scroll). Grid: 1 column <640px, 2 at 640-1023, 3 from 1024 (max 960). Live region "12 services"; none → "No results" + "Clear".
@@ -48,8 +69,8 @@ HOME (step 1 open)                       STEP 2 OPEN (10+ services)
 | ✓ 1.2 Preferences                  |   | ✓ 2.3 Wellness  Spa Nov 5        > |
 | o 1.3 Villa stocking               |   | o 2.4 Transport                3 > |
 | ◐ 1.4 Wellness               Draft |   | o 2.5 Villa comfort            4 > |
-| > 2 During stay        Opens Nov 3 |   |   See all 7  v                     |
-| > 3 Departure          Opens Nov 7 |   | > 3 Departure          Opens Nov 7 |
+| > 2 During stay      [----] 0 of 5 |   |   See all 7  v                     |
+| > 3 Departure        [----] 0 of 1 |   | > 3 Departure        [----] 0 of 1 |
 | [   Next: 1.3 Villa stocking >   ] |   | [       Next: 2.1 Dining >       ] |
 |              Not now               |   |              Not now               |
 | Home   Services  Requests  Host    |   | Home   Services  Requests  Host    |

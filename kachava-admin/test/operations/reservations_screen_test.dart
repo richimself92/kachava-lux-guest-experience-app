@@ -107,6 +107,15 @@ void main() {
     expect(clipboard, ['https://guest.test/?guestId=stay_a']);
     expect(find.text('Link copied'), findsOneWidget);
 
+    // The summary is a lazy list: scroll the notes field into existence.
+    await tester.scrollUntilVisible(
+        find.byKey(const Key('reservation-notes')), 200,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const Key('reservation-summary')),
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.pumpAndSettle();
     await tester.enterText(
         find.byKey(const Key('reservation-notes')), 'Late arrival');
     await tester.ensureVisible(find.byKey(const Key('reservation-save')));
@@ -241,6 +250,7 @@ void main() {
       'villaId': 'v1',
       'checkIn': '2026-11-10',
       'checkOut': '2026-11-12',
+      'ratePlan': 'STANDARD',
     });
     expect(find.text('Reservation created'), findsOneWidget);
   });

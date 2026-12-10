@@ -20,7 +20,10 @@ import { SystemClock } from './infrastructure/time/system-clock';
 import { AdminFulfillmentService } from './modules/admin/admin-fulfillment.service';
 import { AdminController } from './modules/admin/admin.controller';
 import { AdminService } from './modules/admin/admin.service';
+import { StayPackageService } from './modules/admin/stay-package.service';
+import { GuestCheckInService } from './modules/guest/guest-checkin.service';
 import { CatalogAdminService } from './modules/catalog/catalog-admin.service';
+import { CatalogRemovalService } from './modules/catalog/catalog-removal.service';
 import { CatalogUploadsService } from './modules/catalog/catalog-uploads.service';
 import {
   AdminServicesController,
@@ -43,6 +46,7 @@ import { GuestTripsService } from './modules/trips/guest-trips.service';
 import { TripFactory } from './modules/trips/trip-factory.service';
 import { GuestTripsController, TripsAdminController } from './modules/trips/trips.controllers';
 import { TripsAdminService } from './modules/trips/trips-admin.service';
+import { TripPackageService } from './modules/trips/trip-package.service';
 import { VillasController } from './modules/villas/villas.controller';
 import { ConversationsController } from './modules/conversations/conversations.controller';
 import { ConversationsService } from './modules/conversations/conversations.service';
@@ -64,6 +68,7 @@ import { RealtimeEmissionInterceptor } from './modules/realtime/realtime-emissio
 import { RealtimePublisher } from './modules/realtime/realtime-publisher.service';
 import { RealtimeChannels } from './modules/realtime/realtime-channels.service';
 import { StaffService } from './modules/staff/staff.service';
+import { StaffAssignments } from './modules/staff/staff-assignments';
 
 @Module({
   imports: [
@@ -103,15 +108,19 @@ import { StaffService } from './modules/staff/staff.service';
     GuestService,
     AdminFulfillmentService,
     AdminService,
+    StayPackageService,
+    GuestCheckInService,
     SettingsService,
     VillasService,
     VillaAvailabilityService,
     TransportProvidersService,
     CatalogAdminService,
+    CatalogRemovalService,
     CatalogUploadsService,
     GuestCatalogService,
     TripFactory,
     TripsAdminService,
+    TripPackageService,
     GuestTripsService,
     DashboardService,
     ReservationsService,
@@ -121,6 +130,7 @@ import { StaffService } from './modules/staff/staff.service';
     ConversationsService,
     RequestsService,
     StaffService,
+    StaffAssignments,
     RealtimePublisher,
     RealtimeChannels,
     RealtimeEmissionInterceptor,

@@ -1,7 +1,7 @@
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { attachErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics } from './e2e-helpers';
+import { attachErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics, visibleSearch } from './e2e-helpers';
 import { uploadCoverObject } from './guest-world';
 
 /**
@@ -225,7 +225,7 @@ test.describe('Phase 5 — Transportation (admin http://localhost:3002)', () => 
     expect(trip.flight.number).toBe(FLIGHT);
 
     // Full status flow from the detail panel: one next action at a time.
-    await typeInto(page, page.getByRole('textbox', { name: 'Search' }), FLIGHT.replace(' ', ''));
+    await typeInto(page, visibleSearch(page), FLIGHT.replace(' ', ''));
     await page.getByRole('button', { name: new RegExp(GUEST) }).first().click();
     await expectText(page, 'Send to provider');
     await shot(page, 'trip-detail-requested-1440');
@@ -260,7 +260,7 @@ test.describe('Phase 5 — Transportation (admin http://localhost:3002)', () => 
       passengers: 2,
     })).data;
     await clearAllFilters(page);
-    await typeInto(page, page.getByRole('textbox', { name: 'Search' }), GUEST);
+    await typeInto(page, visibleSearch(page), GUEST);
     await expectText(page, 'Unconfirmed');
     await page.getByRole('button', { name: new RegExp(`${GUEST}.*Local`) }).first().click();
     await button(page, 'Actions').click();
@@ -275,11 +275,11 @@ test.describe('Phase 5 — Transportation (admin http://localhost:3002)', () => 
     await button(page, 'Close').click();
 
     // Filters: status, type and dates reach the server.
-    await typeInto(page, page.getByRole('textbox', { name: 'Search' }), GUEST);
+    await typeInto(page, visibleSearch(page), GUEST);
     await filterBy(page, 'Status', 'Completed');
     await expectText(page, '1–1 of 1');
     await clearAllFilters(page);
-    await typeInto(page, page.getByRole('textbox', { name: 'Search' }), GUEST);
+    await typeInto(page, visibleSearch(page), GUEST);
     await filterBy(page, 'Type', 'Local');
     await expectText(page, '1–1 of 1');
     await filterBy(page, 'Dates', 'Last 7 days');
@@ -290,7 +290,7 @@ test.describe('Phase 5 — Transportation (admin http://localhost:3002)', () => 
     await page.reload();
     await waitForFlutterSemantics(page, 'Unread operational alerts');
     await openTransportation(page);
-    await typeInto(page, page.getByRole('textbox', { name: 'Search' }), GUEST);
+    await typeInto(page, visibleSearch(page), GUEST);
     await expectText(page, '1–2 of 2');
     const snapshot = await readSemanticsSnapshot(page);
     expect(snapshot).toContain('Completed');

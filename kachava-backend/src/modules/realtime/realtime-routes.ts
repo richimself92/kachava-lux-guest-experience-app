@@ -12,6 +12,7 @@ const INTERNAL_PREFIX = /^internal\//;
 /** Matched against the route template after `stays/:guestUuid/`; first match wins. */
 const GUEST_RULES: readonly RouteRule[] = [
   [/^concierge-requests\/upload-url$/, null],
+  [/^digital-checkin\/upload-url$/, null],
   [/^concierge-requests\/:requestId\/messages$/, 'messages'],
   [/^concierge-requests\b/, 'requests'],
   [/^bookings\b/, 'bookings'],

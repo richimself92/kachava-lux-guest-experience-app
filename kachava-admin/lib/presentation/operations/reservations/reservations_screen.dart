@@ -41,6 +41,7 @@ class ReservationsScreen extends StatefulWidget {
     this.onOpenTrip,
     this.pms,
     this.canSyncPms = false,
+    this.canViewIdDocuments = false,
     this.settings,
     this.clock = DateTime.now,
   });
@@ -73,6 +74,9 @@ class ReservationsScreen extends StatefulWidget {
 
   /// HOST_ADMIN: may run "Sync with Cloudbeds".
   final bool canSyncPms;
+
+  /// HOST_ADMIN: may open the signed preview of a guest's ID photo.
+  final bool canViewIdDocuments;
 
   /// Source of `pms.lastSyncAt` ("Last sync X min ago").
   final ResortSettingsController? settings;
@@ -193,6 +197,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       onChanged: _list.load,
       onOpenTrips: widget.onOpenTrips,
       onOpenTrip: widget.onOpenTrip,
+      canViewIdDocuments: widget.canViewIdDocuments,
       isEs: widget.isEs,
     );
   }

@@ -133,6 +133,13 @@ void main() {
         'maintenanceNote': '',
         'isActive': true,
         'pmsRoom': null,
+        'bedrooms': null,
+        'bathrooms': null,
+        'areaSqFt': null,
+        'maxAdults': null,
+        'maxChildrenUnder3': null,
+        'heroImage': null,
+        'highlights': null,
       });
       expect(created.id, recordedVilla['id']);
     });
@@ -232,6 +239,13 @@ void main() {
           }
         ],
         'transportAlertLeadHours': 24,
+        // Digital check-in options (defaults) save with the same form.
+        'checkInDaysBeforeArrival': 2,
+        'allowGuestIdUpload': false,
+        'requireReleaseWaiver': false,
+        'releaseWaiverText': {'en': '', 'es': ''},
+        'autoCheckInRequiresCleanVilla': true,
+        'allowSelfCheckOut': false,
       });
       expect(saved.isConfigured, isTrue);
       expect(saved.airports.first.departureBufferHours, 3);

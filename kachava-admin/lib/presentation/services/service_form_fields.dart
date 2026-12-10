@@ -14,6 +14,7 @@ import 'draft_choice_fields.dart';
 import 'draft_list_fields.dart';
 import 'draft_text_fields.dart';
 import 'kind_detail_fields.dart';
+import 'package_inclusion_fields.dart';
 import 'provider_picker.dart';
 
 /// Widgets of the single service form: the common top, then each field of
@@ -59,6 +60,14 @@ class ServiceFormFields {
       for (final id in layout.main) ...field(id),
       AdminAdvancedSection(
           key: const Key('svc-more'), title: s.more, children: more),
+      AdminAdvancedSection(
+        key: const Key('svc-package'),
+        title: s.package,
+        children: [
+          PackageInclusionFields(
+              draft: draft, repository: deps.services, isEs: isEs),
+        ],
+      ),
     ];
   }
 

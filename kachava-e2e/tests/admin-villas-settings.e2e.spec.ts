@@ -1,7 +1,7 @@
 import { APIRequestContext, expect, Locator, Page, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { assertNoHorizontalOverflow, attachErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics } from './e2e-helpers';
+import { assertNoHorizontalOverflow, attachErrorMonitor, ErrorMonitor, readSemanticsSnapshot, waitForFlutterSemantics, visibleSearch } from './e2e-helpers';
 
 /**
  * Phase 3 (plan v2): Settings and Villas end to end against the real backend
@@ -61,6 +61,13 @@ function trackAdminApi(page: Page): Array<{ method: string; path: string; status
   return hits;
 }
 
+/** Console errors, minus the browser's own 503 lines when every 503 was the Cloudbeds rooms list
+ * (503 by design without a Cloudbeds API key; the message carries no URL to tell them apart). */
+function consoleErrorsOf(monitor: ErrorMonitor, hits: Array<{ path: string; status: number }>): string[] {
+  const only503Rooms = hits.filter((h) => h.status === 503).every((h) => h.path === '/pms/rooms');
+  return monitor.consoleErrors.filter((e) => !(only503Rooms && e.includes('status of 503')));
+}
+
 async function openAdmin(page: Page): Promise<void> {
   await page.goto(ADMIN_URL);
   await waitForFlutterSemantics(page, 'Unread operational alerts');
@@ -91,7 +98,7 @@ async function expectFieldValue(page: Page, target: Locator, value: string): Pro
 }
 
 /** The list search box (its hint is its accessible name). */
-const searchBox = (page: Page): Locator => page.getByRole('textbox', { name: 'Search' });
+const searchBox = (page: Page): Locator => visibleSearch(page);
 
 /** Top-bar gear (its tooltip can shadow the accessible name after a tap). */
 const gear = (page: Page): Locator =>
@@ -157,9 +164,7 @@ async function openRow(page: Page, name: string): Promise<void> {
 
 /** The searchable time zone field (its hint is its only label). */
 const zoneField = (page: Page): Locator =>
-  page
-    .locator('input:not([aria-label*="Check-"]):not([aria-label*="Trip alert"]):not([aria-label="Search"])')
-    .first();
+  page.locator('input:not([aria-label])').filter({ visible: true }).first();
 
 async function configureSettings(page: Page): Promise<void> {
   await typeInto(page, field(page, 'Check-in'), '15:00');
@@ -353,10 +358,12 @@ test.describe('Phase 3 — Settings and Villas (admin http://localhost:3002)', (
 
     // Nothing hit a removed endpoint and nothing failed.
     expect(hits.filter((h) => h.path.startsWith('/catalog/') || h.path === '/reset')).toEqual([]);
-    expect(hits.filter((h) => h.status >= 400)).toEqual([]);
+    // Without a Cloudbeds API key the rooms list is 503 by design (the villa editor shows it inline).
+    const cloudbedsOff = (h: { path: string; status: number }) => h.path === '/pms/rooms' && h.status === 503;
+    expect(hits.filter((h) => h.status >= 400 && !cloudbedsOff(h))).toEqual([]);
     expect(hits.filter((h) => h.path === '/sync').every((h) => h.status === 200)).toBe(true);
     await assertNoHorizontalOverflow(page);
-    expect([...monitor.pageErrors, ...monitor.consoleErrors, ...monitor.overflowErrors]).toEqual([]);
+    expect([...monitor.pageErrors, ...consoleErrorsOf(monitor, hits), ...monitor.overflowErrors]).toEqual([]);
   });
 
   test('E2E-P3-02: mobile 375 — villas list, full-screen detail and settings', async ({ page }) => {
@@ -390,7 +397,7 @@ test.describe('Phase 3 — Settings and Villas (admin http://localhost:3002)', (
     await assertNoHorizontalOverflow(page);
     await shot(page, 'settings-375');
 
-    expect(hits.filter((h) => h.status >= 400)).toEqual([]);
-    expect([...monitor.pageErrors, ...monitor.consoleErrors, ...monitor.overflowErrors]).toEqual([]);
+    expect(hits.filter((h) => h.status >= 400 && !(h.path === '/pms/rooms' && h.status === 503))).toEqual([]);
+    expect([...monitor.pageErrors, ...consoleErrorsOf(monitor, hits), ...monitor.overflowErrors]).toEqual([]);
   });
 });

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
 import '../../core/i18n/l10n.dart';
+import '../../core/platform/link_opener.dart';
 import '../../core/platform/photo_picker.dart';
 import '../../core/pwa/install_prompt_port.dart';
 import '../../core/theme/kachava_colors.dart';
-import '../../core/theme/kachava_theme.dart';
 import '../../domain/journey.dart';
+import '../common/brand.dart';
 import '../common/labels.dart';
 import '../common/widgets.dart';
 import '../home/home_tab.dart';
@@ -26,11 +27,13 @@ class PortalRoot extends StatelessWidget {
     required this.controller,
     required this.installPrompt,
     required this.photoPicker,
+    this.links,
   });
 
   final PortalController controller;
   final InstallPromptPort installPrompt;
   final PhotoPicker photoPicker;
+  final LinkOpener? links;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +45,7 @@ class PortalRoot extends StatelessWidget {
             controller: controller,
             installPrompt: installPrompt,
             photoPicker: photoPicker,
+            links: links ?? createLinkOpener(),
           ),
         final phase =>
           AccessRestrictedScreen(l10n: controller.l10n, phase: phase),
@@ -58,11 +62,13 @@ class PortalShell extends StatefulWidget {
     required this.controller,
     required this.installPrompt,
     required this.photoPicker,
+    required this.links,
   });
 
   final PortalController controller;
   final InstallPromptPort installPrompt;
   final PhotoPicker photoPicker;
+  final LinkOpener links;
 
   @override
   State<PortalShell> createState() => _PortalShellState();
@@ -104,14 +110,10 @@ class _PortalShellState extends State<PortalShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = _c.l10n;
-    final stay = _c.stay!;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: Text(stay.villaName.isEmpty ? 'Kachava Lux' : stay.villaName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: KachavaTheme.display(19)),
+        title: const BrandLockup(),
         actions: [
           RefreshButton(controller: _c),
           LanguageToggle(controller: _c),
@@ -133,9 +135,14 @@ class _PortalShellState extends State<PortalShell> {
             index: _tab.index,
             children: [
               HomeTab(
-                  controller: _c,
-                  installPrompt: widget.installPrompt,
-                  onOpenTask: _openTask),
+                controller: _c,
+                installPrompt: widget.installPrompt,
+                photoPicker: widget.photoPicker,
+                links: widget.links,
+                onOpenTask: _openTask,
+                onOpenServices: () => _select(PortalTab.services),
+                onMessageHost: () => _askHost(),
+              ),
               ServicesTab(
                 controller: _c,
                 focus: _focus,

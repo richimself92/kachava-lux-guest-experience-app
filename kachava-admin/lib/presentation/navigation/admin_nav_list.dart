@@ -143,9 +143,12 @@ class _AdminNavListState extends State<AdminNavList> {
       );
 }
 
-/// "KACHAVA LUX" wordmark + "COMMAND CENTER" `klLabel`, hairline below.
+/// Kachava Lux logotype + "COMMAND CENTER" `klLabel`, hairline below.
 class AdminNavHeader extends StatelessWidget {
   const AdminNavHeader({super.key});
+
+  /// Official brand logotype (Brand Assets / 1. Logotype / 1. Principal).
+  static const String logotypeAsset = 'assets/brand/kachava-lux-logotype.png';
 
   @override
   Widget build(BuildContext context) {
@@ -156,18 +159,17 @@ class AdminNavHeader extends StatelessWidget {
       ),
       child: const Row(
         children: [
-          // The wordmark is never ellipsized: it scales down only if the
+          // The logotype keeps its aspect ratio and only shrinks when the
           // sidebar is narrower than the mockup's 300px.
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            child: Image(
+              key: Key('admin-logotype'),
+              image: AssetImage(logotypeAsset),
+              height: 16,
+              fit: BoxFit.contain,
               alignment: Alignment.centerLeft,
-              child: Text(
-                'KACHAVA LUX',
-                maxLines: 1,
-                softWrap: false,
-                style: KachavaTextStyles.wordmark,
-              ),
+              filterQuality: FilterQuality.medium,
+              semanticLabel: 'Kachava Lux',
             ),
           ),
           SizedBox(width: 8),

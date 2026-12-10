@@ -4,7 +4,7 @@ import { OperationalAlert, StayAggregate } from '../../domain/models/domain.mode
 import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
-import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary } from '../../domain/pms/pms.models';
+import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VPO_PROMO_CODE } from '../../domain/pms/pms.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   PMS_RESERVATION_REPOSITORY_PORT,
@@ -61,8 +61,9 @@ export class PmsSyncService {
     if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
     const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
     const fetched = await this.fetch(await this.settings.get());
+    const vpoRateIds = await this.guarded(() => this.vpoRateIds(fetched));
     run.summary.fetched = fetched.length;
-    for (const raw of fetched) await this.syncOne(raw, run);
+    for (const raw of fetched) await this.syncOne(raw, run, vpoRateIds);
     await this.recordOutcome({ lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null });
     for (const change of dedupe(run.changes)) await this.publisher.publish(change);
     return { ...run.summary, lastSyncAt: run.at };
@@ -76,10 +77,23 @@ export class PmsSyncService {
     return { ran: true, summary };
   }
 
-  private async fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
+  private fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
     const window = this.windowFor(current);
+    return this.guarded(() => this.cloudbeds.fetchReservations(window));
+  }
+
+  /** Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). */
+  private async vpoRateIds(fetched: CloudbedsReservation[]): Promise<Set<string>> {
+    if (fetched.length === 0) return new Set();
+    const startDate = fetched.map((r) => r.startDate).sort()[0];
+    const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
+    return new Set(await this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate }));
+  }
+
+  /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */
+  private async guarded<T>(call: () => Promise<T>): Promise<T> {
     try {
-      return await this.cloudbeds.fetchReservations(window);
+      return await call();
     } catch (error) {
       const message = error instanceof PmsUnavailableError ? error.message : 'Cloudbeds request failed';
       await this.recordOutcome({ lastSyncStatus: 'ERROR', lastError: message });
@@ -93,13 +107,13 @@ export class PmsSyncService {
     return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
 
-  private async syncOne(raw: CloudbedsReservation, run: SyncRun): Promise<void> {
+  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpoRateIds: ReadonlySet<string>): Promise<void> {
     const reservationId = String(raw.reservationID);
     const [previous, stay] = await Promise.all([
       this.reservations.findById(reservationId),
       this.stays.findByPmsReservationId(reservationId),
     ]);
-    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null });
+    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpoRateIds);
     if (stay) count(run, await this.applyToStay(stay, next, run));
     else countInbox(run, previous, next);
     await this.reservations.save(next);

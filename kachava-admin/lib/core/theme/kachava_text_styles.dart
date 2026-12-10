@@ -10,16 +10,6 @@ abstract final class KachavaTextStyles {
   /// Sidebar row text size.
   static const double navSize = 15;
 
-  /// "KACHAVA LUX" wordmark of the sidebar and drawer.
-  static const TextStyle wordmark = TextStyle(
-    fontFamily: KachavaTokens.fontDisplay,
-    fontFamilyFallback: KachavaTokens.fontFamilyFallback,
-    fontSize: 18,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 18 * 0.08,
-    color: KachavaTokens.ink,
-  );
-
   /// 12px helper text: origins, inline errors, status lines.
   static const TextStyle caption = TextStyle(
     fontFamily: KachavaTokens.fontSans,

@@ -1,5 +1,6 @@
 import {
   CloudbedsGuest,
+  CloudbedsGuestRoom,
   CloudbedsReservation,
   CloudbedsRoom,
   PMS_OPEN_STATUSES,
@@ -15,9 +16,11 @@ export function inboxStatusFor(status: string, stayId: string | null): PmsInboxS
   return PMS_OPEN_STATUSES.includes(status) ? 'PENDING' : 'DISMISSED';
 }
 
+/** `vpoRateIds`: the Cloudbeds rates whose rate plan carries the VPO promo code. */
 export function toPmsReservation(
   raw: CloudbedsReservation,
   link: { syncedAt: string; stayId: string | null },
+  vpoRateIds: ReadonlySet<string> = new Set(),
 ): PmsReservation {
   const { name, guest, holder } = stayingGuest(raw);
   return {
@@ -38,7 +41,21 @@ export function toPmsReservation(
     syncedAt: link.syncedAt,
     stayId: link.stayId,
     inboxStatus: inboxStatusFor(raw.status, link.stayId),
+    ...ratePlanOf(raw, vpoRateIds),
   };
+}
+
+/** The rate each room was booked on (guest details carry it). */
+function bookedRates(raw: CloudbedsReservation): CloudbedsGuestRoom[] {
+  return Object.values(raw.guestList ?? {}).flatMap((guest) => [...(guest.rooms ?? []), ...(guest.unassignedRooms ?? [])]);
+}
+
+/** VPO when any room was booked on a rate of the VPO promo code; its rate plan name is kept for staff. */
+function ratePlanOf(raw: CloudbedsReservation, vpoRateIds: ReadonlySet<string>): Pick<PmsReservation, 'ratePlan' | 'ratePlanName'> {
+  const rates = bookedRates(raw);
+  const vpo = rates.find((room) => vpoRateIds.has(String(room.rateID ?? '')));
+  const ratePlanName = textOrNull((vpo ?? rates[0])?.ratePlanName);
+  return { ratePlan: vpo ? 'VPO' : 'STANDARD', ratePlanName };
 }
 
 /** `GET /admin/pms/rooms` rows, sorted by room name. */

@@ -60,6 +60,40 @@ class ResortStrings {
       'Inventario, estado y limpieza de cada villa.');
   String get category => _t('Category', 'Categoría');
   String get capacity => _t('Capacity', 'Capacidad');
+  String get digitalCheckIn => _t('Digital check-in', 'Check-in digital');
+  String get allowIdUpload =>
+      _t('Guests upload their ID', 'El huésped sube su identificación');
+  String get requireWaiver =>
+      _t('Require release waiver', 'Pedir exención de responsabilidad');
+  String get waiverEn => _t('Waiver text (EN)', 'Texto de la exención (EN)');
+  String get waiverEs => _t('Waiver text (ES)', 'Texto de la exención (ES)');
+  String get cleanVillaGate => _t(
+      'Auto check-in only with a clean, available villa',
+      'Check-in automático solo con la villa limpia y disponible');
+  String get cleanVillaGateInfo => _t(
+      'Otherwise the guest is "Pre-check-in complete · Villa preparing" and the Resort Host checks them in.',
+      'Si no, queda "Pre-check-in completo · Villa en preparación" y el Resort Host hace el check-in.');
+  String get allowSelfCheckOut => _t('Express check-out on departure day',
+      'Check-out exprés el día de salida');
+  String get preset => _t('Villa type', 'Tipo de villa');
+  String get presetInfo => _t(
+      'Fills the residence facts and occupancy of the chosen configuration.',
+      'Llena los datos y la ocupación de la configuración elegida.');
+  String get maxAdults => _t('Max adults', 'Máx. adultos');
+  String get maxInfants => _t('Max children under 3', 'Máx. menores de 3');
+  String get occupancyInfo => _t(
+      'Checked on every stay; capacity is the total.',
+      'Se valida en cada estancia; la capacidad es el total.');
+  String get bedrooms => _t('Bedrooms', 'Recámaras');
+  String get bathrooms => _t('Bathrooms', 'Baños');
+  String get areaSqFt => _t('Area (sq ft)', 'Superficie (ft²)');
+  String get highlightsEn => _t('Highlights (EN)', 'Destacados (EN)');
+  String get highlightsEs => _t('Highlights (ES)', 'Destacados (ES)');
+  String get heroPhoto => _t('Villa photo', 'Foto de la villa');
+  String get heroInfo => _t(
+      'Catalog upload path (catalog/...). Empty uses the default photo.',
+      'Ruta de la foto en el catálogo (catalog/...). Vacía usa la foto por defecto.');
+  String get number => _t('Number', 'Número');
   String get capacityInfo => _t('Maximum guests.', 'Máximo de huéspedes.');
   String capacityRange(int max) =>
       _t('1 to $max guests', 'De 1 a $max huéspedes');

@@ -8,6 +8,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -21,6 +22,9 @@ import {
   CATALOG_STATUSES,
   CatalogStatus,
   GALLERY_MAX_IMAGES,
+  PACKAGE_CODE_PATTERN,
+  RATE_PLANS,
+  RatePlan,
   SERVICE_KINDS,
   SERVICE_SECTIONS,
   ServiceKind,
@@ -44,6 +48,31 @@ import {
   UpdatePricingDto,
   WellnessDetailsDto,
 } from './service-blocks.dto';
+
+export const PACKAGE_INCLUSIONS_MAX = 4;
+const PACKAGE_QUANTITY_MAX = 30;
+const PACKAGE_CODE_MESSAGE = 'must be an UPPER_SNAKE code such as BESPOKE_CHOICE';
+
+/** One rate plan that includes the service (see `PackageInclusion`). */
+export class PackageInclusionDto {
+  @IsIn(RATE_PLANS)
+  ratePlan!: RatePlan;
+
+  @IsInt() @Min(1) @Max(PACKAGE_QUANTITY_MAX)
+  quantity!: number;
+
+  @IsOptional() @IsBoolean()
+  perNight?: boolean;
+
+  @IsOptional() @ValidateIf(notNull) @Matches(PACKAGE_CODE_PATTERN, { message: `choiceGroup ${PACKAGE_CODE_MESSAGE}` })
+  choiceGroup?: string | null;
+
+  @IsOptional() @ValidateIf(notNull) @Matches(PACKAGE_CODE_PATTERN, { message: `choiceOption ${PACKAGE_CODE_MESSAGE}` })
+  choiceOption?: string | null;
+
+  @IsOptional() @ValidateIf(notNull) @IsString() @MaxLength(SHORT_TEXT_MAX)
+  itemId?: string | null;
+}
 
 /** Fields shared by create and update; nested blocks merge one level deep on PATCH. */
 class ServiceFieldsDto {
@@ -106,6 +135,11 @@ class ServiceFieldsDto {
 
   @IsOptional() @IsIn(CATALOG_STATUSES)
   status?: CatalogStatus;
+
+  /** Replaces the whole list on PATCH; [] = included in no rate plan. */
+  @IsOptional() @IsArray() @ArrayMaxSize(PACKAGE_INCLUSIONS_MAX)
+  @ValidateNested({ each: true }) @Type(() => PackageInclusionDto)
+  packageInclusions?: PackageInclusionDto[];
 }
 
 export class CreateServiceDto extends ServiceFieldsDto {

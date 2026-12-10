@@ -22,6 +22,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/
+    - assets/brand/
   fonts:
     # MUJI type (OFL, see assets/fonts/*-OFL.txt), subset to Latin + Spanish.
     - family: Zen Kaku Gothic New

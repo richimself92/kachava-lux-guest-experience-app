@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_admin_dashboard/core/theme/kachava_tokens.dart';
@@ -36,7 +35,9 @@ void main() {
         (tester) async {
       await pumpApp(tester, const Size(1440, 900));
       expect(find.byKey(const Key('desktop-sidebar')), findsOneWidget);
-      expect(inSidebar(find.text('KACHAVA LUX')), findsOneWidget);
+      expect(
+          inSidebar(find.byKey(const Key('admin-logotype'))), findsOneWidget);
+      expect(inSidebar(find.text('KACHAVA LUX')), findsNothing);
       expect(inSidebar(find.text('COMMAND CENTER')), findsOneWidget);
       for (final label in [
         'GUEST OPERATIONS',
@@ -70,14 +71,20 @@ void main() {
       expect(find.byKey(const Key('nav-tab-admin-folio')), findsNothing);
     });
 
-    testWidgets('test_header_wordmarkFullyLaidOut_nextToCompactPill',
-        (tester) async {
+    testWidgets('test_header_logotypeFitsBeforeCompactPill', (tester) async {
       await pumpApp(tester, const Size(1440, 900));
       expect(
           tester.getSize(find.byKey(const Key('desktop-sidebar'))).width, 300);
-      final wordmark = tester
-          .renderObject<RenderParagraph>(inSidebar(find.text('KACHAVA LUX')));
-      expect(wordmark.didExceedMaxLines, isFalse);
+      final logo = tester
+          .widget<Image>(inSidebar(find.byKey(const Key('admin-logotype'))));
+      expect((logo.image as AssetImage).assetName,
+          'assets/brand/kachava-lux-logotype.png');
+      expect(logo.semanticLabel, 'Kachava Lux');
+      final logoBox =
+          tester.getRect(inSidebar(find.byKey(const Key('admin-logotype'))));
+      final pillBox = tester.getRect(inSidebar(find.text('COMMAND CENTER')));
+      expect(logoBox.right, lessThanOrEqualTo(pillBox.left));
+      expect(logoBox.height, greaterThan(0));
       final pill = tester.widget<Text>(inSidebar(find.text('COMMAND CENTER')));
       expect(pill.style?.fontSize, 11); // klLabel
       expect(pill.style?.color, KachavaTokens.muted);

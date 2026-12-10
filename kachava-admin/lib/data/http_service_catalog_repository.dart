@@ -37,6 +37,17 @@ class HttpServiceCatalogRepository implements ServiceCatalogRepository {
   Future<AdminService> update(AdminService service) =>
       _services.update(service.id, service.toPatchJson());
 
+  /// A 409 means open requests or trips still use the service.
+  @override
+  Future<void> delete(String id) async {
+    try {
+      await _services.delete(id);
+    } on AdminApiException catch (error) {
+      if (error.statusCode == 409) throw const ServiceHasOpenWorkException();
+      rethrow;
+    }
+  }
+
   @override
   Future<PagedResult<ServiceItem>> listItems(
           String serviceId, ListQuery query) =>

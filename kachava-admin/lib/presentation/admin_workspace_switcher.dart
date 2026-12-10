@@ -11,6 +11,7 @@ import '../domain/admin_catalog_repositories.dart';
 import '../domain/admin_enums.dart';
 import '../domain/admin_notification.dart';
 import '../domain/inbox_item.dart';
+import '../domain/list_query.dart';
 import '../domain/pms.dart';
 import '../domain/reservation.dart';
 import '../domain/service_catalog_enums.dart';
@@ -25,7 +26,9 @@ import 'operations/tasks/tasks_screen.dart';
 import 'requests/inbox_task_section.dart';
 import 'requests/request_inbox_scope.dart';
 import 'requests/requests_inbox_screen.dart';
+import 'services/service_catalog_scope.dart';
 import 'services/services_workspace.dart';
+import 'workspaces/settings_portal.dart' show ServiceOption;
 import 'workspaces/settings_workspace.dart';
 import 'workspaces/transportation/transportation_screen.dart';
 import 'workspaces/transportation/trips_tab.dart';
@@ -188,7 +191,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           onReadChanged: _refreshBell,
         );
       default:
-        return _catalog(tab, request, ops);
+        return _catalog(context, tab, request, ops);
     }
   }
 
@@ -256,11 +259,13 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
             controller.openRecord(AdminWorkspaceTab.adminTransportation, id),
         pms: ops.pms,
         canSyncPms: ops.canSyncPms?.call() ?? false,
+        // Both HOST_ADMIN-only: syncing Cloudbeds and previewing guest IDs.
+        canViewIdDocuments: ops.canSyncPms?.call() ?? false,
         settings: resortSettings,
       );
 
-  Widget _catalog(
-      AdminWorkspaceTab tab, AdminOpenRequest? request, OperationsDeps? ops) {
+  Widget _catalog(BuildContext context, AdminWorkspaceTab tab,
+      AdminOpenRequest? request, OperationsDeps? ops) {
     switch (tab) {
       case AdminWorkspaceTab.adminVillas:
         return VillasWorkspace(
@@ -298,8 +303,28 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           onStaffChanged: controller.loadStaff,
           queries: controller.listQueries,
           zoneResolver: zoneResolver,
+          loadServiceOptions: _serviceOptions(context),
         );
     }
+  }
+
+  /// Catalog services (first 100, by name) a guest Home slide can open.
+  Future<List<ServiceOption>> Function()? _serviceOptions(
+      BuildContext context) {
+    final services = ServiceCatalogScope.maybeOf(context)?.services;
+    if (services == null) return null;
+    return () async {
+      final page = await services.list(const ListQuery(pageSize: 100));
+      return [
+        for (final s in page.items)
+          (
+            id: s.id,
+            name: s.name.of(isEs: _isEs).isNotEmpty
+                ? s.name.of(isEs: _isEs)
+                : s.name.en
+          ),
+      ];
+    };
   }
 
   Widget _section(ServiceSection section) => ServiceSectionWorkspace(

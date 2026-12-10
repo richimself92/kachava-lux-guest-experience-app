@@ -75,9 +75,18 @@ abstract interface class StaffRosterRepository {
 
   /// Deactivates (`false`) or reactivates; sends only `isActive`.
   Future<StaffMember> setActive(String staffId, bool isActive);
+
+  /// Removes the member for good. Throws [StaffHasAssignmentsException]
+  /// while open tasks, services or open stays still point at them.
+  Future<void> delete(String staffId);
 }
 
 /// Another staff member already uses the email (HTTP 409).
 class StaffEmailTakenException implements Exception {
   const StaffEmailTakenException();
+}
+
+/// The member still owns live work, or is the caller (HTTP 409 on delete).
+class StaffHasAssignmentsException implements Exception {
+  const StaffHasAssignmentsException();
 }

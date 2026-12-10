@@ -32,6 +32,7 @@ import { AdminTripView, toAdminTripView } from '../../domain/trips/trip-views';
 import { Trip } from '../../domain/trips/trip.models';
 import { TaskAutomation } from '../tasks/task-automation.service';
 import { TripFactory } from './trip-factory.service';
+import { TripPackageService } from './trip-package.service';
 import {
   CreateAdminTripDto,
   TransitionTripDto,
@@ -58,6 +59,7 @@ export class TripsAdminService {
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
     private readonly factory: TripFactory,
     private readonly taskAutomation: TaskAutomation,
+    private readonly tripPackage: TripPackageService,
   ) {}
 
   async list(dto: TripListQueryDto): Promise<PaginatedResult<AdminTripView>> {
@@ -89,7 +91,7 @@ export class TripsAdminService {
     if (dto.providerId) await this.assertProviderUsable(dto.providerId);
     const settings = await this.settings.get();
     const { trip } = await this.factory.build({ fields: dto, stay, settings, createdBy: 'STAFF', actor, now: this.clock.now() });
-    const created = await this.trips.create(trip);
+    const created = await this.tripPackage.createWith(trip, (priced) => this.trips.create(priced));
     await this.taskAutomation.forTrip(created, actor);
     return this.view(created, settings);
   }
@@ -113,6 +115,7 @@ export class TripsAdminService {
     const command = definedFields(dto) as TripTransitionCommand;
     const at = this.clock.now().toISOString();
     const updated = await this.trips.update(tripId, (current) => transitionTrip(current, command, actor, at));
+    if (updated.status === 'CANCELLED') await this.tripPackage.release(updated);
     return this.view(updated, await this.settings.get());
   }
 

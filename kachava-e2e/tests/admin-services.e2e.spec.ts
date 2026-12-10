@@ -9,6 +9,7 @@ import {
   captureDualScreenshot,
   readSemanticsSnapshot,
   waitForFlutterSemantics,
+  visibleSearch,
 } from './e2e-helpers';
 
 /**
@@ -139,6 +140,28 @@ async function scrollPanelTo(page: Page, selector: string, label: string): Promi
   }
 }
 
+/** Like [scrollPanelTo] for a node whose name merely contains [text] (table rows merge their cells). */
+async function scrollPanelToContaining(page: Page, selector: string, text: string): Promise<void> {
+  const viewport = page.viewportSize()!;
+  for (let i = 0; i < 30; i++) {
+    const top = await page.evaluate(
+      ({ sel, needle }) => {
+        for (const el of document.querySelectorAll(sel)) {
+          const name = `${el.getAttribute('aria-label') || ''} ${(el as HTMLElement).innerText || ''}`;
+          const r = el.getBoundingClientRect();
+          if (name.includes(needle) && r.width > 2 && r.height > 2) return r.top + r.height / 2;
+        }
+        return null;
+      },
+      { sel: selector, needle: text },
+    );
+    if (top !== null && top > 120 && top < viewport.height - 80) return;
+    await page.mouse.move(viewport.width - 280, viewport.height / 2);
+    await page.mouse.wheel(0, top !== null && top <= 120 ? -300 : 300);
+    await page.waitForTimeout(150);
+  }
+}
+
 /** Polls until at least [min] visible buttons are labelled [label] (durable state, not a toast). */
 async function waitForButtons(page: Page, label: string, min: number): Promise<void> {
   await expect
@@ -238,7 +261,7 @@ async function openServices(page: Page): Promise<void> {
 async function searchFor(page: Page, text: string): Promise<void> {
   // Once opened, the search box is a real textbox; before that it is the "Search" button.
   // Tabs keep their neighbour's list in the tree: use the box that is on screen.
-  const box = page.getByRole('textbox', { name: 'Search' });
+  const box = visibleSearch(page);
   let onScreen = null;
   for (let i = 0; i < (await box.count()); i++) {
     const r = await box.nth(i).boundingBox();
@@ -282,8 +305,19 @@ async function createServiceViaUi(page: Page, spec: KindSpec, index: number): Pr
   await clickButton(page, 'Close');
 }
 
+/** Vehicles are optional for transfers: their items list lives under the collapsed "More options". */
+async function showItems(page: Page, spec: KindSpec): Promise<void> {
+  if (spec.wire !== 'TRANSPORT') return;
+  await page.waitForTimeout(400); // let the form settle after a save
+  if (await centerOf(page, TAPPABLE, 'New item')) return;
+  await scrollPanelTo(page, TAPPABLE, 'More options');
+  await clickButton(page, 'More options');
+  await page.waitForTimeout(400); // expansion animation
+}
+
 async function addItemViaUi(page: Page, spec: KindSpec, withPhoto: boolean): Promise<void> {
   const item = `${RUN} ${spec.label} item`;
+  await showItems(page, spec);
   await scrollPanelTo(page, TAPPABLE, 'New item'); // the items list sits below the kind's fields
   await clickButton(page, 'New item'); // the items list is inline; the item form replaces the panel
   await fillField(page, 'svc-name.en', item);
@@ -298,7 +332,9 @@ async function addItemViaUi(page: Page, spec: KindSpec, withPhoto: boolean): Pro
     await fillField(page, 'svc-capacity.luggage', '4');
   }
   await clickButton(page, 'Save'); // the item form; it closes back to the service form
+  await showItems(page, spec); // the service form is rebuilt with "More options" collapsed
   await scrollPanelTo(page, TAPPABLE, 'New item'); // back on the service form, scrolled to the top
+  await scrollPanelToContaining(page, ROW, item); // below "More options" for transfers
   await clickContaining(page, ROW, item); // the row exists once the server confirmed
   await clickButton(page, 'Activate');
   await confirmDialog(page, 'Activate');
@@ -406,6 +442,8 @@ test.describe.serial('Admin Services catalog (Phase 4)', () => {
     await expectRange(page, '1–1 of 1');
     await clickContaining(page, ROW, `${RUN} Transport`);
     await waitForFlutterSemantics(page, 'Deactivate');
+    await showItems(page, KINDS.find((k) => k.wire === 'TRANSPORT')!); // vehicles sit under "More options"
+    await scrollPanelToContaining(page, ROW, `${RUN} Transport item`);
     await waitForFlutterSemantics(page, `${RUN} Transport item`); // inline "Vehicles" list
     await waitForFlutterSemantics(page, '$95.00 USD');
     await clickButton(page, 'Close');
@@ -416,7 +454,8 @@ test.describe.serial('Admin Services catalog (Phase 4)', () => {
     expect(await readSemanticsSnapshot(page)).not.toContain('coming soon');
     await page.getByRole('tab', { name: 'Catalog' }).click(); // section-level tab bar, not the scrolling editor bar
     await waitForFlutterSemantics(page, 'New service'); // the catalog list is showing, not the queue
-    await searchTag(page);
+    // This run's 20 extra experiences fill more than a screen: search the one service by name.
+    await searchFor(page, `${RUN} Experience`);
     await waitForFlutterSemantics(page, `${RUN} Experience`);
     expect(await readSemanticsSnapshot(page)).not.toContain(`${RUN} Lux bar`);
     await captureDualScreenshot(page, 'e2e-admin-experiences-section.png');

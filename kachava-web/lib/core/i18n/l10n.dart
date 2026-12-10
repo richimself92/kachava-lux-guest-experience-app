@@ -32,6 +32,10 @@ class L10n {
   String get myRequests => _t('My requests', 'Mis solicitudes');
   String get resortHost => 'Resort Host';
   String get languageToggle => _t('Language', 'Idioma');
+  String get includedInPackage =>
+      _t('Included in package ✓', 'Incluido en tu paquete ✓');
+  String get villaHeroAlt =>
+      _t('Kachava Lux villa facade', 'Fachada de una villa Kachava Lux');
 
   // Access & loading
   String get accessTitle => _t('Guest access', 'Acceso de huésped');
@@ -50,8 +54,17 @@ class L10n {
   String get installAppHint =>
       _t('Add Kachava to your phone', 'Agrega Kachava a tu teléfono');
   String get installAppAction => _t('Install app', 'Instalar app');
-  String get installIosGuide => _t('Tap Share → Add to Home Screen',
-      'Toca Compartir → Agregar a pantalla de inicio');
+  String get installIosHow => _t('How', 'Cómo');
+  String get installIosTitle => _t('Add Kachava to your Home Screen',
+      'Agrega Kachava a tu pantalla de inicio');
+  List<String> get installIosSteps => [
+        _t('In Safari, tap ••• at the bottom of the screen (or the Share icon).',
+            'En Safari, toca ••• en la parte inferior (o el ícono Compartir).'),
+        _t('Tap Share, then "Add to Home Screen" (under "View More" if you don\'t see it).',
+            'Toca Compartir y luego "Agregar a inicio" (en "Ver más" si no aparece).'),
+        _t('Keep "Open as Web App" on and tap Add. Kachava opens from your Home Screen.',
+            'Deja activado "Abrir como app web" y toca Agregar. Kachava se abre desde tu pantalla de inicio.'),
+      ];
   String get dismiss => _t('Dismiss', 'Cerrar');
 
   // Home
@@ -65,12 +78,6 @@ class L10n {
       };
   String progress(int done, int total) =>
       _t('$done of $total', '$done de $total');
-  String opens(DateTime? day) => day == null
-      ? _t('Opens later', 'Abre después')
-      : _t('Opens ${date(day)}', 'Abre ${date(day)}');
-  String get lockedInfo => _t('You can do these tasks when this step opens.',
-      'Podrás hacer estas tareas cuando abra este paso.');
-  String get allSet => _t('All set ✓', 'Todo listo ✓');
   String next(String number, String name) =>
       _t('Next: $number $name', 'Siguiente: $number $name');
   String get notNow => _t('Not now', 'Ahora no');
@@ -226,8 +233,8 @@ class L10n {
   String get pickupInfo => _t(
       'The resort sets the pickup time from your flight.',
       'El resort fija la hora de recogida según tu vuelo.');
-  String get dietInfo =>
-      _t('Choose None if nothing applies.', 'Elige Ninguna si no aplica.');
+  String get dietInfo => _t('Choose "No restrictions" if nothing applies.',
+      'Elige "Sin restricciones" si no aplica.');
   String get rating => _t('Rating', 'Calificación');
   String stars(int n) => _t('$n of 5 stars', '$n de 5 estrellas');
   String get rateInfo => _t('Optional. Goes only to your Resort Host.',

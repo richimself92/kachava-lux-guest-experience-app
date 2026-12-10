@@ -1,4 +1,6 @@
+import { GuestPortalView, toGuestPortalView } from '../../domain/portal/portal-view';
 import {
+  Inject,
   Body,
   Controller,
   Get,
@@ -21,9 +23,21 @@ import {
   toGuestLarderOrderView,
   toGuestPersonalizationView,
   toGuestStayView,
+  toGuestVillaView,
+  toCheckInOptionsView,
+  GuestCheckInOptionsView,
+  GuestVillaView,
 } from '../../domain/guest-stay-view';
 import { ConciergeRequest, FolioSummary, LarderOrderItem, StayAggregate } from '../../domain/models/domain.models';
 import { GuestRealtimeChannels, guestRealtimeChannels } from '../../domain/realtime/realtime-signal';
+import {
+  CATALOG_IMAGE_STORAGE_PORT,
+  CatalogImageStoragePort,
+  SETTINGS_REPOSITORY_PORT,
+  SettingsRepositoryPort,
+  VILLA_REPOSITORY_PORT,
+  VillaRepositoryPort,
+} from '../../domain/ports/repository.ports';
 import { RealtimeChannels } from '../realtime/realtime-channels.service';
 import {
   ChangeBookingDto,
@@ -31,11 +45,14 @@ import {
   CreateConciergeMessageDto,
   CreateConciergeRequestDto,
   CreateMidStayCheckInDto,
+  DigitalCheckInDto,
   GenerateUploadUrlDto,
+  ReleaseWaiverDto,
   UpdateJourneyDto,
   UpdatePersonalizationDto,
   UpdateServiceOrderDto,
 } from './dto/guest.dto';
+import { GuestCheckInService } from './guest-checkin.service';
 import { GuestPhotoLinks } from './guest-photo-links.service';
 import { GuestRequestChangesService } from './guest-request-changes.service';
 import { GuestService } from './guest.service';
@@ -59,15 +76,55 @@ export class GuestStaysController {
     private readonly changes: GuestRequestChangesService,
     private readonly photos: GuestPhotoLinks,
     private readonly realtime: RealtimeChannels,
+    @Inject(VILLA_REPOSITORY_PORT) private readonly villas: VillaRepositoryPort,
+    @Inject(CATALOG_IMAGE_STORAGE_PORT) private readonly images: CatalogImageStoragePort,
+    @Inject(SETTINGS_REPOSITORY_PORT) private readonly settings: SettingsRepositoryPort,
+    private readonly checkIns: GuestCheckInService,
   ) {}
+
+  /** Signed PUT for the passport / ID photo of the digital check-in. */
+  @Post('digital-checkin/upload-url')
+  identityUploadUrl(@CurrentStay() stay: StayAggregate, @Body() dto: GenerateUploadUrlDto) {
+    return this.checkIns.identityUploadUrl(stay, dto);
+  }
+
+  /** Guest digital check-in; the guest-safe stay (status, check-in outcome) comes back. */
+  @Post('digital-checkin')
+  async digitalCheckIn(@CurrentStay() stay: StayAggregate, @Body() dto: DigitalCheckInDto): Promise<GuestStayView> {
+    return toGuestStayView(await this.checkIns.checkIn(stay, dto));
+  }
+
+  @Post('release-waiver')
+  async releaseWaiver(@CurrentStay() stay: StayAggregate, @Body() dto: ReleaseWaiverDto): Promise<GuestStayView> {
+    return toGuestStayView(await this.checkIns.signWaiver(stay, dto));
+  }
+
+  /** Departure-day request; the Resort Host reviews the folio and checks the villa out. */
+  @Post('express-checkout')
+  async expressCheckOut(@CurrentStay() stay: StayAggregate): Promise<GuestStayView> {
+    return toGuestStayView(await this.checkIns.expressCheckOut(stay));
+  }
 
   /** The guest-safe view plus the ADR-012 signal channels this guest may listen to. */
   @Get()
   async getStayAggregate(
     @CurrentStay() stay: StayAggregate,
-  ): Promise<GuestStayView & { realtime: GuestRealtimeChannels }> {
+  ): Promise<GuestStayView & {
+    villa: GuestVillaView;
+    checkInOptions: GuestCheckInOptionsView;
+    portal: GuestPortalView;
+    realtime: GuestRealtimeChannels;
+  }> {
     const view = toGuestStayView(stay, await this.photos.resolverFor(stay.conciergeRequests));
-    return { ...view, realtime: guestRealtimeChannels(await this.realtime.ensureStayChannel(stay)) };
+    const urlOf = (path: string) => this.images.publicUrl(path);
+    const villa = toGuestVillaView(await this.villas.findById(stay.villaId), urlOf);
+    const settings = await this.settings.get();
+    const checkInOptions = toCheckInOptionsView(stay, settings);
+    const portal = toGuestPortalView(settings, urlOf);
+    return {
+      ...view, villa, checkInOptions, portal,
+      realtime: guestRealtimeChannels(await this.realtime.ensureStayChannel(stay)),
+    };
   }
 
   /** Skipped ("Not now") and self-completed journey tasks; only the lists sent are replaced. */

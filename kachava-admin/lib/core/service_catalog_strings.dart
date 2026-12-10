@@ -32,6 +32,32 @@ class ServiceCatalogStrings {
   /// Title of the collapsed section with the rarely used fields.
   String get more => t('More options', 'Más opciones');
 
+  // Rate plan package (Phase 2).
+  String get package => t('Included in package', 'Incluido en paquete');
+  String get packageTip => t(
+      'Stays of the checked rate plan get these bookings free.',
+      'Las estancias del plan marcado reciben estas reservas sin cargo.');
+  String planLabel(RatePlan plan) => switch (plan) {
+        RatePlan.standard => t('Standard rate', 'Tarifa estándar'),
+        RatePlan.vpo => t('VPO package', 'Paquete VPO'),
+      };
+  String includedIn(RatePlan plan) =>
+      t('Included in ${planLabel(plan)}', 'Incluido en ${planLabel(plan)}');
+  String get packageQuantity => t('Quantity', 'Cantidad');
+  String get packageQuantityTip => t('Per stay. Transport counts round trips.',
+      'Por estancia. El transporte cuenta viajes redondos.');
+  String get perNight => t('Per night', 'Por noche');
+  String get choiceGroup => t('Choice group', 'Grupo de elección');
+  String get choiceGroupTip => t(
+      'Same group = alternatives, e.g. BESPOKE_CHOICE: golf or massages.',
+      'Mismo grupo = alternativas, p. ej. BESPOKE_CHOICE: golf o masajes.');
+  String get choiceOption => t('Option', 'Opción');
+  String get choiceOptionTip => t(
+      'Services with the same option share the units (e.g. MASSAGE).',
+      'Servicios con la misma opción comparten las unidades (p. ej. MASSAGE).');
+  String get onlyItem => t('Only this item', 'Solo este item');
+  String get anyItem => t('Any item', 'Cualquier item');
+
   // General fields.
   String get type => t('Type', 'Tipo');
   String get shortText => t('Short text', 'Texto corto');
@@ -151,6 +177,14 @@ class ServiceCatalogStrings {
         ? t('Activate this $noun?', '¿Activar este $noun?')
         : t('Deactivate this $noun?', '¿Desactivar este $noun?');
   }
+
+  String get delete => t('Delete service', 'Eliminar servicio');
+  String get deleteQ => t('Delete this service?', '¿Eliminar este servicio?');
+  String get deleteHint =>
+      t("This can't be undone.", 'Esta acción no se puede deshacer.');
+  String get deleted => t('Service deleted', 'Servicio eliminado');
+  String get hasOpenWork => t('Has open requests: close them or deactivate',
+      'Tiene solicitudes abiertas: ciérralas o desactívalo');
 
   String get saved => t('Service saved', 'Servicio guardado');
   String get itemSaved => t('Item saved', 'Ítem guardado');

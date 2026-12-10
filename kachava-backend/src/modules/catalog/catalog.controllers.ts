@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ANY_STAFF_ROLE,
   auditActorOf,
@@ -9,6 +9,7 @@ import { AdminAuthGuard } from '../../common/guards/admin-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { StaffMember } from '../../domain/models/domain.models';
 import { CatalogAdminService } from './catalog-admin.service';
+import { CatalogRemovalService } from './catalog-removal.service';
 import { CatalogUploadsService } from './catalog-uploads.service';
 import { CreateItemDto, ItemListQueryDto, UpdateItemDto } from './dto/item.dto';
 import { CreateServiceDto, GuestCatalogQueryDto, ServiceListQueryDto, UpdateServiceDto } from './dto/service.dto';
@@ -18,7 +19,10 @@ import { GuestCatalogService } from './guest-catalog.service';
 @Controller('admin/services')
 @UseGuards(AdminAuthGuard, RolesGuard)
 export class AdminServicesController {
-  constructor(private readonly catalog: CatalogAdminService) {}
+  constructor(
+    private readonly catalog: CatalogAdminService,
+    private readonly removal: CatalogRemovalService,
+  ) {}
 
   @Get()
   @Roles(...ANY_STAFF_ROLE)
@@ -42,6 +46,12 @@ export class AdminServicesController {
   @Roles('HOST_ADMIN')
   update(@Param('serviceId') serviceId: string, @Body() dto: UpdateServiceDto, @CurrentStaff() staff: StaffMember) {
     return this.catalog.updateService(serviceId, dto, auditActorOf(staff));
+  }
+
+  @Delete(':serviceId')
+  @Roles('HOST_ADMIN')
+  remove(@Param('serviceId') serviceId: string) {
+    return this.removal.removeService(serviceId);
   }
 
   @Get(':serviceId/items')

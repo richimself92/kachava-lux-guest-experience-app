@@ -15,6 +15,12 @@ Map<String, String> _sources() => {
         if (f.path.endsWith('.dart')) f.path: f.readAsStringSync(),
     };
 
+/// Every visible string file (EN/ES): the shared L10n and the Home strings.
+String _l10nSources() => [
+      'lib/core/i18n/l10n.dart',
+      'lib/core/i18n/home_l10n.dart',
+    ].map((p) => File(p).readAsStringSync()).join('\n');
+
 double _luminance(Color c) {
   double ch(double v) =>
       v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -52,8 +58,20 @@ void main() {
   });
 
   test('visible wording says Resort Host, never Concierge', () {
-    final l10n = File('lib/core/i18n/l10n.dart').readAsStringSync();
+    final l10n = _l10nSources();
     expect(RegExp(r"'[^']*Concierge[^']*'").hasMatch(l10n), isFalse);
+  });
+
+  test('accommodations are always Villa, never Room or Habitación', () {
+    final l10n = _l10nSources();
+    final room = RegExp(
+        r"""(['"])[^'"\n]*\b(rooms?|habitaci[oó]n(es)?)\b"""
+        r"""[^'"\n]*\1""",
+        caseSensitive: false);
+    final hits = room.allMatches(l10n).map((m) => m.group(0)).toList();
+    expect(hits, isEmpty);
+    expect(
+        l10n, contains(RegExp(r"'[^'\n]*\bvillas?\b", caseSensitive: false)));
   });
 
   test('missing Spanish shows "Translation pending", never auto-translated',

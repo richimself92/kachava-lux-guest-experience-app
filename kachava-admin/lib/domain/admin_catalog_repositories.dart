@@ -86,6 +86,15 @@ abstract interface class ServiceCatalogRepository {
   Future<List<String>> listItemCategories(String serviceId);
   Future<ServiceItem> createItem(String serviceId, ServiceItem item);
   Future<ServiceItem> updateItem(String serviceId, ServiceItem item);
+
+  /// Deletes the service and its items for good, active or disabled.
+  /// Throws [ServiceHasOpenWorkException] while requests or trips are open.
+  Future<void> delete(String id);
+}
+
+/// Open bookings, orders or trips still use the service (HTTP 409).
+class ServiceHasOpenWorkException implements Exception {
+  const ServiceHasOpenWorkException();
 }
 
 /// Paginated stay rows (`GET /admin/stays`).

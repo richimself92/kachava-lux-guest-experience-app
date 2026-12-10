@@ -5,6 +5,7 @@ import { definedFields } from '../../common/validation/patch';
 import { EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
 import { StaffMember } from '../../domain/models/domain.models';
 import { STAFF_ROSTER_REPOSITORY_PORT, StaffRosterRepositoryPort } from '../../domain/ports/repository.ports';
+import { describeAssignments, StaffAssignments } from './staff-assignments';
 import { CreateStaffDto, StaffListQueryDto, UpdateStaffDto } from './staff.dto';
 
 /** Wire shape: the staff member plus `id`. */
@@ -30,7 +31,10 @@ function firstName(fullName: string): string {
  */
 @Injectable()
 export class StaffService {
-  constructor(@Inject(STAFF_ROSTER_REPOSITORY_PORT) private readonly roster: StaffRosterRepositoryPort) {}
+  constructor(
+    @Inject(STAFF_ROSTER_REPOSITORY_PORT) private readonly roster: StaffRosterRepositoryPort,
+    private readonly assignments: StaffAssignments,
+  ) {}
 
   async list(dto: StaffListQueryDto): Promise<PaginatedResult<StaffView>> {
     const query = toListQuery(dto, STAFF_LIST_SPEC);
@@ -85,6 +89,23 @@ export class StaffService {
       if (patch[field] !== undefined) patch[field] = patch[field]!.trim();
     }
     return toView(await this.roster.update(staffId, (current) => ({ ...current, ...patch })));
+  }
+
+  /**
+   * Deletes a member nothing live points at (else 409 naming what to reassign first; deactivating
+   * stays available). Nobody deletes themselves. Their staff token stops resolving immediately.
+   */
+  async remove(staffId: string, actorStaffId: string): Promise<{ deleted: true; id: string }> {
+    await this.require(staffId);
+    if (staffId === actorStaffId) {
+      throw new EntityConflictError('You cannot delete your own staff account.');
+    }
+    const assigned = describeAssignments(await this.assignments.countFor(staffId));
+    if (assigned) {
+      throw new EntityConflictError(`Staff member still has ${assigned}; reassign them first.`);
+    }
+    await this.roster.delete(staffId);
+    return { deleted: true, id: staffId };
   }
 
   private async assertEmailFree(email: string, exceptStaffId?: string): Promise<void> {

@@ -109,6 +109,8 @@ export interface ServiceRequestPageQuery {
 export interface ServiceRequestRepositoryPort {
   page(query: ServiceRequestPageQuery): Promise<PaginatedResult<ServiceRequestEntry>>;
   findById(requestId: string): Promise<ServiceRequestEntry | null>;
+  /** Open bookings and orders of one catalog service (aggregate count). */
+  countOpenForService(serviceId: string): Promise<number>;
 }
 
 export interface SettingsRepositoryPort {
@@ -298,6 +300,8 @@ export interface TripRepositoryPort {
   listForStays(stayIds: readonly string[]): Promise<Trip[]>;
   /** Number of trips whose status is one of `statuses` (aggregate count, no document reads). */
   countByStatuses(statuses: readonly TripStatus[]): Promise<number>;
+  /** Trips of one catalog service that are not completed or cancelled (aggregate count). */
+  countOpenForService(serviceId: string): Promise<number>;
 }
 
 /** Tasks page request; every filter runs in Firestore (ordered by `dueAt`). */

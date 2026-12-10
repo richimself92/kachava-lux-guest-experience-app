@@ -1,4 +1,5 @@
 import '../domain/reservation.dart';
+import '../domain/villa_policy.dart';
 import 'resort_time.dart';
 
 /// EN/ES copy of Dashboard, Reservations and Guests (1-3 word labels;
@@ -12,6 +13,83 @@ class StayStrings {
 
   // Dashboard.
   String get overview => _t('Overview', 'Resumen');
+
+  // Digital check-in, waiver and express check-out (Phase 3).
+  String checkInBadge(DigitalCheckInStatus c) =>
+      switch ((c.completed, c.outcome)) {
+        (false, _) =>
+          _t('Digital check-in: not started', 'Check-in digital: sin iniciar'),
+        (_, CheckInOutcomeValues.checkedIn) =>
+          _t('Checked in digitally', 'Check-in digital hecho'),
+        (_, CheckInOutcomeValues.villaPreparing) => _t(
+            'Pre-check-in complete · Villa preparing',
+            'Pre-check-in completo · Villa en preparación'),
+        _ => _t('Pre-check-in complete', 'Pre-check-in completo'),
+      };
+  String get idUploaded => _t('ID uploaded', 'Identificación subida');
+  String get viewId => _t('View ID', 'Ver identificación');
+  String registeredGuests(int n) =>
+      _t('Registered guests · $n', 'Huéspedes registrados · $n');
+  String get viewPassport => _t('View passport', 'Ver pasaporte');
+
+  /// "Mexico · Apr 12, 1990 · Passport G123" ('—' for what was not given).
+  String partyGuestLine(PartyGuestView g) {
+    const none = '—';
+    final born = g.dateOfBirth == null ? none : _birthDate(g.dateOfBirth!);
+    final passport = g.passportNumber.isEmpty ? none : g.passportNumber;
+    return '${g.nationality.isEmpty ? none : g.nationality} · $born · '
+        '${_t('Passport', 'Pasaporte')} $passport';
+  }
+
+  String _birthDate(String iso) {
+    final day = ResortTime.dayLabel(iso, isEs: isEs);
+    final year = iso.length >= 4 ? iso.substring(0, 4) : '';
+    return isEs ? '$day $year' : '$day, $year';
+  }
+
+  String get idPreviewFailed =>
+      _t("Couldn't open the ID", 'No se pudo abrir la identificación');
+  String waiverSigned(String? name) => name == null || name.isEmpty
+      ? _t('Waiver signed', 'Exención firmada')
+      : _t('Waiver signed · $name', 'Exención firmada · $name');
+  String villaHousekeeping(String status) => _t(
+      'Villa housekeeping: ${_housekeeping(status, false)}',
+      'Limpieza de la villa: ${_housekeeping(status, true)}');
+  String _housekeeping(String status, bool es) => switch (status) {
+        'CLEAN' => es ? 'Limpia' : 'Clean',
+        'DIRTY' => es ? 'Sucia' : 'Dirty',
+        'IN_PROGRESS' => es ? 'En proceso' : 'In progress',
+        _ => status,
+      };
+  String get expressCheckOut =>
+      _t('Express check-out requested', 'Check-out exprés solicitado');
+
+  // Rate plan, party and package (Phase 2).
+  String get ratePlan => _t('Rate plan', 'Plan de tarifa');
+  String get ratePlanInfo => _t(
+      'VPO includes the package services set in Services; Standard only '
+          'its airport transfer.',
+      'VPO incluye los servicios del paquete marcados en Servicios; '
+          'Estándar solo su traslado al aeropuerto.');
+  String ratePlanLabel(RatePlan plan) => switch (plan) {
+        RatePlan.standard => _t('Standard rate', 'Tarifa estándar'),
+        RatePlan.vpo => _t('VPO package', 'Paquete VPO'),
+      };
+  String get adults => _t('Adults', 'Adultos');
+  String get childrenUnder3 => _t('Children under 3', 'Menores de 3');
+  String get reservationCode => _t('Reservation code', 'Código de reserva');
+  String get package => _t('Package', 'Paquete');
+  String packageUsage(int used, int included) =>
+      _t('$used of $included used', '$used de $included usados');
+  String occupancyLimit(OccupancyIssue issue) => switch (issue.kind) {
+        OccupancyLimit.noAdult => _t('At least 1 adult', 'Al menos 1 adulto'),
+        OccupancyLimit.adults =>
+          _t('At most ${issue.max} adults', 'Máximo ${issue.max} adultos'),
+        OccupancyLimit.childrenUnder3 => _t(
+            'At most ${issue.max} under 3', 'Máximo ${issue.max} menores de 3'),
+        OccupancyLimit.total =>
+          _t('At most ${issue.max} guests', 'Máximo ${issue.max} huéspedes'),
+      };
   String get today => _t('Today', 'Hoy');
   String get occupiedVillas => _t('Occupied villas', 'Villas ocupadas');
   String get availableVillas => _t('Available villas', 'Villas disponibles');

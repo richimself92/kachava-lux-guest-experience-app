@@ -31,6 +31,10 @@ class FakeServiceCatalogRepository implements ServiceCatalogRepository {
   final List<Map<String, dynamic>> patches = [];
   final List<Map<String, dynamic>> itemWrites = [];
   final List<ListQuery> queries = [];
+  final List<String> deleted = [];
+
+  /// Services the backend refuses to delete (409: open requests or trips).
+  final Set<String> blockedDeletes = {};
   Object? failListWith;
   int _ids = 0;
 
@@ -68,6 +72,14 @@ class FakeServiceCatalogRepository implements ServiceCatalogRepository {
   Future<AdminService> update(AdminService service) async {
     patches.add(service.toPatchJson());
     return _store(service, service.id);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    if (blockedDeletes.contains(id)) throw const ServiceHasOpenWorkException();
+    deleted.add(id);
+    services.removeWhere((s) => s.id == id);
+    items.remove(id);
   }
 
   AdminService _store(AdminService service, String id) {

@@ -41,7 +41,8 @@ describe('Guest self-service endpoints', () => {
     .send({ serviceId: bookingServiceId, scheduledDate: '2026-12-02', scheduledTimeSlot: '10:00', partySize: 2, ...body });
 
   beforeEach(async () => {
-    t = await createTestApp();
+    // Pinned before the hardcoded 2026-12 stay dates (check-ins may not be in the past).
+    t = await createTestApp(new FakeFirestore(), { clock: new FixedClock() });
     admin = await t.adminHeaders();
     created = await createVillaAndStay(t, { villaName: 'Villa 7', guestName: 'Ana Test' });
     stayPath = `/api/v1/stays/${created.guestTokenUuid}`;

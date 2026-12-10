@@ -13,7 +13,6 @@ Built with a custom biophilic design system (*Travertine Limestone, Raw Silk, Ob
 | **Guest Sanctuary Portal** | Firebase Hosting (`kachava-web/`) | [https://kachava-lux-guest-experience.web.app](https://kachava-lux-guest-experience.web.app) |
 | **Admin & Concierge Command Center** | Firebase Hosting (`kachava-admin/`) | [https://kachava-lux-admin.web.app](https://kachava-lux-admin.web.app) |
 | **Backend REST API** | Google Cloud Run (`us-central1`) | [https://kachava-backend-dwapx2x7fa-uc.a.run.app](https://kachava-backend-dwapx2x7fa-uc.a.run.app) |
-| **API Health & Base Endpoint** | NestJS 11 (`api/v1`) | [https://kachava-backend-dwapx2x7fa-uc.a.run.app/api/v1/health](https://kachava-backend-dwapx2x7fa-uc.a.run.app/api/v1/health) |
 
 ---
 
@@ -55,6 +54,7 @@ flowchart LR
 - **Mandatory Passwordless Magic Link Gate & Real-Time Sync**:
   - **Strict `?guestId=<uuid-v4>` Gate**: Accessing the root URL without a valid `?guestId=<uuid>` query parameter displays the **`Acceso Restringido — ID de Huésped Obligatorio`** security screen; valid links bind the guest session immediately with automatic 2-second bi-directional state synchronization and read-only lock upon Host Check-Out (`CHECK-OUT COMPLETADO`).
   - Instant language toggle (`ES / EN`) across all guest screens.
+- **Expedite Villa Check-In (2026-12-10)**: any time before arrival; confirm stay → one card per reservation guest (name, nationality, date of birth, passport number, passport photo; lead guest required) → release waiver. Details: [`doc/kachava-command-center/guest-ux.md`](doc/kachava-command-center/guest-ux.md).
 - **Step 1 — Private Aviation & Airport Transfer (`transport`)**:
   - Stay-bounded calendar date picker (`checkInDate .. checkOutDate`), airline, flight number, airport, terminal, estimated arrival time, and transfer notes.
   - Live synchronization of the assigned chauffeur name, vehicle, and airport meeting point dispatched by the Host Admin.
@@ -64,6 +64,7 @@ flowchart LR
   - Curated drinks, organic snacks, and gourmet pantry ordering with search and category filtering.
   - **Instant Stepper Reset on Order Confirmation**: Clicking `Confirmar Pedido` (`Confirm Order`) immediately resets all product steppers (`- 0 +`) back to `0` so guests can place additional replenishment orders at any time, while the top status banner tracks the active order (`⏳ Pedido Enviado · Pendiente` → `🛠️ En Preparación` → `✅ Entregado en Villa`) along with the exact ordered item quantities (`2x ...`).
 - **Curated Experiences (`explore`), Private Yacht Charter (`yacht`) & In-Villa Chef Dining (`dining`)**:
+  - **Official yacht — *Kachava Caribe* (Galeon 470 Sky)**: 47 ft 3 in (14.4 m) with a 19 ft 0 in Beach Mode beam, twin Volvo Penta D8 engines, up to 12 guests + 2 crew, 3 cabins and 2 ensuite heads, home port Puerto Cancún Marina. Commanded by Master Captain Eduardo Velasco Tadeo. Charter packages: Half-Day (4 h, included with 4N+ stays), Extended (6 h), Full-Day and Custom, with destinations Isla Mujeres, Isla Contoy and Miami.
   - Stay-bounded calendar date validation (`checkInDate .. checkOutDate`) preventing out-of-stay bookings.
   - Preset service time chips plus custom time picker (`⏰ Hora personalizada` via `showTimePicker`).
   - Clean dietary/table preference input fields with non-intrusive placeholder hints (`hintText`).
@@ -88,6 +89,7 @@ flowchart LR
   - **Stay Creation & Magic Link Generator**: Create new guest stays on available villas with automatic nights calculation (`checkOut - checkIn`), configurable per-villa/per-stay Wi-Fi credentials, and one-click Magic Link copying.
   - **Guest Preferences & Flight Dispatch Panel**: Framed summary of guest comfort, scent, cleaning schedule, diet, and critical allergies alongside full flight metadata and Chauffeur / Meeting Point assignment.
   - **Host-Only Check-Out Confirmation Modal**: Dedicated confirmation dialog displaying the complete stay summary (stay dates, acquired experiences, minibar orders, and concierge activity) before executing check-out and releasing the villa back to `🟢 LIBRE`.
+- **Registered guests & passports (2026-12-10)**: Reservations › Summary lists every guest from digital check-in; HOST_ADMIN opens each passport photo through a signed link.
 - **3. Pre-Arrival Minibar & Pantry (`LarderWorkspace`)**:
   - Dynamic product catalog management (create and delete minibar/pantry SKUs with bilingual titles, categories, and prices).
   - Per-stay order fulfillment cards displaying exact requested item quantities (`Cantidad: Nx`) and 3-stage status progression (`Pending → Assigned → Stocked in Villa`).
@@ -132,8 +134,10 @@ kachava-lux-guest-experience-app/
 │   └── test/                   # Admin dashboard widget tests
 ├── kachava-backend/                    # Shared NestJS 11 REST API (Clean/Hexagonal)
 │   ├── src/
-│   │   ├── modules/            # Auth, Stays, Larder, Experiences, Concierge, Folio, Sync
-│   │   └── shared/             # Firestore & Storage infrastructure adapters
+│   │   ├── modules/            # Admin, Guest, Reservations, Requests, Catalog, Conversations, Tasks, Transport, Trips, Villas, Staff, PMS, Realtime…
+│   │   ├── domain/             # Domain entities & rules
+│   │   ├── infrastructure/     # Firebase, Storage, PMS (Cloudbeds), realtime & repository adapters
+│   │   └── common/             # Config, guards, filters, interceptors, validation
 │   ├── test/                   # Jest unit & E2E API specifications
 │   └── Dockerfile              # Multi-stage Node 22 Alpine production container
 ├── deploy/                     # Cloud Run & Firebase Hosting deployment automation
@@ -154,11 +158,13 @@ kachava-lux-guest-experience-app/
 
 - **Node.js** `>= 22.x` & **npm**
 - **Flutter SDK** `>= 3.x` (with Web support enabled)
+- **Java** `>= 21` (required by the Firebase emulators, e.g. `brew install openjdk`)
+- **Firebase CLI** (`npm install -g firebase-tools`), plus `openssl` and `nc` (preinstalled on macOS)
 - **Python 3** (used by `run-local.sh` to serve prebuilt static bundles rapidly)
 
 ### Launch the Full Local Ecosystem
 
-Run the unified launcher from the repository root to start the NestJS Backend, Guest Sanctuary Portal, and Admin Command Center concurrently:
+Run the unified launcher from the repository root. It starts the Firebase emulators (Firestore + Storage, project `demo-kachava`), the NestJS Backend, the Guest Sanctuary Portal, and the Admin Command Center. The live Firestore database and bucket are never touched locally.
 
 ```bash
 # Default mode (serves prebuilt kachava-web/build/web & kachava-admin/build/web if present, or runs flutter)
@@ -166,13 +172,36 @@ Run the unified launcher from the repository root to start the NestJS Backend, G
 
 # Live development mode (forces live `flutter run -d web-server` compilation)
 ./run-local.sh --dev
+
+# Emulators + backend only (no Flutter needed)
+./run-local.sh --backend-only
+
+# If port 3001 is taken
+BACKEND_PORT=3011 ./run-local.sh
 ```
 
 Once started, the local services are available at:
 
-- **Guest Sanctuary Portal (with Demo Magic Link)**: `http://localhost:3000/?guestId=550e8400-e29b-41d4-a716-446655440000`
 - **Admin & Concierge Command Center**: `http://localhost:3002`
+- **Guest Sanctuary Portal**: `http://localhost:3000/?guestId=<uuid>` (link generated when you create a stay in the Admin)
 - **Shared NestJS Backend API**: `http://localhost:3001/api/v1`
+- **Firebase Emulator UI**: `http://127.0.0.1:4005`
+
+The local database starts **empty** (no seed or demo data): create villas, stays and catalog items from the Admin. Data is saved to `.local-data/emulator` when you stop with `Ctrl+C` and restored on the next run.
+
+To load the official Kachava Lux branding instead (8 villas, settings, catalog, guest Home content, the
+welcome modal and the photography from the local `Kachava_lux_photo_bank_organized/` bank), with the stack
+running:
+
+```bash
+cd kachava-backend
+npm run provision:branding:local -- --dry-run   # what would change
+npm run provision:branding:local -- --apply     # writes to the local emulators only
+```
+
+Details and rules: [`doc/kachava-command-center/master-branding-provisioner.md`](doc/kachava-command-center/master-branding-provisioner.md).
+Tip: if your machine also runs other dev servers, the guest portal can move off :3000 with
+`GUEST_WEB_PORT=3010 ./run-local.sh --dev`.
 
 ---
 
@@ -238,6 +267,20 @@ cd kachava-backend && npm test
 
 # 4. End-to-End Browser Verification (kachava-e2e/) — Playwright Chromium Suite
 cd kachava-e2e && npx playwright test
+```
+
+Playwright creates its own guests, villas and services. To keep your local data clean, run it against an
+isolated stack on other ports (empty emulator data dir) and point the suite at it with the `E2E_*` variables:
+
+```bash
+LOCAL_DATA_DIR=/tmp/kachava-e2e BACKEND_PORT=3111 GUEST_WEB_PORT=3110 ADMIN_WEB_PORT=3112 \
+  FIRESTORE_EMULATOR_PORT=8185 STORAGE_EMULATOR_PORT=9299 EMULATOR_UI_PORT=4105 \
+  EMULATOR_HUB_PORT=4415 EMULATOR_LOGGING_PORT=4515 ./run-local.sh --backend-only
+# web builds pointed at :3111 / emulator :8185 (flutter build web --dart-define-from-file=<config> -o <dir>),
+# served on :3110 (guest) and :3112 (admin), then:
+cd kachava-e2e && E2E_API_BASE_URL=http://localhost:3111/api/v1 E2E_ADMIN_URL=http://localhost:3112 \
+  E2E_GUEST_URL=http://localhost:3110 E2E_FIRESTORE_URL=http://127.0.0.1:8185 \
+  E2E_STORAGE_URL=http://127.0.0.1:9299 npx playwright test
 ```
 
 ---

@@ -9,6 +9,7 @@ import {
   SettingsRepositoryPort,
 } from '../../domain/ports/repository.ports';
 import { definedFields } from '../../common/validation/patch';
+import { normalizePortalContent } from '../../domain/portal/portal-content';
 import { UpdateSettingsDto } from './settings.dto';
 
 /** Wire shape: `pms` also says whether the Cloudbeds API key is present and how often the Scheduler checks. */
@@ -36,6 +37,10 @@ export class SettingsService {
     const patch = definedFields(rest) as Partial<ResortSettings>;
     if (dto.airports) {
       patch.airports = dto.airports.map((a) => ({ ...a, isActive: a.isActive ?? true }));
+    }
+    if (dto.portalContent) patch.portalContent = normalizePortalContent(dto.portalContent);
+    if (dto.releaseWaiverText) {
+      patch.releaseWaiverText = { en: dto.releaseWaiverText.en?.trim() ?? '', es: dto.releaseWaiverText.es?.trim() ?? '' };
     }
     const updated = await this.settings.update((current) => ({
       ...current,

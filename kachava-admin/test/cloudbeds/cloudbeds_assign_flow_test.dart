@@ -68,7 +68,7 @@ void main() {
         findsOneWidget);
     expect(find.byKey(const Key('pms-assign-hint')), findsOneWidget);
     expect(find.byKey(const Key('pms-assign-suggested')), findsOneWidget);
-    expect(find.text('Suggested from the Cloudbeds room'), findsOneWidget);
+    expect(find.text('Suggested from the Cloudbeds villa'), findsOneWidget);
     final villaY =
         tester.getTopLeft(find.byKey(const Key('reservation-villa'))).dy;
     expect(villaY, lessThan(tester.getTopLeft(find.text('Cloudbeds')).dy));
@@ -163,8 +163,7 @@ void main() {
     await openRow(tester, 'CB-1');
     expect(find.text('De Cloudbeds · elige la villa para crear la estancia'),
         findsOneWidget);
-    expect(
-        find.text('Sugerida por la habitación de Cloudbeds'), findsOneWidget);
+    expect(find.text('Sugerida por la villa de Cloudbeds'), findsOneWidget);
     expect(find.text('Crear estancia'), findsOneWidget);
     expect(find.text('VILLA SUGERIDA'), findsOneWidget);
   });

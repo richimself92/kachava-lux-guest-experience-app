@@ -17,6 +17,7 @@ abstract final class NotificationValues {
     'TRANSFER',
     'TASK',
     'MIDSTAY',
+    'CHECKIN',
     'CHECKOUT',
     'DIETARY',
   ];

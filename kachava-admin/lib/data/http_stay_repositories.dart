@@ -1,5 +1,6 @@
 import '../domain/dashboard_view.dart';
 import '../domain/guest_profile.dart';
+import '../domain/json_read.dart';
 import '../domain/list_query.dart';
 import '../domain/paged_result.dart';
 import '../domain/reservation.dart';
@@ -83,6 +84,13 @@ class HttpReservationRepository implements ReservationRepository {
   @override
   Future<StayFolio> folio(String id) async => StayFolio.fromJson(unwrapRecord(
       await _client.getJson('$_path/${Uri.encodeComponent(id)}/folio')));
+
+  @override
+  Future<String> idDocumentUrl(String id, {int guest = 0}) async =>
+      JsonRead.text(
+          unwrapRecord(await _client.getJson(
+              '$_path/${Uri.encodeComponent(id)}/id-document?guest=$guest')),
+          'url');
 }
 
 /// `/admin/guests`: one row per stay and the staff-only profile.
@@ -137,6 +145,17 @@ class HttpStaffRosterRepository implements StaffRosterRepository {
   @override
   Future<StaffMember> setActive(String staffId, bool isActive) =>
       _staff.update(staffId, {'isActive': isActive});
+
+  /// A 409 means live work still points at the member.
+  @override
+  Future<void> delete(String staffId) async {
+    try {
+      await _staff.delete(staffId);
+    } on AdminApiException catch (error) {
+      if (error.statusCode == 409) throw const StaffHasAssignmentsException();
+      rethrow;
+    }
+  }
 
   static Future<T> _emailGuard<T>(Future<T> Function() call) async {
     try {

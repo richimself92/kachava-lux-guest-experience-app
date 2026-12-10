@@ -17,8 +17,9 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { SHORT_TEXT_MAX, TIME_OF_DAY_PATTERN } from '../../common/validation/field-limits';
+import { LONG_TEXT_MAX, SHORT_TEXT_MAX, TIME_OF_DAY_PATTERN } from '../../common/validation/field-limits';
 import { PMS_SYNC_INTERVALS, PmsSyncInterval } from '../../domain/pms/pms.models';
+import { PortalContentDto } from './portal-content.dto';
 
 export const AIRPORTS_MAX = 20;
 const IATA_CODE = /^[A-Z]{3}$/;
@@ -55,6 +56,60 @@ export class UpdatePmsSettingsDto {
 }
 
 /** Partial update; `null` clears a value back to "not configured". */
+/** Bilingual waiver text (long legal copy). */
+export class WaiverTextDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(LONG_TEXT_MAX * 5)
+  en?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(LONG_TEXT_MAX * 5)
+  es?: string;
+}
+
+export const CHECK_IN_DAYS_MAX = 30;
+
+/** House policies, deposit and fees (all required when the block is sent). */
+export class StayPoliciesDto {
+  @Matches(TIME_OF_DAY_PATTERN, { message: 'quietHoursStart must be HH:mm' })
+  quietHoursStart!: string;
+
+  @Matches(TIME_OF_DAY_PATTERN, { message: 'quietHoursEnd must be HH:mm' })
+  quietHoursEnd!: string;
+
+  @IsInt() @Min(0) @Max(10)
+  maxPets!: number;
+
+  @IsNumber() @Min(0) @Max(500)
+  petsMaxCombinedLbs!: number;
+
+  @IsBoolean()
+  smokingAllowed!: boolean;
+
+  @IsBoolean()
+  eventsOnRequest!: boolean;
+
+  @IsNumber() @Min(0) @Max(100_000)
+  securityDepositUsdPerNight!: number;
+
+  @IsInt() @Min(0) @Max(60)
+  securityDepositMaxNights!: number;
+
+  @IsNumber() @Min(0) @Max(100)
+  serviceFeePercent!: number;
+
+  @IsNumber() @Min(0) @Max(100)
+  vatPercent!: number;
+
+  @IsNumber() @Min(0) @Max(100)
+  lodgingTaxPercent!: number;
+
+  @IsNumber() @Min(0) @Max(1000)
+  sanitationFeeUsdPerPerson!: number;
+}
+
 export class UpdateSettingsDto {
   @IsOptional()
   @ValidateIf(notNull)
@@ -89,4 +144,46 @@ export class UpdateSettingsDto {
   @ValidateNested()
   @Type(() => UpdatePmsSettingsDto)
   pms?: UpdatePmsSettingsDto;
+
+  /** Digital check-in opens this many resort days before arrival (0 = arrival day). */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(CHECK_IN_DAYS_MAX)
+  checkInDaysBeforeArrival?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  allowGuestIdUpload?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  requireReleaseWaiver?: boolean;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WaiverTextDto)
+  releaseWaiverText?: WaiverTextDto;
+
+  /** On arrival day the stay checks in by itself only when its villa is CLEAN, AVAILABLE and free. */
+  @IsOptional()
+  @IsBoolean()
+  autoCheckInRequiresCleanVilla?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  allowSelfCheckOut?: boolean;
+
+  /** Guest Home content; replaces the stored block as a whole. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PortalContentDto)
+  portalContent?: PortalContentDto;
+
+  /** House policies and fees; `null` clears them. */
+  @IsOptional()
+  @ValidateIf(notNull)
+  @ValidateNested()
+  @Type(() => StayPoliciesDto)
+  stayPolicies?: StayPoliciesDto | null;
 }

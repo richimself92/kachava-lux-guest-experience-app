@@ -1,5 +1,8 @@
 import request from 'supertest';
-import { createTestApp, TestApp } from '../support/test-app';
+import { CATALOG_ITEMS_COLLECTION } from '../../src/infrastructure/firebase/firebase-admin.module';
+import { FakeFirestore } from '../support/fake-firestore';
+import { createTestApp, createVillaAndStay, TestApp } from '../support/test-app';
+import { arrivalBody, FixedClock, setUpTripWorld } from '../support/trip-setup';
 
 const API = '/api/v1/admin';
 
@@ -592,5 +595,69 @@ describe('Service catalog admin API', () => {
         expect((await request(t.server()).get(path).set(admin)).status).toBe(404);
       },
     );
+  });
+
+  describe('DELETE /admin/services/:id', () => {
+    const remove = (id: string, headers = admin) => request(t.server()).delete(`${API}/services/${id}`).set(headers);
+    const get = (id: string) => request(t.server()).get(`${API}/services/${id}`).set(admin);
+
+    it('test_delete_disabledServiceWithItems_removesServiceAndItems', async () => {
+      const service = await createService({ kind: 'BAR', section: 'DINING', usageType: 'ORDER', pricing: { mode: 'PER_UNIT' } });
+      await request(t.server()).post(`${API}/services/${service.serviceId}/items`).set(admin)
+        .send({ name: { en: 'Mojito', es: 'Mojito' }, priceUSD: 12 });
+
+      const res = await remove(service.serviceId);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ deleted: true, id: service.serviceId });
+      expect((await get(service.serviceId)).status).toBe(404);
+      expect((await request(t.server()).get(`${API}/services`).set(admin)).body.meta.total).toBe(0);
+      expect(t.fake.store(CATALOG_ITEMS_COLLECTION).size).toBe(0);
+    });
+
+    it('test_delete_activeService_isAllowed_onlyForHostAdmin_unknownIs404', async () => {
+      const service = await createService();
+      expect((await activate(service.serviceId)).status).toBe(200);
+
+      expect((await remove(service.serviceId, await t.staffHeaders('CONCIERGE_STAFF'))).status).toBe(403);
+      expect((await remove('nope')).status).toBe(404);
+      expect((await remove(service.serviceId)).status).toBe(200);
+    });
+
+    describe('with guest requests', () => {
+      beforeEach(async () => {
+        await t.close();
+        t = await createTestApp(new FakeFirestore(), { clock: new FixedClock() });
+        admin = await t.adminHeaders();
+      });
+
+      it('test_delete_withAnOpenBooking_isAConflict_untilItIsCancelled', async () => {
+        const service = await createService();
+        await activate(service.serviceId);
+        const stay = await createVillaAndStay(t, { villaName: 'Villa Sol', guestName: 'Ana Ruiz' });
+        const booking = await request(t.server()).post(`/api/v1/stays/${stay.guestTokenUuid}/bookings`)
+          .send({ serviceId: service.serviceId, scheduledDate: '2026-12-02', scheduledTimeSlot: '10:00', partySize: 2 });
+        expect(booking.status).toBe(201);
+        const requestId = (await request(t.server()).get(`${API}/requests?status=OPEN`).set(admin)).body.data[0].id;
+
+        const blocked = await remove(service.serviceId);
+        await request(t.server()).post(`${API}/requests/${requestId}/transition`).set(admin)
+          .send({ action: 'CANCEL', reason: 'Weather' });
+
+        expect(blocked.status).toBe(409);
+        expect(JSON.stringify(blocked.body)).toContain('1 open request');
+        expect((await remove(service.serviceId)).status).toBe(200);
+      });
+
+      it('test_delete_withAnOpenTrip_isAConflict', async () => {
+        const w = await setUpTripWorld(t);
+        expect((await request(t.server()).post(w.guestPath).send(arrivalBody(w.serviceId))).status).toBe(201);
+
+        const blocked = await remove(w.serviceId);
+
+        expect(blocked.status).toBe(409);
+        expect(JSON.stringify(blocked.body)).toContain('1 open trip');
+      });
+    });
   });
 });

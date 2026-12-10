@@ -120,6 +120,29 @@ void main() {
       expect(find.text('Catalog not connected'), findsOneWidget);
     });
 
+    testWidgets('delete from the editor removes the row at once',
+        (tester) async {
+      await _size(tester, const Size(1440, 900));
+      repo.seed([testService(1), testService(2)]);
+      await tester
+          .pumpWidget(_host(ServicesWorkspace(queryStore: store), repo));
+      await tester.pumpAndSettle();
+
+      await tester
+          .tap(find.byKey(Key('row-services-${repo.services.first.id}')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('service-delete')));
+      await tester.tap(find.byKey(const Key('service-delete')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm-dialog-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Service 001'), findsNothing);
+      expect(find.text('Service 002'), findsOneWidget);
+      expect(find.byKey(const Key('service-editor')), findsNothing);
+      expect(find.text('Service deleted'), findsOneWidget);
+    });
+
     testWidgets('mobile 375: compact rows, no overflow', (tester) async {
       await _size(tester, const Size(375, 800));
       repo.seed([testService(1)]);

@@ -5,8 +5,9 @@ import '../../core/theme/kachava_tokens.dart';
 import '../../domain/staff_member.dart';
 import '../components/components.dart';
 
-/// Create/edit one staff member; ⋮ Deactivate/Activate with a one-line
-/// confirm. Name, role, department and email are required; the job title
+/// Create/edit one staff member; ⋮ Deactivate/Activate and Delete, each
+/// with a one-line confirm. A delete refused for assigned work (409) offers
+/// Deactivate in the toast. Name, role, department and email are required; the job title
 /// sits in a collapsed "More".
 class StaffDetailPanel extends StatefulWidget {
   const StaffDetailPanel({
@@ -73,12 +74,45 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
         cancelLabel: _s.cancel,
         destructive: !on);
     if (!ok || !mounted) return;
-    final messenger = ScaffoldMessenger.maybeOf(context);
+    await _setActive(ScaffoldMessenger.maybeOf(context), m.staffId, on);
+  }
+
+  /// No [BuildContext]: the toast action may run after the panel closed.
+  Future<void> _setActive(
+      ScaffoldMessengerState? messenger, String staffId, bool on) async {
     try {
-      await widget.repository.setActive(m.staffId, on);
+      await widget.repository.setActive(staffId, on);
       widget.onChanged();
       widget.onClose();
       showAdminToastOn(messenger, on ? _s.activated : _s.deactivated);
+    } catch (_) {
+      showAdminToastOn(messenger, _s.saveFailed,
+          isError: true, isEs: widget.isEs);
+    }
+  }
+
+  Future<void> _delete() async {
+    final m = _m!;
+    final ok = await showConfirmDialog(context,
+        title: _s.deleteQ(m.fullName),
+        message: _s.deleteHint,
+        confirmLabel: _s.delete,
+        cancelLabel: _s.cancel,
+        destructive: true);
+    if (!ok || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await widget.repository.delete(m.staffId);
+      widget.onChanged();
+      widget.onClose();
+      showAdminToastOn(messenger, _s.deleted);
+    } on StaffHasAssignmentsException {
+      showAdminToastOn(messenger, _s.hasAssignments,
+          isError: true,
+          actionLabel: m.isActive ? _s.deactivate : null,
+          onRetry:
+              m.isActive ? () => _setActive(messenger, m.staffId, false) : null,
+          isEs: widget.isEs);
     } catch (_) {
       showAdminToastOn(messenger, _s.saveFailed,
           isError: true, isEs: widget.isEs);
@@ -197,7 +231,8 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
   Widget _menu(StaffMember m) => PopupMenuButton<String>(
         key: const Key('staff-actions'),
         tooltip: _s.actions,
-        onSelected: (_) => _toggleActive(),
+        onSelected: (action) =>
+            action == 'delete' ? _delete() : _toggleActive(),
         itemBuilder: (_) => [
           PopupMenuItem(
             key: Key(m.isActive
@@ -205,6 +240,11 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
                 : 'staff-action-activate'),
             value: 'toggle',
             child: Text(m.isActive ? _s.deactivate : _s.activate),
+          ),
+          PopupMenuItem(
+            key: const Key('staff-action-delete'),
+            value: 'delete',
+            child: Text(_s.delete),
           ),
         ],
       );

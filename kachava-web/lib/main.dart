@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'application/portal_controller.dart';
 import 'core/auth/guest_link_resolver.dart';
+import 'core/platform/link_opener.dart';
 import 'core/platform/page_visibility.dart';
 import 'core/platform/photo_picker.dart';
 import 'core/pwa/install_prompt_port.dart';
@@ -33,6 +34,7 @@ class KachavaGuestPortalApp extends StatefulWidget {
     this.prefs,
     this.installPrompt,
     this.photoPicker,
+    this.linkOpener,
     this.realtime,
     this.clock = const ResortClock(),
     this.initialUri,
@@ -45,6 +47,9 @@ class KachavaGuestPortalApp extends StatefulWidget {
   final DevicePrefs? prefs;
   final InstallPromptPort? installPrompt;
   final PhotoPicker? photoPicker;
+
+  /// External links (map, email, socials); defaults to the browser.
+  final LinkOpener? linkOpener;
 
   /// Firestore signal listeners (ADR-012); defaults to the platform port.
   final RealtimeEventsPort? realtime;
@@ -63,6 +68,7 @@ class _KachavaGuestPortalAppState extends State<KachavaGuestPortalApp> {
       widget.installPrompt ?? createInstallPromptPort();
   late final PhotoPicker _photoPicker =
       widget.photoPicker ?? createPhotoPicker();
+  late final LinkOpener _links = widget.linkOpener ?? createLinkOpener();
   late final PortalController _controller;
 
   @override
@@ -107,6 +113,7 @@ class _KachavaGuestPortalAppState extends State<KachavaGuestPortalApp> {
         controller: _controller,
         installPrompt: _installPrompt,
         photoPicker: _photoPicker,
+        links: _links,
       ),
     );
   }

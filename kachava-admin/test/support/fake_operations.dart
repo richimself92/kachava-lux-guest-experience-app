@@ -79,6 +79,17 @@ class FakeDashboardRepository implements DashboardRepository {
 
 class FakeReservationRepository implements ReservationRepository {
   final List<ReservationRow> rows = [];
+
+  /// Signed ID preview links per stay, and the stays they were asked for.
+  final Map<String, String> idDocumentUrls = {};
+  final List<String> idDocumentRequests = [];
+
+  @override
+  Future<String> idDocumentUrl(String id, {int guest = 0}) async {
+    idDocumentRequests.add(guest == 0 ? id : '$id#$guest');
+    return idDocumentUrls[id] ?? '';
+  }
+
   final Map<String, StayDetail> details = {};
   final List<ListQuery> queries = [];
   final List<(String, Map<String, dynamic>)> patches = [];

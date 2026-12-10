@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../application/service_catalog_deps.dart';
 import '../../core/service_catalog_strings.dart';
 import '../../data/catalog_rule_violation.dart';
+import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_service.dart';
 import '../../domain/staff_member.dart';
 import '../../domain/json_draft.dart';
@@ -17,7 +18,8 @@ import 'service_items_section.dart';
 /// items inline. Usage and guest form derive from the kind on every save.
 /// Saving keeps the panel open (items need a saved service); an item opens
 /// its own form in the same panel. Activate/Deactivate confirm in one line
-/// and show 422 problems inline.
+/// and show 422 problems inline; Delete confirms, ignores unsaved field
+/// errors and shows a 409 (open requests or trips) inline.
 class ServiceEditor extends StatefulWidget {
   const ServiceEditor({
     super.key,
@@ -119,7 +121,17 @@ class _ServiceEditorState extends State<ServiceEditor> {
     if (mounted) showAdminToast(context, _s.saved);
   }
 
+  Future<void> _delete() async {
+    await widget.deps.services.delete(_saved!.id);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    widget.onSaved();
+    widget.onClose();
+    showAdminToastOn(messenger, _s.deleted);
+  }
+
   String? _failure(Object error) {
+    if (error is ServiceHasOpenWorkException) return _s.hasOpenWork;
     final violation = CatalogRuleViolation.tryParse(error);
     return violation == null ? null : _s.problems(violation.problems);
   }
@@ -160,6 +172,16 @@ class _ServiceEditorState extends State<ServiceEditor> {
           destructive: _status == CatalogStatus.active,
           run: _toggleStatus,
         ),
+        if (!_isNew)
+          AdminFormAction(
+            key: const Key('service-delete'),
+            label: _s.delete,
+            confirmTitle: _s.deleteQ,
+            confirmMessage: _s.deleteHint,
+            destructive: true,
+            validates: false,
+            run: _delete,
+          ),
       ],
       children: [
         KeyedSubtree(

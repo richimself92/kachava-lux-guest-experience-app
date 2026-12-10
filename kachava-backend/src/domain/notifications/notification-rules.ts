@@ -18,7 +18,7 @@ export type NotificationLevel = (typeof NOTIFICATION_LEVELS)[number];
 
 export type NotificationCategory = AlertCategory | 'ARRIVAL' | 'TASK';
 export const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
-  'CONCIERGE', 'BOOKING', 'LARDER', 'TRANSFER', 'MIDSTAY', 'CHECKOUT', 'DIETARY', 'RESERVATION', 'ARRIVAL', 'TASK',
+  'CONCIERGE', 'BOOKING', 'LARDER', 'TRANSFER', 'MIDSTAY', 'CHECKIN', 'CHECKOUT', 'DIETARY', 'RESERVATION', 'ARRIVAL', 'TASK',
 ];
 
 export interface NotificationTarget extends AlertTargetRef {

@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { createTestApp, TestApp } from '../support/test-app';
+import { createTestApp, ensureResortTimeZone, TestApp } from '../support/test-app';
 
 const API = '/api/v1/admin';
 
@@ -37,6 +37,16 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, lastSyncAt: null, lastSyncStatus: null,
         lastSyncSummary: null, lastError: null, configured: false,
       },
+      // Digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
+      checkInDaysBeforeArrival: 2,
+      allowGuestIdUpload: false,
+      requireReleaseWaiver: false,
+      releaseWaiverText: { en: '', es: '' },
+      autoCheckInRequiresCleanVilla: true,
+      allowSelfCheckOut: false,
+      // Guest Home content: empty until HOST_ADMIN writes it (full shape in guest-portal-content.e2e).
+      portalContent: expect.objectContaining({ featuredSlides: [], heroImageUrlOrPath: '' }),
+      stayPolicies: null,
       updatedAt: null,
       updatedBy: null,
     });
@@ -70,6 +80,23 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
     const res = await request(t.server()).patch(`${API}/settings`).set(await t.adminHeaders()).send(patch);
 
     expect(res.status).toBe(400);
+  });
+
+  it('test_patchSettings_stayPolicies_persist_andAreValidated', async () => {
+    const headers = await t.adminHeaders();
+    const policies = {
+      quietHoursStart: '23:00', quietHoursEnd: '07:00', maxPets: 2, petsMaxCombinedLbs: 20, smokingAllowed: false,
+      eventsOnRequest: true, securityDepositUsdPerNight: 300, securityDepositMaxNights: 4, serviceFeePercent: 5,
+      vatPercent: 16, lodgingTaxPercent: 3, sanitationFeeUsdPerPerson: 4,
+    };
+    const res = await request(t.server()).patch(`${API}/settings`).set(headers).send({ stayPolicies: policies });
+    expect(res.status).toBe(200);
+    expect(res.body.data.stayPolicies).toEqual(policies);
+    const bad = await request(t.server()).patch(`${API}/settings`).set(headers)
+      .send({ stayPolicies: { ...policies, serviceFeePercent: 120, quietHoursStart: '11pm' } });
+    expect(bad.status).toBe(400);
+    const cleared = await request(t.server()).patch(`${API}/settings`).set(headers).send({ stayPolicies: null });
+    expect(cleared.body.data.stayPolicies).toBeNull();
   });
 
   it('test_patchSettings_duplicateAirportCodes_is422', async () => {
@@ -209,6 +236,25 @@ describe('Villas (GET/POST/PATCH/DELETE /admin/villas)', () => {
       wifi: { ssid: 'new', password: 'p' },
       name: 'Ceiba',
     });
+  });
+
+  it('test_patchVillaWifi_updatesOpenStaysOnTheVillaWifi_keepsCustomOnes', async () => {
+    await ensureResortTimeZone(t);
+    const headers = await t.adminHeaders();
+    const villa = await createVilla('Villa 104');
+    const book = async (extra: object) => (await request(t.server()).post(`${API}/stays`).set(headers).send({
+      guestName: 'Ana Wifi', villaId: villa.id, checkIn: '2026-12-20', checkOut: '2026-12-22', adultsCount: 2, ...extra,
+    })).body.data.stay.stayId as string;
+    const standard = await book({});
+    const custom = await book({ checkIn: '2026-12-23', checkOut: '2026-12-25', wifiSsid: 'Event', wifiPasscode: 'event-pass' });
+    const official = { ssid: 'Villa_104', password: 'Kachavalux104' };
+
+    await request(t.server()).patch(`${API}/villas/${villa.id}`).set(headers).send({ wifi: official }).expect(200);
+
+    const wifiOf = async (stayId: string) =>
+      (await request(t.server()).get(`${API}/stays/${stayId}`).set(headers)).body.data.wifi;
+    expect(await wifiOf(standard)).toEqual(official);
+    expect(await wifiOf(custom)).toEqual({ ssid: 'Event', password: 'event-pass' });
   });
 
   it('test_patchVilla_unknown_is404', async () => {
