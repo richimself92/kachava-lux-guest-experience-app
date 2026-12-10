@@ -48,8 +48,6 @@ extension HomeL10n on L10n {
   String get checkInComplete =>
       _h('Villa Check-In Complete ✓', 'Check-in de Villa completo ✓');
   String get villaPreparing => _h('Villa preparing', 'Villa en preparación');
-  String checkInOpens(DateTime day) =>
-      _h('Check-in opens ${date(day)}', 'El check-in abre el ${date(day)}');
   String get checkOutAction => _h('Check-Out', 'Check-out');
   String get checkOutConfirm =>
       _h('Request express check-out?', '¿Solicitar check-out exprés?');
@@ -105,11 +103,24 @@ extension HomeL10n on L10n {
   String get yourStay => _h('Your stay', 'Tu estancia');
   String get confirmDetails =>
       _h('I confirm my stay details', 'Confirmo los datos de mi estancia');
-  String get idPhoto =>
-      _h('Passport or ID photo', 'Foto de pasaporte o identificación');
-  String get idPhotoInfo => _h('Optional. Only your Resort Host can see it.',
-      'Opcional. Solo la ve tu Resort Host.');
-  String get choosePhoto => _h('Choose photo', 'Elegir foto');
+  String get partyGuests => _h('Guests', 'Huéspedes');
+  String get partyGuestsInfo => _h(
+      'Everyone on the reservation, as on their passport. Yours is required; '
+          'the others are optional. Only your Resort Host can see them.',
+      'Todos los de la reservación, como en su pasaporte. Los tuyos son '
+          'obligatorios; los demás, opcionales. Solo los ve tu Resort Host.');
+  String partyGuestTitle(int number, {required bool lead}) => lead
+      ? _h('Guest $number · You', 'Huésped $number · Tú')
+      : _h('Guest $number · Optional', 'Huésped $number · Opcional');
+  String get passportFullName => _h(
+      'Full name (as on passport)', 'Nombre completo (como en el pasaporte)');
+  String get nationality => _h('Nationality', 'Nacionalidad');
+  String get dateOfBirth => _h('Date of birth', 'Fecha de nacimiento');
+  String get passportNumber => _h('Passport number', 'Número de pasaporte');
+  String get addPassportPhoto =>
+      _h('Add passport photo', 'Agregar foto del pasaporte');
+  String get passportPhotoAdded =>
+      _h('Passport photo added ✓', 'Foto del pasaporte agregada ✓');
   String get releaseWaiver =>
       _h('Release waiver', 'Exención de responsabilidad');
   String get fullNameSignature =>

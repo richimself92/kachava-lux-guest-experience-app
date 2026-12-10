@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../application/check_in_party.dart';
 import '../../application/checkin_actions.dart';
 import '../../application/portal_controller.dart';
 import '../../core/i18n/home_l10n.dart';
@@ -10,11 +11,14 @@ import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/stay.dart';
 import '../common/widgets.dart';
+import 'checkin_guests_step.dart';
 import 'waiver_text_box.dart';
 
-/// "Expedite Villa Check-In": confirm the stay, add an ID photo (when the
-/// resort asks for it) and sign the release waiver (when required), then
-/// complete the digital check-in. Success only after the server confirms.
+/// "Expedite Villa Check-In": confirm the stay, register everyone on the
+/// reservation (lead guest required, with a passport photo when the resort
+/// asks for one; the others optional) and sign the release waiver (when
+/// required), then complete the digital check-in. Success only after the
+/// server confirms. Open any time before arrival.
 Future<void> showCheckInSheet(
     BuildContext context, PortalController controller, PhotoPicker picker) {
   return showModalBottomSheet<void>(
@@ -31,7 +35,7 @@ Future<void> showCheckInSheet(
   );
 }
 
-enum _Step { confirm, id, waiver }
+enum _Step { confirm, guests, waiver }
 
 class CheckInSheet extends StatefulWidget {
   const CheckInSheet({
@@ -55,13 +59,14 @@ class _CheckInSheetState extends State<CheckInSheet> {
   late final GuestStay _stay = widget.controller.stay!;
   late final List<_Step> _steps = [
     _Step.confirm,
-    if (_stay.checkInFlow.allowIdUpload) _Step.id,
+    _Step.guests,
     if (_stay.checkInFlow.needsWaiver) _Step.waiver,
   ];
   final _name = TextEditingController();
   int _index = 0;
   bool _confirmed = false;
-  PickedPhoto? _photo;
+  late final List<PartyGuestDraft> _party =
+      partyDrafts(_stay.guestsCount, _stay.guestName);
   bool _sending = false;
   String? _error;
 
@@ -77,14 +82,10 @@ class _CheckInSheetState extends State<CheckInSheet> {
 
   bool get _canContinue => switch (_step) {
         _Step.confirm => _confirmed,
-        _Step.id => true,
+        _Step.guests => _party.first
+            .isComplete(photoRequired: _stay.checkInFlow.allowIdUpload),
         _Step.waiver => _name.text.trim().isNotEmpty,
       };
-
-  Future<void> _pickPhoto() async {
-    final photo = await widget.picker.pick();
-    if (photo != null && mounted) setState(() => _photo = photo);
-  }
 
   Future<void> _submit() async {
     setState(() {
@@ -93,7 +94,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
     });
     final result = await CheckInActions(widget.controller).checkIn(
       waiverName: _stay.checkInFlow.needsWaiver ? _name.text : null,
-      idPhoto: _photo,
+      party: _party,
     );
     if (!mounted) return;
     if (result is ApiOk<void>) {
@@ -129,7 +130,16 @@ class _CheckInSheetState extends State<CheckInSheet> {
             padding: const EdgeInsets.all(20),
             children: switch (_step) {
               _Step.confirm => _confirmStep(),
-              _Step.id => _idStep(),
+              _Step.guests => [
+                  CheckInGuestsStep(
+                    party: _party,
+                    l10n: _l10n,
+                    picker: widget.picker,
+                    withPhotos: _stay.checkInFlow.allowIdUpload,
+                    enabled: !_sending,
+                    onChanged: () => setState(() {}),
+                  )
+                ],
               _Step.waiver => _waiverStep(),
             },
           ),
@@ -162,26 +172,6 @@ class _CheckInSheetState extends State<CheckInSheet> {
       ),
     ];
   }
-
-  List<Widget> _idStep() => [
-        Text(_l10n.idPhoto, style: KachavaTheme.display(18)),
-        const SizedBox(height: 4),
-        Text(_l10n.idPhotoInfo,
-            style: const TextStyle(fontSize: 14, color: KachavaColors.muted)),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          key: const Key('checkin-id-pick'),
-          onPressed: _sending ? null : _pickPhoto,
-          icon: const Icon(Icons.badge_outlined, size: 20),
-          label: Text(_l10n.choosePhoto),
-        ),
-        if (_photo != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(_photo!.fileName,
-                style: const TextStyle(fontSize: 14, color: KachavaColors.ink)),
-          ),
-      ];
 
   List<Widget> _waiverStep() => [
         Text(_l10n.releaseWaiver, style: KachavaTheme.display(18)),

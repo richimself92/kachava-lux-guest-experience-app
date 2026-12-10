@@ -344,5 +344,5 @@ abstract interface class ReservationRepository implements StayListRepository {
   Future<StayFolio> folio(String id);
 
   /// Short-lived signed link to the guest's ID photo (HOST_ADMIN only).
-  Future<String> idDocumentUrl(String id);
+  Future<String> idDocumentUrl(String id, {int guest = 0});
 }

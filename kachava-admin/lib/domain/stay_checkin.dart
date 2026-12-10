@@ -15,6 +15,7 @@ class DigitalCheckInStatus {
     this.outcome,
     this.completedAt,
     this.idDocumentUploaded = false,
+    this.partyGuests = const [],
   });
 
   factory DigitalCheckInStatus.fromJson(Map<String, dynamic> json) =>
@@ -24,6 +25,10 @@ class DigitalCheckInStatus {
         completedAt:
             DateTime.tryParse(JsonRead.text(json, 'completedAt'))?.toUtc(),
         idDocumentUploaded: JsonRead.flag(json, 'idDocumentUploaded'),
+        partyGuests: [
+          for (final g in (json['partyGuests'] as List?) ?? const [])
+            if (g is Map<String, dynamic>) PartyGuestView.fromJson(g),
+        ],
       );
 
   final bool completed;
@@ -32,6 +37,37 @@ class DigitalCheckInStatus {
   final String? outcome;
   final DateTime? completedAt;
   final bool idDocumentUploaded;
+
+  /// Everyone the guest registered, lead guest first (index = `?guest=`).
+  final List<PartyGuestView> partyGuests;
+}
+
+/// One registered person of the reservation; the passport photo itself is
+/// only reachable through the HOST_ADMIN signed preview.
+class PartyGuestView {
+  const PartyGuestView({
+    required this.fullName,
+    this.nationality = '',
+    this.dateOfBirth,
+    this.passportNumber = '',
+    this.hasPassportPhoto = false,
+  });
+
+  factory PartyGuestView.fromJson(Map<String, dynamic> json) => PartyGuestView(
+        fullName: JsonRead.text(json, 'fullName'),
+        nationality: JsonRead.text(json, 'nationality'),
+        dateOfBirth: JsonRead.textOrNull(json, 'dateOfBirth'),
+        passportNumber: JsonRead.text(json, 'passportNumber'),
+        hasPassportPhoto: JsonRead.flag(json, 'hasPassportPhoto'),
+      );
+
+  final String fullName;
+  final String nationality;
+
+  /// YYYY-MM-DD, or null when not given.
+  final String? dateOfBirth;
+  final String passportNumber;
+  final bool hasPassportPhoto;
 }
 
 /// `StayDetail.releaseWaiver`: the guest's typed full-name signature.

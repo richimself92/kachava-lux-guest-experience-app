@@ -61,7 +61,7 @@ export interface StayDetail extends ReservationRow {
   /** With `remainingQuantity` (choice groups counted). */
   packageEntitlements: GuestEntitlementView[];
   /** Digital check-in (ID path hidden: `idDocumentUploaded`), waiver and express check-out request. */
-  digitalCheckIn: ReturnType<typeof toCheckInStatusView>;
+  digitalCheckIn: ReturnType<typeof toAdminCheckInView>;
   releaseWaiver: ReturnType<typeof toWaiverView>;
   selfCheckOutRequestedAt: string | null;
   /** Housekeeping of the stay's villa (set by the reservations service; null when unknown). */
@@ -113,7 +113,7 @@ export function toStayDetail(stay: StayAggregate, magicLinkBase: string): StayDe
     childrenUnder3Count: stay.childrenUnder3Count ?? null,
     reservationCode: stay.reservationCode ?? null,
     packageEntitlements: toGuestEntitlementViews(stay.packageEntitlements ?? []),
-    digitalCheckIn: toCheckInStatusView(stay),
+    digitalCheckIn: toAdminCheckInView(stay),
     releaseWaiver: toWaiverView(stay),
     selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
     villaHousekeepingStatus: null,
@@ -301,3 +301,12 @@ export function toGuestProfileView(stay: StayAggregate, trips: Trip[]) {
 }
 
 export type GuestProfileView = ReturnType<typeof toGuestProfileView>;
+
+/** Staff check-in view: the guest-safe status plus everyone registered (photo paths hidden). */
+export function toAdminCheckInView(stay: StayAggregate) {
+  const partyGuests = (stay.digitalCheckIn?.partyGuests ?? []).map(({ passportPhotoPath, ...guest }) => ({
+    ...structuredClone(guest),
+    hasPassportPhoto: !!passportPhotoPath,
+  }));
+  return { ...toCheckInStatusView(stay), partyGuests };
+}

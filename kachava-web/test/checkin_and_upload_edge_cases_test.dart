@@ -27,8 +27,7 @@ void main() {
   group('StayCheckIn edge cases', () {
     test('without the resort options nothing is offered (never invented)', () {
       final f = StayCheckIn.fromJson(const {});
-      expect(f.opensOn, isNull);
-      expect(f.canCheckIn(DateTime.utc(2030), StayPhase.preArrival), isFalse);
+      expect(f.canCheckIn(StayPhase.preArrival), isFalse);
       expect(f.needsWaiver, isFalse);
       expect(
           f.canCheckOut(DateTime.utc(2026, 12, 7), StayPhase.inStay,
@@ -36,23 +35,21 @@ void main() {
           isFalse);
     });
 
-    test('the opening day counts from any time of that day', () {
+    test('with the resort options, check-in is open any time before arrival',
+        () {
       final f = StayCheckIn.fromJson({
-        'checkInOptions': {'opensOn': '2026-12-01'}
+        'checkInOptions': {'allowGuestIdUpload': false}
       });
-      expect(f.canCheckIn(DateTime.utc(2026, 12, 1, 23, 59), StayPhase.preArrival),
-          isTrue);
-      expect(f.canCheckIn(DateTime.utc(2026, 11, 30, 23, 59), StayPhase.preArrival),
-          isFalse);
+      expect(f.canCheckIn(StayPhase.preArrival), isTrue);
     });
 
     test('check-in is never offered after arrival or for closed stays', () {
       final f = StayCheckIn.fromJson({
-        'checkInOptions': {'opensOn': '2026-12-01'}
+        'checkInOptions': {'allowGuestIdUpload': false}
       });
-      for (final phase in StayPhase.values.where((p) => p != StayPhase.preArrival)) {
-        expect(f.canCheckIn(DateTime.utc(2026, 12, 2), phase), isFalse,
-            reason: '$phase');
+      for (final phase
+          in StayPhase.values.where((p) => p != StayPhase.preArrival)) {
+        expect(f.canCheckIn(phase), isFalse, reason: '$phase');
       }
     });
 
@@ -99,7 +96,10 @@ void main() {
       final ticket = UploadTicket.fromJson({
         'uploadUrl': 'https://storage.test/upload',
         'method': 'post',
-        'headers': {'x-goog-content-length-range': 5, 'Content-Type': 'image/jpeg'},
+        'headers': {
+          'x-goog-content-length-range': 5,
+          'Content-Type': 'image/jpeg'
+        },
         'storagePath': '/private/x.jpg',
         'maxBytes': 10,
       })!;

@@ -61,12 +61,6 @@ class ResortStrings {
   String get category => _t('Category', 'Categoría');
   String get capacity => _t('Capacity', 'Capacidad');
   String get digitalCheckIn => _t('Digital check-in', 'Check-in digital');
-  String get checkInDays =>
-      _t('Opens (days before arrival)', 'Abre (días antes de la llegada)');
-  String get checkInDaysInfo => _t(
-      'Guests can check in from this many days before arrival; 0 = arrival day.',
-      'Los huéspedes pueden hacer check-in desde estos días antes; 0 = el día de llegada.');
-  String daysRange(int max) => _t('0 to $max days', 'De 0 a $max días');
   String get allowIdUpload =>
       _t('Guests upload their ID', 'El huésped sube su identificación');
   String get requireWaiver =>

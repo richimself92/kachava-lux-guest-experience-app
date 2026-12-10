@@ -20,6 +20,27 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+/// Lead guest (prefilled with the reservation name): nationality, passport
+/// number, date of birth typed in the picker and, unless [photo] is false,
+/// the passport photo.
+Future<void> _fillLead(WidgetTester tester, {bool photo = true}) async {
+  expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('checkin-guest-0-name')))
+          .controller!
+          .text,
+      'Ana Ruiz');
+  await tester.enterText(
+      find.byKey(const Key('checkin-guest-0-nationality')), 'Mexico');
+  await tester.enterText(
+      find.byKey(const Key('checkin-guest-0-passport')), 'g123');
+  await _tap(tester, 'checkin-guest-0-dob');
+  await tester.enterText(find.byType(TextField).last, '04/12/1990');
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  if (photo) await _tap(tester, 'checkin-guest-0-photo');
+}
+
 void main() {
   testWidgets('hero: configured welcome over the villa photo', (tester) async {
     await pumpPortal(tester, api: _api());
@@ -72,16 +93,16 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('before the window the check-in says when it opens',
+  testWidgets('check-in is offered any time before arrival, weeks ahead',
       (tester) async {
-    await pumpPortal(tester, api: _api(), now: DateTime.utc(2026, 10, 28, 10));
-    expect(find.byKey(const Key('checkin-cta')), findsNothing);
-    expect(find.text('Check-in opens Nov 1'), findsOneWidget);
+    await pumpPortal(tester, api: _api(), now: DateTime.utc(2026, 10, 1, 10));
+    expect(find.byKey(const Key('checkin-cta')), findsOneWidget);
+    expect(find.textContaining('Check-in opens'), findsNothing);
     await unmount(tester);
   });
 
   testWidgets(
-      'Expedite Villa Check-In: confirm, ID photo and waiver, in that order',
+      'Expedite Villa Check-In: confirm, every guest with passport, waiver',
       (tester) async {
     final api = await pumpPortal(tester,
         api: _api(), picker: FakePhotoPicker(samplePhoto));
@@ -92,8 +113,14 @@ void main() {
 
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');
-    await _tap(tester, 'checkin-id-pick');
-    expect(find.text('leak.jpg'), findsOneWidget);
+    // One card per person on the reservation (2), the lead guest first.
+    expect(find.byKey(const Key('checkin-guest-0')), findsOneWidget);
+    expect(find.byKey(const Key('checkin-guest-1')), findsOneWidget);
+    expect(find.byKey(const Key('checkin-guest-2')), findsNothing);
+    await _fillLead(tester);
+    await tester.enterText(
+        find.byKey(const Key('checkin-guest-1-name')), 'Leo Ruiz');
+    await _tap(tester, 'checkin-guest-1-photo');
     await _tap(tester, 'checkin-next');
     expect(find.text('I release the resort'), findsOneWidget);
     await tester.enterText(
@@ -101,29 +128,50 @@ void main() {
     await _tap(tester, 'checkin-submit');
 
     expect(api.writes.map((w) => w.$1),
-        ['release-waiver', 'id-upload', 'digital-checkin']);
+        ['release-waiver', 'id-upload', 'id-upload', 'digital-checkin']);
+    const photo = '/private/stays/s1/concierge/identity-document/leak.jpg';
     expect(api.writes.last.$2, {
-      'idDocumentStoragePath':
-          '/private/stays/s1/concierge/identity-document/leak.jpg'
+      'partyGuests': [
+        {
+          'fullName': 'Ana Ruiz',
+          'nationality': 'Mexico',
+          'dateOfBirth': '1990-04-12',
+          'passportNumber': 'G123',
+          'passportPhotoPath': photo,
+        },
+        {
+          'fullName': 'Leo Ruiz',
+          'nationality': '',
+          'dateOfBirth': '',
+          'passportNumber': '',
+          'passportPhotoPath': photo,
+        },
+      ]
     });
     expect(find.byKey(const Key('checkin-sheet')), findsNothing);
     expect(find.text('Villa Check-In Complete ✓'), findsOneWidget);
     await unmount(tester);
   });
 
-  testWidgets('check-in needs the confirmation and the typed name',
+  testWidgets('the lead guest is required; the other guests are optional',
       (tester) async {
-    final api = await pumpPortal(tester, api: _api());
+    final api = await pumpPortal(tester,
+        api: _api(), picker: FakePhotoPicker(samplePhoto));
     await _tap(tester, 'checkin-cta');
-    final next =
+    FilledButton next() =>
         tester.widget<FilledButton>(find.byKey(const Key('checkin-next')));
-    expect(next.onPressed, isNull);
+    expect(next().onPressed, isNull);
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');
-    await _tap(tester, 'checkin-next'); // no ID photo: optional
+    expect(next().onPressed, isNull, reason: 'lead guest still empty');
+    await _fillLead(tester, photo: false);
+    expect(next().onPressed, isNull, reason: 'the resort asks for a passport');
+    await _tap(tester, 'checkin-guest-0-photo');
+    expect(next().onPressed, isNotNull, reason: 'guest 2 is optional');
+    await _tap(tester, 'checkin-next');
     final submit =
         tester.widget<FilledButton>(find.byKey(const Key('checkin-submit')));
-    expect(submit.onPressed, isNull);
+    expect(submit.onPressed, isNull, reason: 'the waiver name is missing');
     expect(api.writes, isEmpty);
     await unmount(tester);
   });
@@ -131,10 +179,11 @@ void main() {
   testWidgets('a failed check-in keeps the sheet open and says so',
       (tester) async {
     final api = _api()..writeFailure = FailureKind.unreachable;
-    await pumpPortal(tester, api: api);
+    await pumpPortal(tester, api: api, picker: FakePhotoPicker(samplePhoto));
     await _tap(tester, 'checkin-cta');
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');
+    await _fillLead(tester);
     await _tap(tester, 'checkin-next');
     await tester.enterText(
         find.byKey(const Key('checkin-waiver-name')), 'Ana Ruiz');

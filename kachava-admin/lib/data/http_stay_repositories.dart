@@ -86,10 +86,11 @@ class HttpReservationRepository implements ReservationRepository {
       await _client.getJson('$_path/${Uri.encodeComponent(id)}/folio')));
 
   @override
-  Future<String> idDocumentUrl(String id) async => JsonRead.text(
-      unwrapRecord(await _client
-          .getJson('$_path/${Uri.encodeComponent(id)}/id-document')),
-      'url');
+  Future<String> idDocumentUrl(String id, {int guest = 0}) async =>
+      JsonRead.text(
+          unwrapRecord(await _client.getJson(
+              '$_path/${Uri.encodeComponent(id)}/id-document?guest=$guest')),
+          'url');
 }
 
 /// `/admin/guests`: one row per stay and the staff-only profile.

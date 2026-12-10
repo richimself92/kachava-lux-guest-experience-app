@@ -355,17 +355,19 @@ void main() {
     );
     final results = [
       await api.signWaiver(guestUuid, 'Ana Ruiz'),
-      await api.digitalCheckIn(guestUuid,
-          idDocumentStoragePath: '/private/stays/s1/id.jpg'),
-      await api.digitalCheckIn(guestUuid),
+      await api.digitalCheckIn(guestUuid, partyGuests: [
+        {
+          'fullName': 'Ana Ruiz',
+          'passportPhotoPath': '/private/stays/s1/id.jpg'
+        }
+      ]),
       await api.expressCheckOut(guestUuid),
     ];
     expect(results, everyElement(isA<ApiOk<void>>()));
     const p = '/api/v1/stays/$guestUuid';
     expect(calls, [
       'POST $p/release-waiver {"fullName":"Ana Ruiz"}',
-      'POST $p/digital-checkin {"guestConfirmedDetails":true,"idDocumentStoragePath":"/private/stays/s1/id.jpg"}',
-      'POST $p/digital-checkin {"guestConfirmedDetails":true}',
+      'POST $p/digital-checkin {"guestConfirmedDetails":true,"partyGuests":[{"fullName":"Ana Ruiz","passportPhotoPath":"/private/stays/s1/id.jpg"}]}',
       'POST $p/express-checkout ',
     ]);
   });

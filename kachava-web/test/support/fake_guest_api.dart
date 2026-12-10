@@ -191,14 +191,16 @@ class FakeGuestApi implements GuestApi {
 
   @override
   Future<ApiResult<void>> digitalCheckIn(String guestUuid,
-      {String? idDocumentStoragePath}) {
-    final result = _write('digital-checkin',
-        {'idDocumentStoragePath': idDocumentStoragePath}, null);
+      {required List<Json> partyGuests}) {
+    final result =
+        _write('digital-checkin', {'partyGuests': partyGuests}, null);
     _patchStay({
       'digitalCheckIn': {
         'status': 'COMPLETED',
         'outcome': 'AWAITING_ARRIVAL',
-        'idDocumentUploaded': idDocumentStoragePath != null,
+        'idDocumentUploaded': partyGuests.isNotEmpty &&
+            partyGuests.first['passportPhotoPath'] != null,
+        'partyGuestsCount': partyGuests.length,
       }
     });
     return result;

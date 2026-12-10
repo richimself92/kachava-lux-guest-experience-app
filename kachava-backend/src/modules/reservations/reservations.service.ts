@@ -71,9 +71,15 @@ export class ReservationsService {
     return this.detail(await this.require(stayId));
   }
 
-  /** Signed read URL of the guest's ID photo (HOST_ADMIN route); 404 when none was uploaded. */
-  async idDocumentUrl(stayId: string): Promise<{ url: string; expiresAt: string | null }> {
-    const path = (await this.require(stayId)).digitalCheckIn?.idDocumentStoragePath;
+  /**
+   * Signed read URL of a registered guest's passport photo (HOST_ADMIN route): [guestIndex] 0 is
+   * the lead guest. 404 when that guest uploaded none.
+   */
+  async idDocumentUrl(stayId: string, guestIndex = 0): Promise<{ url: string; expiresAt: string | null }> {
+    const checkIn = (await this.require(stayId)).digitalCheckIn;
+    const party = checkIn?.partyGuests;
+    // Stays checked in before party registration only kept the lead guest's ID photo.
+    const path = party ? party[guestIndex]?.passportPhotoPath : guestIndex === 0 ? checkIn?.idDocumentStoragePath : null;
     if (!path) throw new EntityNotFoundError('ID document', stayId);
     const signed = await this.signer.generateSignedGetUrl(path);
     return { url: signed.downloadUrl ?? '', expiresAt: signed.expiresAt ?? null };

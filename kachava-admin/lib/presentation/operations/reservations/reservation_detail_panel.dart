@@ -200,7 +200,8 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
       staff: widget.staff,
       onSave: (patch) => _update(patch, _s.saved),
       idDocumentUrl: widget.canViewIdDocuments
-          ? () => widget.reservations.idDocumentUrl(detail.id)
+          ? (guest) =>
+              widget.reservations.idDocumentUrl(detail.id, guest: guest)
           : null,
       isEs: widget.isEs,
     );

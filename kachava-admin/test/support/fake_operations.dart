@@ -85,8 +85,8 @@ class FakeReservationRepository implements ReservationRepository {
   final List<String> idDocumentRequests = [];
 
   @override
-  Future<String> idDocumentUrl(String id) async {
-    idDocumentRequests.add(id);
+  Future<String> idDocumentUrl(String id, {int guest = 0}) async {
+    idDocumentRequests.add(guest == 0 ? id : '$id#$guest');
     return idDocumentUrls[id] ?? '';
   }
 

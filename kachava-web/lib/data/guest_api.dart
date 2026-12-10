@@ -93,9 +93,10 @@ abstract interface class GuestApi {
   Future<ApiResult<String>> uploadIdDocument(
       String guestUuid, PickedPhoto photo);
 
-  /// `POST /stays/:uuid/digital-checkin` (details confirmed by the guest).
+  /// `POST /stays/:uuid/digital-checkin` (details confirmed by the guest):
+  /// everyone on the reservation, lead guest first.
   Future<ApiResult<void>> digitalCheckIn(String guestUuid,
-      {String? idDocumentStoragePath});
+      {required List<Json> partyGuests});
 
   /// `POST /stays/:uuid/express-checkout` (departure day, in house).
   Future<ApiResult<void>> expressCheckOut(String guestUuid);

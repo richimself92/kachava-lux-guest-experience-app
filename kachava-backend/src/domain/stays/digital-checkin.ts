@@ -1,9 +1,7 @@
 import { BusinessRuleError } from '../domain-errors';
-import { DigitalCheckInOutcome, StayAggregate } from '../models/domain.models';
+import { DigitalCheckInOutcome, PartyGuest, StayAggregate } from '../models/domain.models';
 import { GuestCheckInSettings, Villa } from '../models/resort-config.models';
 import { transitionStay } from './stay-transitions';
-
-const MS_PER_DAY = 86_400_000;
 
 /** Folder (under the stay's private concierge uploads) of the guest's passport / ID photo. */
 export const IDENTITY_UPLOAD_FOLDER = 'identity-document';
@@ -13,18 +11,17 @@ export function guestActorOf(stay: Pick<StayAggregate, 'stayId'>): string {
   return `guest:${stay.stayId}`;
 }
 
-/** First resort day the guest may check in digitally (`days` before arrival). */
-export function checkInOpensOn(checkInDate: string, days: number): string {
-  const opens = new Date(Date.parse(`${checkInDate}T00:00:00Z`) - days * MS_PER_DAY);
-  return opens.toISOString().slice(0, 10);
-}
-
-/** 422 unless a pre-arrival stay is inside its window, not done yet and (if required) waiver-signed. */
-export function assertCheckInWindow(stay: StayAggregate, today: string, settings: GuestCheckInSettings): void {
+/**
+ * 422 unless the stay is upcoming, not checked in yet and (if required) waiver-signed. There is no
+ * date window: guests may check in any time before arrival (owner decision, 2026-12-10).
+ */
+export function assertCheckInWindow(
+  stay: StayAggregate,
+  _today: string,
+  settings: Pick<GuestCheckInSettings, 'requireReleaseWaiver'>,
+): void {
   if (stay.status !== 'PRE_ARRIVAL') throw new BusinessRuleError(`Stay is ${stay.status}; check-in is for upcoming stays`);
   if (stay.digitalCheckIn?.status === 'COMPLETED') throw new BusinessRuleError('Digital check-in is already completed');
-  const opensOn = checkInOpensOn(stay.checkInDate ?? today, settings.checkInDaysBeforeArrival);
-  if (today < opensOn) throw new BusinessRuleError(`Digital check-in opens on ${opensOn}`);
   if (settings.requireReleaseWaiver && !stay.releaseWaiver?.signed) {
     throw new BusinessRuleError('Sign the release waiver before checking in');
   }
@@ -56,7 +53,8 @@ export interface DigitalCheckInInput {
   at: string;
   outcome: DigitalCheckInOutcome;
   guestConfirmedDetails: boolean;
-  idDocumentStoragePath: string | null;
+  /** Everyone on the reservation, lead guest first (see `normalizePartyGuests`). */
+  partyGuests: PartyGuest[];
 }
 
 /** Records the completed check-in; CHECKED_IN also moves the stay in-house (status history). */
@@ -69,7 +67,9 @@ export function applyDigitalCheckIn(stay: StayAggregate, input: DigitalCheckInIn
     completedAt: input.at,
     outcome: input.outcome,
     guestConfirmedDetails: input.guestConfirmedDetails,
-    idDocumentStoragePath: input.idDocumentStoragePath,
+    // The lead guest's passport stays the stay's ID photo (Command Center "ID" badge).
+    idDocumentStoragePath: input.partyGuests[0]?.passportPhotoPath ?? null,
+    partyGuests: structuredClone(input.partyGuests),
   };
   next.updatedAt = input.at;
   return next;

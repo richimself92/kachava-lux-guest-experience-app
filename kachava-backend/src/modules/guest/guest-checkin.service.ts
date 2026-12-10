@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { BusinessRuleError } from '../../domain/domain-errors';
 import { AlertCategory, OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
-import { ResortSettings } from '../../domain/models/resort-config.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   SETTINGS_REPOSITORY_PORT,
@@ -19,10 +18,10 @@ import {
   assertCheckInWindow,
   checkInOutcome,
   IDENTITY_UPLOAD_FOLDER,
-  isIdentityDocumentPath,
   requestExpressCheckOut,
   signReleaseWaiver,
 } from '../../domain/stays/digital-checkin';
+import { normalizePartyGuests } from '../../domain/stays/check-in-party';
 import { resortDate } from '../../domain/time/zoned-time';
 import { DigitalCheckInDto, GenerateUploadUrlDto, ReleaseWaiverDto } from './dto/guest.dto';
 import { GuestAlertFolioHelper } from './guest-alert-folio.helper';
@@ -69,7 +68,11 @@ export class GuestCheckInService {
     const today = resortDate(this.clock.now(), settings.timeZone);
     assertCheckInWindow(stay, today, settings);
     if (!dto.guestConfirmedDetails) throw new BusinessRuleError('Confirm your stay details to check in');
-    const idDocumentStoragePath = this.identityPath(stay, dto.idDocumentStoragePath, settings);
+    const partyGuests = normalizePartyGuests(stay, dto.partyGuests, {
+      photoRequired: settings.allowGuestIdUpload,
+      uploadsAllowed: settings.allowGuestIdUpload,
+      today,
+    });
     const outcome = checkInOutcome({
       today,
       checkInDate: stay.checkInDate ?? today,
@@ -80,7 +83,7 @@ export class GuestCheckInService {
     const at = this.clock.now().toISOString();
     return this.stays.updateStay(stay.stayId, (current) => {
       assertCheckInWindow(current, today, settings);
-      return applyDigitalCheckIn(current, { at, outcome, guestConfirmedDetails: true, idDocumentStoragePath });
+      return applyDigitalCheckIn(current, { at, outcome, guestConfirmedDetails: true, partyGuests });
     }, (next) => this.alert(next, 'CHECKIN', 'digital check-in', CHECK_IN_SUMMARY[outcome]));
   }
 
@@ -103,15 +106,6 @@ export class GuestCheckInService {
       (current) => requestExpressCheckOut(current, today, at, settings),
       (next) => this.alert(next, 'CHECKOUT', 'express check-out requested', 'Review the folio and check the villa out.'),
     );
-  }
-
-  private identityPath(stay: StayAggregate, path: string | undefined, settings: ResortSettings): string | null {
-    if (!path) return null;
-    if (!settings.allowGuestIdUpload) throw new BusinessRuleError('ID upload is not enabled');
-    if (!isIdentityDocumentPath(stay.stayId, path)) {
-      throw new BusinessRuleError("idDocumentStoragePath must come from this stay's ID upload-url");
-    }
-    return path.startsWith('/') ? path : `/${path}`;
   }
 
   /** Another stay of the same villa still in house (e.g. a late departure). */

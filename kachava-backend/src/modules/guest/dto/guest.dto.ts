@@ -322,15 +322,49 @@ export class CreateMidStayCheckInDto {
 }
 
 /** `POST /stays/:guestUuid/digital-checkin`: the guest confirms the stay details (+ optional ID photo). */
-export class DigitalCheckInDto {
-  @IsBoolean()
-  guestConfirmedDetails!: boolean;
+/** Upper bound of people in one check-in (the domain caps it at the reservation's guests). */
+const PARTY_GUESTS_MAX = 20;
+
+/** One person of the reservation; the domain decides what is required (lead guest only). */
+export class PartyGuestDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  fullName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  nationality?: string;
+
+  /** YYYY-MM-DD ('' = not given). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  dateOfBirth?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(SHORT_TEXT_MAX)
+  passportNumber?: string;
 
   /** `storagePath` returned by `POST digital-checkin/upload-url`. */
   @IsOptional()
   @IsString()
   @MaxLength(SHORT_TEXT_MAX * 2)
-  idDocumentStoragePath?: string;
+  passportPhotoPath?: string;
+}
+
+export class DigitalCheckInDto {
+  @IsBoolean()
+  guestConfirmedDetails!: boolean;
+
+  /** Everyone on the reservation, lead guest first. */
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => PartyGuestDto)
+  @ArrayMaxSize(PARTY_GUESTS_MAX)
+  partyGuests!: PartyGuestDto[];
 }
 
 /** `POST /stays/:guestUuid/release-waiver`: the full name typed as signature. */

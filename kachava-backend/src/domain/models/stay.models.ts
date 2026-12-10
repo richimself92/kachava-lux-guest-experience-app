@@ -152,6 +152,19 @@ export interface DigitalCheckIn {
   /** Private `/private/stays/<stayId>/concierge/identity-document/...` upload; staff-only. */
   idDocumentStoragePath?: string | null;
   guestConfirmedDetails?: boolean;
+  /** Everyone on the reservation, lead guest first (staff-only: passport data). */
+  partyGuests?: PartyGuest[];
+}
+
+/** One person of the reservation as registered at check-in ('' / null = not given). */
+export interface PartyGuest {
+  fullName: string;
+  nationality: string;
+  /** YYYY-MM-DD. */
+  dateOfBirth: string | null;
+  passportNumber: string;
+  /** Private `/private/stays/<stayId>/concierge/identity-document/...` upload; staff-only. */
+  passportPhotoPath: string | null;
 }
 
 export interface ReleaseWaiver {

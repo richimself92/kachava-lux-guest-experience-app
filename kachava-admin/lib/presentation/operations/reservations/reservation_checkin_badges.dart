@@ -19,8 +19,9 @@ class ReservationCheckInBadges extends StatelessWidget {
   final StayDetail detail;
   final bool isEs;
 
-  /// Signed link to the ID photo; `null` (not HOST_ADMIN) hides "View ID".
-  final Future<String> Function()? idDocumentUrl;
+  /// Signed link to a guest's passport photo (0 = lead); `null` (not
+  /// HOST_ADMIN) hides "View ID".
+  final Future<String> Function(int guest)? idDocumentUrl;
 
   StayStrings get _s => StayStrings(isEs);
 
@@ -61,43 +62,45 @@ class ReservationCheckInBadges extends StatelessWidget {
         if (idDocumentUrl case final load?)
           TextButton(
             key: const Key('reservation-view-id'),
-            onPressed: () => _preview(context, load),
+            onPressed: () => showIdPreview(context, () => load(0),
+                title: _s.idUploaded, isEs: isEs),
             child: Text(_s.viewId),
           ),
       ];
 
   Widget _badge(String text, StatusTone tone) =>
       StatusChip(label: text, tone: tone);
+}
 
-  /// The URL is signed on demand and expires quickly; nothing is cached.
-  Future<void> _preview(
-      BuildContext context, Future<String> Function() load) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    try {
-      final url = await load();
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(_s.idUploaded),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480, maxHeight: 480),
-            child: Image.network(url,
-                key: const Key('id-document-preview'),
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Text(_s.idPreviewFailed)),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(_s.back),
-            ),
-          ],
+/// The URL is signed on demand and expires quickly; nothing is cached.
+Future<void> showIdPreview(BuildContext context, Future<String> Function() load,
+    {required String title, required bool isEs}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    final url = await load();
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 480),
+          child: Image.network(url,
+              key: const Key('id-document-preview'),
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) =>
+                  Text(StayStrings(isEs).idPreviewFailed)),
         ),
-      );
-    } catch (_) {
-      showAdminToastOn(messenger, _s.idPreviewFailed,
-          isError: true, isEs: isEs);
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(StayStrings(isEs).back),
+          ),
+        ],
+      ),
+    );
+  } catch (_) {
+    showAdminToastOn(messenger, StayStrings(isEs).idPreviewFailed,
+        isError: true, isEs: isEs);
   }
 }

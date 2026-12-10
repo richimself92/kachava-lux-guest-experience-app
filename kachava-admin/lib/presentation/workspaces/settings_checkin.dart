@@ -27,8 +27,6 @@ class SettingsCheckInSection extends StatefulWidget {
 }
 
 class _SettingsCheckInSectionState extends State<SettingsCheckInSection> {
-  late final _days =
-      TextEditingController(text: '${widget.initial.daysBeforeArrival}');
   late final _waiverEn =
       TextEditingController(text: widget.initial.releaseWaiverText.en);
   late final _waiverEs =
@@ -42,15 +40,16 @@ class _SettingsCheckInSectionState extends State<SettingsCheckInSection> {
 
   @override
   void dispose() {
-    for (final c in [_days, _waiverEn, _waiverEs]) {
+    for (final c in [_waiverEn, _waiverEs]) {
       c.dispose();
     }
     super.dispose();
   }
 
   void _emit() => widget.onChanged(GuestCheckInOptions(
-        daysBeforeArrival:
-            int.tryParse(_days.text.trim()) ?? widget.initial.daysBeforeArrival,
+        // No day window any more (guests check in any time before arrival);
+        // the stored value is kept as is.
+        daysBeforeArrival: widget.initial.daysBeforeArrival,
         allowGuestIdUpload: _idUpload,
         requireReleaseWaiver: _waiver,
         releaseWaiverText:
@@ -64,13 +63,6 @@ class _SettingsCheckInSectionState extends State<SettingsCheckInSection> {
     _emit();
   }
 
-  String? _validateDays(String? value) {
-    final days = int.tryParse((value ?? '').trim());
-    return days == null || days < 0 || days > GuestCheckInOptions.maxDays
-        ? _s.daysRange(GuestCheckInOptions.maxDays)
-        : null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -79,17 +71,6 @@ class _SettingsCheckInSectionState extends State<SettingsCheckInSection> {
       children: [
         RuledSection(child: SectionHead(title: _s.digitalCheckIn)),
         const SizedBox(height: KachavaTokens.space2),
-        AdminTextFormField(
-          label: _s.checkInDays,
-          info: _s.checkInDaysInfo,
-          controller: _days,
-          fieldKey: const Key('settings-checkin-days'),
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          validator: _validateDays,
-          onChanged: (_) => _emit(),
-          isEs: widget.isEs,
-        ),
         _switch('settings-checkin-id-upload', _s.allowIdUpload, _idUpload,
             (v) => _set(() => _idUpload = v)),
         _switch('settings-checkin-waiver', _s.requireWaiver, _waiver,

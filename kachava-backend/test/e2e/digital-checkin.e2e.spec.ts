@@ -29,8 +29,11 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     await request(t.server()).patch(`${ADMIN}/villas/${villaId}`).set(await admin()).send(body);
   }
 
+  const LEAD = { fullName: 'Ana Check', nationality: 'Mexico', dateOfBirth: '1990-04-12', passportNumber: 'G123' };
   const checkIn = (body: object = {}) =>
-    request(t.server()).post(`${guest}/digital-checkin`).send({ guestConfirmedDetails: true, ...body });
+    request(t.server()).post(`${guest}/digital-checkin`)
+      .send({ guestConfirmedDetails: true, partyGuests: [LEAD], ...body });
+  const idPhoto = (name: string) => `/private/stays/${stayId}/concierge/identity-document/${name}`;
 
   beforeEach(async () => {
     clock = new FixedClock(TRIP_NOW);
@@ -74,11 +77,31 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     expect((await checkIn()).status).toBe(422);
   });
 
-  it('test_windowNotOpen_is422', async () => {
+  it('test_anyTimeBeforeArrival_theOldDayWindowNoLongerBlocks', async () => {
     await settings({ checkInDaysBeforeArrival: 0 });
-    const res = await checkIn();
-    expect(res.status).toBe(422);
-    expect(JSON.stringify(res.body)).toContain('opens on 2026-11-21');
+    expect((await checkIn()).status).toBe(201);
+  });
+
+  it('test_withoutTheLeadGuestsDetails_is422_andStoresNothing', async () => {
+    expect((await checkIn({ partyGuests: [] })).status).toBe(422);
+    expect((await checkIn({ partyGuests: [{ ...LEAD, passportNumber: '' }] })).status).toBe(422);
+    expect((await checkIn({ partyGuests: [LEAD, LEAD, LEAD] })).status).toBe(422);
+    expect(storedAlerts(t.fake, 'CHECKIN')).toHaveLength(0);
+  });
+
+  it('test_party_staffSeeEveryone_theGuestOnlyTheCount', async () => {
+    const res = await checkIn({ partyGuests: [LEAD, { fullName: 'Leo Check' }] });
+    expect(res.status).toBe(201);
+    expect(res.body.data.digitalCheckIn).toEqual({
+      status: 'COMPLETED', completedAt: expect.any(String), outcome: 'AWAITING_ARRIVAL',
+      guestConfirmedDetails: true, idDocumentUploaded: false, partyGuestsCount: 2,
+    });
+    expect(JSON.stringify(res.body.data)).not.toContain('G123');
+    const detail = (await request(t.server()).get(`${ADMIN}/stays/${stayId}`).set(await admin())).body.data;
+    expect(detail.digitalCheckIn.partyGuests).toEqual([
+      { ...LEAD, hasPassportPhoto: false },
+      { fullName: 'Leo Check', nationality: '', dateOfBirth: null, passportNumber: '', hasPassportPhoto: false },
+    ]);
   });
 
   it('test_arrivalDay_cleanAvailableVilla_checksTheStayIn', async () => {
@@ -105,7 +128,7 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     const sign = (fullName: string) => request(t.server()).post(`${guest}/release-waiver`).send({ fullName });
 
     it('test_checkIn_withoutConfirmingTheDetails_is422_andStoresNothing', async () => {
-      const res = await request(t.server()).post(`${guest}/digital-checkin`).send({ guestConfirmedDetails: false });
+      const res = await checkIn({ guestConfirmedDetails: false });
       expect(res.status).toBe(422);
       const stay = (await request(t.server()).get(`${ADMIN}/stays/${stayId}`).set(await admin())).body.data;
       expect(stay.digitalCheckIn?.status ?? 'NOT_STARTED').not.toBe('COMPLETED');
@@ -115,9 +138,8 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     it('test_identityPath_escapingTheStayFolder_is422', async () => {
       await settings({ allowGuestIdUpload: true });
       const escape = `/private/stays/${stayId}/concierge/identity-document/../../../other/concierge/identity-document/p.jpg`;
-      expect((await checkIn({ idDocumentStoragePath: escape })).status).toBe(422);
-      expect((await checkIn({ idDocumentStoragePath: `/private/stays/${stayId}/concierge/identity-document/` })).status)
-        .toBe(422);
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: escape }] })).status).toBe(422);
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: idPhoto('') }] })).status).toBe(422);
     });
 
     it('test_waiver_secondSignature_is422_andKeepsTheFirstSignature', async () => {
@@ -159,23 +181,28 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
 
     it('test_disabled_is422', async () => {
       expect((await uploadUrl()).status).toBe(422);
-      expect((await checkIn({ idDocumentStoragePath: `/private/stays/${stayId}/concierge/identity-document/p.jpg` }))
-        .status).toBe(422);
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: idPhoto('p.jpg') }] })).status).toBe(422);
     });
 
     it('test_enabled_storesOwnUpload_andOnlyHostAdminPreviewsIt', async () => {
       await settings({ allowGuestIdUpload: true });
       const signed = (await uploadUrl()).body.data;
       expect(signed.storagePath).toMatch(new RegExp(`^/private/stays/${stayId}/concierge/identity-document/`));
-      expect((await checkIn({ idDocumentStoragePath: '/private/stays/other/concierge/identity-document/p.jpg' }))
-        .status).toBe(422);
-      const res = await checkIn({ idDocumentStoragePath: signed.storagePath });
+      const foreign = '/private/stays/other/concierge/identity-document/p.jpg';
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: foreign }] })).status).toBe(422);
+      expect((await checkIn()).status).toBe(422); // the resort asks for the lead guest's passport photo
+      const kid = { fullName: 'Leo Check', passportPhotoPath: idPhoto('leo.jpg') };
+      const res = await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: signed.storagePath }, kid] });
       expect(res.body.data.digitalCheckIn).toMatchObject({ idDocumentUploaded: true });
       expect(JSON.stringify(res.body.data)).not.toContain('identity-document');
 
       const preview = await request(t.server()).get(`${ADMIN}/stays/${stayId}/id-document`).set(await admin());
       expect(preview.status).toBe(200);
-      expect(preview.body.data.url).toContain('identity-document');
+      expect(preview.body.data.url).toContain(signed.storagePath.split('/').pop());
+      const second = await request(t.server()).get(`${ADMIN}/stays/${stayId}/id-document?guest=1`).set(await admin());
+      expect(second.body.data.url).toContain('leo.jpg');
+      expect((await request(t.server()).get(`${ADMIN}/stays/${stayId}/id-document?guest=2`).set(await admin())).status)
+        .toBe(404);
       const host = await request(t.server()).get(`${ADMIN}/stays/${stayId}/id-document`)
         .set(await t.staffHeaders('CONCIERGE_STAFF'));
       expect(host.status).toBe(403);
@@ -198,10 +225,10 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     await settings({ requireReleaseWaiver: true, releaseWaiverText: { en: 'Waiver', es: 'Exención' } });
     const view = (await request(t.server()).get(guest)).body.data;
     expect(view.checkInOptions).toEqual({
-      opensOn: '2026-11-19', allowGuestIdUpload: false, requireReleaseWaiver: true,
+      allowGuestIdUpload: false, requireReleaseWaiver: true,
       releaseWaiverText: { en: 'Waiver', es: 'Exención' }, allowSelfCheckOut: false,
     });
-    expect(view.digitalCheckIn).toEqual({ status: 'NOT_STARTED', idDocumentUploaded: false });
+    expect(view.digitalCheckIn).toEqual({ status: 'NOT_STARTED', idDocumentUploaded: false, partyGuestsCount: 0 });
     expect(view.releaseWaiver).toEqual({ signed: false });
   });
 

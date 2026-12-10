@@ -6,7 +6,7 @@ import 'stay.dart';
 /// resort's options (`checkInOptions`) and what the guest already did.
 class StayCheckIn {
   const StayCheckIn({
-    this.opensOn,
+    this.offered = false,
     this.allowIdUpload = false,
     this.requireWaiver = false,
     this.waiverText = LocalizedText.empty,
@@ -24,7 +24,7 @@ class StayCheckIn {
     final status = asJson(json['digitalCheckIn']);
     final waiver = asJson(json['releaseWaiver']);
     return StayCheckIn(
-      opensOn: _day(options['opensOn']),
+      offered: options.isNotEmpty,
       allowIdUpload: asBool(options['allowGuestIdUpload']),
       requireWaiver: asBool(options['requireReleaseWaiver']),
       waiverText: LocalizedText.fromJson(options['releaseWaiverText']),
@@ -39,13 +39,8 @@ class StayCheckIn {
     );
   }
 
-  static DateTime? _day(Object? raw) {
-    final d = DateTime.tryParse(asString(raw));
-    return d == null ? null : DateTime.utc(d.year, d.month, d.day);
-  }
-
-  /// First resort day the digital check-in can be done.
-  final DateTime? opensOn;
+  /// The server sent the resort's check-in options (never invented).
+  final bool offered;
   final bool allowIdUpload;
   final bool requireWaiver;
   final LocalizedText waiverText;
@@ -64,14 +59,9 @@ class StayCheckIn {
   /// The waiver still has to be signed before check-in.
   bool get needsWaiver => requireWaiver && !waiverSigned;
 
-  /// Before arrival, from [opensOn], until done (the server checks again).
-  bool canCheckIn(DateTime today, StayPhase phase) {
-    final opens = opensOn;
-    return phase == StayPhase.preArrival &&
-        !completed &&
-        opens != null &&
-        !today.isBefore(opens);
-  }
+  /// Any time before arrival, until done (the server checks again).
+  bool canCheckIn(StayPhase phase) =>
+      offered && phase == StayPhase.preArrival && !completed;
 
   /// In house on the departure day, once, when the resort allows it.
   bool canCheckOut(DateTime today, StayPhase phase, DateTime? checkOut) =>

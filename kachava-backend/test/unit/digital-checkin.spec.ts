@@ -2,7 +2,6 @@ import { BusinessRuleError } from '../../src/domain/domain-errors';
 import {
   applyDigitalCheckIn,
   assertCheckInWindow,
-  checkInOpensOn,
   checkInOutcome,
   isIdentityDocumentPath,
   requestExpressCheckOut,
@@ -26,13 +25,8 @@ function preArrival(checkInDate = '2026-11-21', checkOutDate = '2026-11-24') {
 }
 
 describe('digital check-in window', () => {
-  it('test_opensDaysBeforeArrival', () => {
-    expect(checkInOpensOn('2026-11-21', 2)).toBe('2026-11-19');
-    expect(checkInOpensOn('2026-03-01', 2)).toBe('2026-02-27');
-  });
-
-  it('test_beforeTheWindow_is422_insideIsAllowed', () => {
-    expect(() => assertCheckInWindow(preArrival('2026-11-25'), '2026-11-20', settings)).toThrow(/opens on 2026-11-23/);
+  it('test_anyTimeBeforeArrival_isAllowed_evenMonthsAhead', () => {
+    expect(() => assertCheckInWindow(preArrival('2027-03-01', '2027-03-05'), '2026-11-20', settings)).not.toThrow();
     expect(() => assertCheckInWindow(preArrival('2026-11-21'), '2026-11-20', settings)).not.toThrow();
   });
 
@@ -80,21 +74,35 @@ describe('checkInOutcome (villa gate)', () => {
 describe('applyDigitalCheckIn', () => {
   it('test_checkedIn_movesTheStayInHouse', () => {
     const next = applyDigitalCheckIn(preArrival(), {
-      at: AT, outcome: 'CHECKED_IN', guestConfirmedDetails: true, idDocumentStoragePath: null,
+      at: AT, outcome: 'CHECKED_IN', guestConfirmedDetails: true, partyGuests: [],
     });
     expect(next.status).toBe('ACTIVE_STAY');
     expect(next.digitalCheckIn).toEqual({
-      status: 'COMPLETED', completedAt: AT, outcome: 'CHECKED_IN', guestConfirmedDetails: true, idDocumentStoragePath: null,
+      status: 'COMPLETED', completedAt: AT, outcome: 'CHECKED_IN', guestConfirmedDetails: true,
+      idDocumentStoragePath: null, partyGuests: [],
     });
     expect(next.statusHistory?.at(-1)).toMatchObject({ from: 'PRE_ARRIVAL', to: 'ACTIVE_STAY' });
   });
 
   it('test_villaPreparing_keepsPreArrival', () => {
     const next = applyDigitalCheckIn(preArrival(), {
-      at: AT, outcome: 'VILLA_PREPARING', guestConfirmedDetails: true, idDocumentStoragePath: 'p',
+      at: AT, outcome: 'VILLA_PREPARING', guestConfirmedDetails: true, partyGuests: [],
     });
     expect(next.status).toBe('PRE_ARRIVAL');
     expect(next.digitalCheckIn?.outcome).toBe('VILLA_PREPARING');
+  });
+
+  it('test_storesTheParty_andTheLeadPassportIsTheStaysIdPhoto', () => {
+    const lead = {
+      fullName: 'Ana Ruiz', nationality: 'Mexico', dateOfBirth: '1990-04-12', passportNumber: 'G1',
+      passportPhotoPath: '/private/stays/s/concierge/identity-document/ana.jpg',
+    };
+    const kid = { ...lead, fullName: 'Leo Ruiz', passportPhotoPath: null };
+    const next = applyDigitalCheckIn(preArrival(), {
+      at: AT, outcome: 'AWAITING_ARRIVAL', guestConfirmedDetails: true, partyGuests: [lead, kid],
+    });
+    expect(next.digitalCheckIn?.partyGuests).toEqual([lead, kid]);
+    expect(next.digitalCheckIn?.idDocumentStoragePath).toBe(lead.passportPhotoPath);
   });
 });
 

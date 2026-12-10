@@ -1,5 +1,4 @@
 import { GuestCheckInSettings, Villa } from './models/resort-config.models';
-import { checkInOpensOn } from './stays/digital-checkin';
 import { ImageUrlResolver, withImageUrl } from './catalog/catalog-rules';
 import { heroImageOf } from './villas/villa-policy';
 import { toGuestEntitlementViews } from './stays/package-entitlements';
@@ -197,9 +196,14 @@ export function toGuestVillaView(villa: Villa | null, urlOf: ImageUrlResolver) {
 export type GuestVillaView = ReturnType<typeof toGuestVillaView>;
 
 /** Digital check-in without the private ID path (guest and admin views): only whether one was uploaded. */
+/** Guest-safe check-in status: no storage paths and no passport data, only how many registered. */
 export function toCheckInStatusView(stay: StayAggregate) {
-  const { idDocumentStoragePath, ...rest } = stay.digitalCheckIn ?? { status: 'NOT_STARTED' as const };
-  return { ...structuredClone(rest), idDocumentUploaded: !!idDocumentStoragePath };
+  const { idDocumentStoragePath, partyGuests, ...rest } = stay.digitalCheckIn ?? { status: 'NOT_STARTED' as const };
+  return {
+    ...structuredClone(rest),
+    idDocumentUploaded: !!idDocumentStoragePath,
+    partyGuestsCount: partyGuests?.length ?? 0,
+  };
 }
 
 export function toWaiverView(stay: StayAggregate) {
@@ -209,7 +213,6 @@ export function toWaiverView(stay: StayAggregate) {
 /** What the guest app needs to offer check-in, the waiver and express check-out (no staff options). */
 export function toCheckInOptionsView(stay: StayAggregate, settings: GuestCheckInSettings) {
   return {
-    opensOn: stay.checkInDate ? checkInOpensOn(stay.checkInDate, settings.checkInDaysBeforeArrival) : null,
     allowGuestIdUpload: settings.allowGuestIdUpload,
     requireReleaseWaiver: settings.requireReleaseWaiver,
     releaseWaiverText: structuredClone(settings.releaseWaiverText),

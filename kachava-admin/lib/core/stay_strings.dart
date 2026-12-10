@@ -28,6 +28,25 @@ class StayStrings {
       };
   String get idUploaded => _t('ID uploaded', 'Identificación subida');
   String get viewId => _t('View ID', 'Ver identificación');
+  String registeredGuests(int n) =>
+      _t('Registered guests · $n', 'Huéspedes registrados · $n');
+  String get viewPassport => _t('View passport', 'Ver pasaporte');
+
+  /// "Mexico · Apr 12, 1990 · Passport G123" ('—' for what was not given).
+  String partyGuestLine(PartyGuestView g) {
+    const none = '—';
+    final born = g.dateOfBirth == null ? none : _birthDate(g.dateOfBirth!);
+    final passport = g.passportNumber.isEmpty ? none : g.passportNumber;
+    return '${g.nationality.isEmpty ? none : g.nationality} · $born · '
+        '${_t('Passport', 'Pasaporte')} $passport';
+  }
+
+  String _birthDate(String iso) {
+    final day = ResortTime.dayLabel(iso, isEs: isEs);
+    final year = iso.length >= 4 ? iso.substring(0, 4) : '';
+    return isEs ? '$day $year' : '$day, $year';
+  }
+
   String get idPreviewFailed =>
       _t("Couldn't open the ID", 'No se pudo abrir la identificación');
   String waiverSigned(String? name) => name == null || name.isEmpty

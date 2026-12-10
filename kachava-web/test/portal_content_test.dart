@@ -55,17 +55,12 @@ void main() {
   group('StayCheckIn windows', () {
     StayCheckIn flow(Map<String, dynamic> extra) =>
         StayCheckIn.fromJson({...checkInJson(), ...extra});
-    final arrival = DateTime.utc(2026, 12, 3);
     final departure = DateTime.utc(2026, 12, 7);
 
-    test('check-in opens N days before arrival, before arrival only', () {
+    test('check-in is open any time before arrival, never after', () {
       final f = flow({});
-      expect(f.opensOn, DateTime.utc(2026, 12, 1));
-      expect(f.canCheckIn(DateTime.utc(2026, 11, 30), StayPhase.preArrival),
-          isFalse);
-      expect(f.canCheckIn(DateTime.utc(2026, 12, 1), StayPhase.preArrival),
-          isTrue);
-      expect(f.canCheckIn(arrival, StayPhase.inStay), isFalse);
+      expect(f.canCheckIn(StayPhase.preArrival), isTrue);
+      expect(f.canCheckIn(StayPhase.inStay), isFalse);
     });
 
     test('a completed check-in is not offered again', () {
@@ -74,8 +69,7 @@ void main() {
       });
       expect(f.completed, isTrue);
       expect(f.villaPreparing, isTrue);
-      expect(f.canCheckIn(DateTime.utc(2026, 12, 2), StayPhase.preArrival),
-          isFalse);
+      expect(f.canCheckIn(StayPhase.preArrival), isFalse);
     });
 
     test('express check-out only in house, on the departure day', () {

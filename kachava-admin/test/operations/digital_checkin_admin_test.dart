@@ -55,13 +55,13 @@ void main() {
     }
 
     testWidgets(
-        'window, ID upload, waiver, clean-villa gate and express '
-        'check-out save with the form', (tester) async {
+        'ID upload, waiver, clean-villa gate and express check-out save '
+        'with the form; there is no day window to edit', (tester) async {
       final repo = await pump(tester);
       expect(find.text('Digital check-in'), findsOneWidget);
+      // Guests may check in any time before arrival (owner decision).
+      expect(find.byKey(const Key('settings-checkin-days')), findsNothing);
 
-      await tester.enterText(
-          find.byKey(const Key('settings-checkin-days')), '3');
       await _tapKey(tester, 'settings-checkin-id-upload');
       await _tapKey(tester, 'settings-checkin-waiver');
       await tester.enterText(
@@ -73,7 +73,6 @@ void main() {
       await _tapKey(tester, 'settings-save');
 
       final saved = repo.updates.single.toJson();
-      expect(saved, containsPair('checkInDaysBeforeArrival', 3));
       expect(saved, containsPair('allowGuestIdUpload', true));
       expect(saved, containsPair('requireReleaseWaiver', true));
       expect(saved['releaseWaiverText'], {'en': 'I release', 'es': 'Libero'});
@@ -173,12 +172,66 @@ void main() {
       expect(find.byKey(const Key('reservation-view-id')), findsNothing);
     });
 
+    const party = {
+      'digitalCheckIn': {
+        'status': 'COMPLETED',
+        'outcome': 'AWAITING_ARRIVAL',
+        'completedAt': '2026-11-03T15:00:00.000Z',
+        'idDocumentUploaded': true,
+        'partyGuestsCount': 2,
+        'partyGuests': [
+          {
+            'fullName': 'Ana Ruiz',
+            'nationality': 'Mexico',
+            'dateOfBirth': '1990-04-12',
+            'passportNumber': 'G123',
+            'hasPassportPhoto': true,
+          },
+          {
+            'fullName': 'Leo Ruiz',
+            'nationality': '',
+            'dateOfBirth': null,
+            'passportNumber': '',
+            'hasPassportPhoto': true,
+          },
+        ],
+      },
+    };
+
+    testWidgets('every registered guest shows with their passport details',
+        (tester) async {
+      await pump(tester, party);
+      expect(find.text('Registered guests · 2'), findsOneWidget);
+      expect(find.byKey(const Key('party-guest-0')), findsOneWidget);
+      expect(find.text('Ana Ruiz'), findsWidgets);
+      expect(
+          find.text('Mexico · Apr 12, 1990 · Passport G123'), findsOneWidget);
+      expect(find.text('Leo Ruiz'), findsOneWidget);
+      expect(find.text('— · — · Passport —'), findsOneWidget);
+    });
+
+    testWidgets('HOST_ADMIN opens any guest\'s passport by its number',
+        (tester) async {
+      await pump(tester, party);
+      await _tapKey(tester, 'party-guest-1-passport');
+      expect(reservations.idDocumentRequests, ['stay_a#1']);
+      expect(find.byKey(const Key('id-document-preview')), findsOneWidget);
+    });
+
+    testWidgets('other roles see the guests but cannot open passports',
+        (tester) async {
+      await pump(tester, party, canViewId: false);
+      expect(find.byKey(const Key('party-guest-1')), findsOneWidget);
+      expect(find.byKey(const Key('party-guest-1-passport')), findsNothing);
+    });
+
     testWidgets('not started and a clean villa', (tester) async {
       await pump(tester, {'villaHousekeepingStatus': 'CLEAN'});
       expect(find.text('Digital check-in: not started'), findsOneWidget);
       expect(find.text('Villa housekeeping: Clean'), findsOneWidget);
       expect(find.text('ID uploaded'), findsNothing);
       expect(find.textContaining('Waiver signed'), findsNothing);
+      expect(find.textContaining('Registered guests'), findsNothing);
     });
   });
 

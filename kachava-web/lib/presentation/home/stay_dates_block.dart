@@ -86,15 +86,9 @@ class StayDatesBlock extends StatelessWidget {
       return _done('checkin-complete', l10n.checkInComplete,
           note: flow.villaPreparing ? l10n.villaPreparing : null);
     }
-    if (flow.canCheckIn(today, stay.phase)) {
-      return _primary('checkin-cta', l10n.expediteCheckIn, onCheckIn);
-    }
-    final opens = flow.opensOn;
-    return opens == null || !today.isBefore(opens)
-        ? null
-        : Text(l10n.checkInOpens(opens),
-            key: const Key('checkin-opens'),
-            style: const TextStyle(fontSize: 14, color: KachavaColors.muted));
+    return flow.canCheckIn(stay.phase)
+        ? _primary('checkin-cta', l10n.expediteCheckIn, onCheckIn)
+        : null;
   }
 
   Widget _primary(String key, String label, VoidCallback onPressed) =>

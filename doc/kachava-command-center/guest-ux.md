@@ -25,6 +25,12 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 ### 2b. All set (journey completed) — 2026-12-02
 - When nothing is pending, the reservation photo becomes the celebration: 4:5 on phones (< 600px), 16:10 wider, with `journey-all-set` "All set · Your private villa awaits" / "Todo listo · Tu villa privada te espera", the villa name, its category and "Check-In · <day>" over the scrim. The steps start collapsed (still expandable; `step-N` keys unchanged). The old "All set ✓" line above the steps was removed.
 
+## Digital check-in (owner decisions, 2026-12-10)
+- **When:** "Expedite Villa Check-In" shows any time before arrival (no day window; `checkInDaysBeforeArrival` is kept in settings but no longer used, and its Command Center field was removed).
+- **Steps:** confirm the stay → **Guests** → release waiver (when required). Guests has one card per person on the reservation (`guestsCount`), lead guest first and prefilled with the reservation name: full name (as on passport), nationality, date of birth, passport number and, when `allowGuestIdUpload` is on, a passport photo.
+- **Required:** only the lead guest (every field, plus the photo when the resort asks for one); the others are optional and blank cards are dropped. The server enforces the same rules and caps the list at the reservation's guests.
+- **Privacy:** passport data never returns to the guest app (only `partyGuestsCount`); staff see it under Reservations → Summary → "Registered guests", and HOST_ADMIN opens each passport photo through a signed link (`GET /admin/stays/:id/id-document?guest=<n>`).
+
 ## 3. Services tab (large catalogs)
 - Top: search (300 ms debounce; name, one line, tags in the current language) + section chips (All · each section; selected = filled + ✓) + "When" chip (Any / Before / During). "All" = section blocks: header + 3 cards + "See all N"; one section = 12 cards + "Show 12 more" (no infinite scroll). Grid: 1 column <640px, 2 at 640-1023, 3 from 1024 (max 960). Live region "12 services"; none → "No results" + "Clear".
 - **Card** (whole card is the target): 16:9 photo (box reserved, lazy, alt EN/ES), name (serif), one line (ellipsis), price chip ("Included ✓" · "$45 / person" · "On request"), lead time ("24 h ahead"). No paragraphs.

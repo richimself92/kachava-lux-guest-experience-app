@@ -289,14 +289,10 @@ class HttpGuestApi implements GuestApi {
 
   @override
   Future<ApiResult<void>> digitalCheckIn(String guestUuid,
-          {String? idDocumentStoragePath}) =>
+          {required List<Json> partyGuests}) =>
       _command('POST', 'stays/$guestUuid/digital-checkin',
           guestUuid: guestUuid,
-          body: {
-            'guestConfirmedDetails': true,
-            if (idDocumentStoragePath != null)
-              'idDocumentStoragePath': idDocumentStoragePath,
-          });
+          body: {'guestConfirmedDetails': true, 'partyGuests': partyGuests});
 
   @override
   Future<ApiResult<void>> expressCheckOut(String guestUuid) =>

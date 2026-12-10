@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Patch, Query, UseGuards } from '@nestjs/common';
 import { auditActorOf, CurrentStaff, Roles } from '../../common/decorators/auth.decorators';
 import { AdminAuthGuard } from '../../common/guards/admin-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -36,11 +36,11 @@ export class ReservationsController {
     return this.reservations.folio(stayId);
   }
 
-  /** Short-lived signed preview of the guest's passport / ID photo: HOST_ADMIN only. */
+  /** Short-lived signed preview of a guest's passport photo (`?guest=` index, 0 = lead): HOST_ADMIN only. */
   @Get(':stayId/id-document')
   @Roles('HOST_ADMIN')
-  idDocument(@Param('stayId') stayId: string) {
-    return this.reservations.idDocumentUrl(stayId);
+  idDocument(@Param('stayId') stayId: string, @Query('guest', new DefaultValuePipe(0), ParseIntPipe) guest: number) {
+    return this.reservations.idDocumentUrl(stayId, guest);
   }
 }
 

@@ -9,6 +9,7 @@ import '../../../domain/staff_member.dart';
 import '../../components/components.dart';
 import '../ops_fields.dart';
 import 'reservation_checkin_badges.dart';
+import 'reservation_party_guests.dart';
 import 'stay_pms_line.dart';
 
 /// Summary tab: guest link (Copy), stay facts, the rate plan package, Resort
@@ -31,8 +32,9 @@ class ReservationSummaryTab extends StatefulWidget {
   final Future<void> Function(ReservationPatch patch) onSave;
   final bool isEs;
 
-  /// HOST_ADMIN: signs a preview link of the guest's ID photo.
-  final Future<String> Function()? idDocumentUrl;
+  /// HOST_ADMIN: signs a preview link of a registered guest's passport
+  /// photo (0 = lead guest).
+  final Future<String> Function(int guest)? idDocumentUrl;
 
   @override
   State<ReservationSummaryTab> createState() => _ReservationSummaryTabState();
@@ -119,6 +121,10 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
         StayPmsLine(link: _d.pms, isEs: widget.isEs),
         ReservationCheckInBadges(
             detail: _d, isEs: widget.isEs, idDocumentUrl: widget.idDocumentUrl),
+        ReservationPartyGuests(
+            guests: _d.digitalCheckIn.partyGuests,
+            isEs: widget.isEs,
+            passportUrl: widget.idDocumentUrl),
         FactRow(label: _s.villa, value: _d.row.villaName),
         FactRow(
             label: _s.dates,
