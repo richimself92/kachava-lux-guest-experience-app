@@ -127,20 +127,14 @@ void main() {
   });
 
   group('open step by resort date', () {
-    test('before check-in opens step 1 and locks later steps', () {
+    test('before check-in opens step 1 first', () {
       final j = _build(today: DateTime.utc(2026, 11, 2));
       expect(j.openStep, 1);
-      expect(j.step(2).locked, isTrue);
-      expect(j.step(2).opensOn, DateTime.utc(2026, 11, 3));
-      // Departure opens 2 days before check-out (48 h transfer lead time).
-      expect(j.step(3).opensOn, DateTime.utc(2026, 11, 6));
     });
 
-    test('from check-in opens step 2', () {
+    test('from check-in opens step 2 first', () {
       final j = _build(today: DateTime.utc(2026, 11, 3));
       expect(j.dateStep, 2);
-      expect(j.step(1).locked, isFalse);
-      expect(j.step(3).locked, isTrue);
     });
 
     test('step 3 opens at check-out minus max(lead, 1 day)', () {
@@ -166,7 +160,8 @@ void main() {
       final j = _build(guestStay: s, catalog: [_breakfast]);
       expect(j.step(1).hasPending, isFalse);
       expect(j.openStep, 2);
-      expect(j.next, isNull, reason: 'step 2 is a locked preview');
+      expect(j.next?.step, 2,
+          reason: 'step 2 is open before arrival, so it is suggested next');
       expect(j.allSet, isFalse);
     });
 

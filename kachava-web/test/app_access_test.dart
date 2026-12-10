@@ -179,12 +179,27 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('iOS shows the Share guide', (tester) async {
+    testWidgets('iOS: tapping the banner opens the Add to Home Screen steps',
+        (tester) async {
       await pumpPortal(tester,
           install: FakeInstallPrompt(isIos: true),
           prefs: MemoryDevicePrefs(browserLanguage: 'es'));
-      expect(find.text('Toca Compartir → Agregar a pantalla de inicio'),
-          findsOneWidget);
+      expect(find.text('Agrega Kachava a tu teléfono'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('install-ios-how')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('install-ios-sheet')), findsOneWidget);
+      for (final step in ['1', '2', '3']) {
+        expect(find.byKey(Key('install-ios-step-$step')), findsOneWidget);
+      }
+      expect(find.textContaining('Agregar a inicio'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('iOS: the whole banner text is tappable too', (tester) async {
+      await pumpPortal(tester, install: FakeInstallPrompt(isIos: true));
+      await tester.tap(find.text('Add Kachava to your phone'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('install-ios-sheet')), findsOneWidget);
       await unmount(tester);
     });
   });

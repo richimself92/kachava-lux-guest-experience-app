@@ -10,7 +10,7 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 
 ## 2. Home journey
 - Top strip: villa, dates, Wi-Fi (tap = reveal + real clipboard copy). No hero, no stat cards, no sentence subtitles.
-- **Open step by resort date** (`America/Cancun`, adr-005): before check-in → Step 1; from check-in → Step 2; Step 3 from check-out minus max(departure-transfer lead time, 1 day). If the open step has nothing pending, open the next with pending tasks; none left → "All set ✓". Accordion: one step open, others collapsed; every header is a button (`aria-expanded`), never dead text (`SPECIFICATION.md` §137). A future step reads "Opens Nov 3" and expands to a read-only preview (rows disabled, ⓘ says why).
+- **Open step by resort date** (`America/Cancun`, adr-005): before check-in → Step 1; from check-in → Step 2; Step 3 from check-out minus max(departure-transfer lead time, 1 day). If the open step has nothing pending, open the next with pending tasks; none left → "All set ✓". Accordion: one step open, others collapsed; every header is a button (`aria-expanded`), never dead text (`SPECIFICATION.md` §137). No step is locked by date (owner decision, 2026-12-10): guests can fill During stay and Departure tasks before arriving; the date only picks which step opens first.
 - **Progress per step:** "2 of 4" + bar. States by shape + word, never color alone: pending (number in ring) · in progress (half ring, "Draft": wizard/cart started, saved per guest) · done (✓ + one-line summary, e.g. "AA 1482 · Nov 3"). Staff progress lives in Requests, not here.
 - **Next** (sticky primary above the tab bar): "Next: 1.3 Villa stocking" opens the first pending task of the open step, then of the next opened step; hidden when done. **Not now** (text button, 48px) skips a pending task; skipped tasks leave the count ("2 of 3"), sink as "Skipped" and stay tappable (stored on the stay: backend `skippedTaskIds`).
 - **10+ services in a step:** rows are sections, not services ("Dining 6"); at most 5 rows (`journeyMaxRows`), then "See all 7" expands inline. A row opens Services filtered to that section, titled "2.1 Dining"; Back returns to the same open step.
@@ -58,8 +58,8 @@ HOME (step 1 open)                       STEP 2 OPEN (10+ services)
 | ✓ 1.2 Preferences                  |   | ✓ 2.3 Wellness  Spa Nov 5        > |
 | o 1.3 Villa stocking               |   | o 2.4 Transport                3 > |
 | ◐ 1.4 Wellness               Draft |   | o 2.5 Villa comfort            4 > |
-| > 2 During stay        Opens Nov 3 |   |   See all 7  v                     |
-| > 3 Departure          Opens Nov 7 |   | > 3 Departure          Opens Nov 7 |
+| > 2 During stay      [----] 0 of 5 |   |   See all 7  v                     |
+| > 3 Departure        [----] 0 of 1 |   | > 3 Departure        [----] 0 of 1 |
 | [   Next: 1.3 Villa stocking >   ] |   | [       Next: 2.1 Dining >       ] |
 |              Not now               |   |              Not now               |
 | Home   Services  Requests  Host    |   | Home   Services  Requests  Host    |

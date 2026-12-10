@@ -5,7 +5,6 @@ import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../domain/journey.dart';
 import '../common/labels.dart';
-import '../common/widgets.dart';
 
 /// Guided stay journey: "1 Before arrival · 2 During stay · 3 Departure" as
 /// an accordion under champagne hairlines, Libre Baskerville step headers and
@@ -88,7 +87,7 @@ class _JourneySectionState extends State<JourneySection> {
         ? step.tasks
         : step.tasks.take(journeyMaxRows).toList();
     return [
-      for (final task in rows) _taskRow(l10n, task, step.locked),
+      for (final task in rows) _taskRow(l10n, task),
       if (step.tasks.length > journeyMaxRows)
         Align(
           alignment: Alignment.centerLeft,
@@ -115,10 +114,7 @@ class _JourneySectionState extends State<JourneySection> {
           child: Text('${step.number} ${l10n.stepTitle(step.number)}',
               style: KachavaTheme.display(18)),
         ),
-        if (step.locked)
-          Text(l10n.opens(step.opensOn),
-              style: const TextStyle(fontSize: 14, color: KachavaColors.muted))
-        else if (step.total > 0) ...[
+        if (step.total > 0) ...[
           SizedBox(
             width: 48,
             child: LinearProgressIndicator(
@@ -141,7 +137,7 @@ class _JourneySectionState extends State<JourneySection> {
     );
   }
 
-  Widget _taskRow(L10n l10n, JourneyTask task, bool locked) {
+  Widget _taskRow(L10n l10n, JourneyTask task) {
     final title = taskTitle(l10n, task);
     final trailing = switch (task.state) {
       TaskState.done => taskSummary(l10n, task),
@@ -159,13 +155,13 @@ class _JourneySectionState extends State<JourneySection> {
     };
     return Semantics(
       button: true,
-      enabled: !locked,
+      enabled: true,
       label:
           '$title, $stateWord${trailing.isNotEmpty && trailing != stateWord ? ', $trailing' : ''}',
       excludeSemantics: true,
       child: InkWell(
         key: Key('task-${task.number}'),
-        onTap: locked ? null : () => widget.onOpenTask(task),
+        onTap: () => widget.onOpenTask(task),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
@@ -178,11 +174,8 @@ class _JourneySectionState extends State<JourneySection> {
                   child: Text(title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 16,
-                          color: locked
-                              ? KachavaColors.muted
-                              : KachavaColors.ink)),
+                      style: const TextStyle(
+                          fontSize: 16, color: KachavaColors.ink)),
                 ),
                 if (trailing.isNotEmpty)
                   Flexible(
@@ -193,10 +186,7 @@ class _JourneySectionState extends State<JourneySection> {
                         style: const TextStyle(
                             fontSize: 14, color: KachavaColors.muted)),
                   ),
-                if (locked)
-                  InfoTip(l10n.lockedInfo)
-                else
-                  const Icon(Icons.chevron_right, color: KachavaColors.muted),
+                const Icon(Icons.chevron_right, color: KachavaColors.muted),
               ],
             ),
           ),
