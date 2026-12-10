@@ -4,6 +4,7 @@ import '../../../application/list_query_store.dart';
 import '../../../application/paged_list_controller.dart';
 import '../../../application/resort_settings_controller.dart';
 import '../../../core/admin_i18n.dart';
+import '../../../core/booking_origin_strings.dart';
 import '../../../core/resort_time.dart';
 import '../../../core/stay_strings.dart';
 import '../../../core/transport_strings.dart';
@@ -17,12 +18,13 @@ import '../../../domain/reservation.dart';
 import '../../../domain/staff_member.dart';
 import '../../components/components.dart';
 import '../operations_scope.dart';
+import 'booking_origin_cell.dart';
 import 'reservation_create_panel.dart';
 import 'reservation_detail_panel.dart';
 import 'reservations_pms_view.dart';
 
 /// GUEST OPERATIONS › Reservations: Guest, Villa, Arrival, Departure,
-/// Status, Resort Host; filters status / villa / dates, guest search, sort
+/// Status, Origin; filters status / villa / dates / origin, search, sort
 /// by arrival or departure, pages; "+ New reservation"; detail with
 /// Summary, Preferences, Trips and Folio. With [pms], tabs Reservations ·
 /// To assign (Cloudbeds) and the sync bar ([ReservationsPmsView]).
@@ -96,6 +98,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   List<AdminVilla> _villas = const [];
 
   StayStrings get _s => StayStrings(widget.isEs);
+  BookingOriginStrings get _o => BookingOriginStrings(widget.isEs);
 
   @override
   void initState() {
@@ -217,8 +220,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
             label: _s.status,
             cell: (r) => StatusChip.fromStatus(r.status, isEs: widget.isEs)),
         AdminTableColumn(
-            label: _s.resortHost,
-            text: (r) => r.resortHostName ?? _s.unassigned),
+            label: _o.origin,
+            info: _o.info,
+            cell: (r) =>
+                BookingOriginCell(origin: r.origin, isEs: widget.isEs)),
       ];
 
   List<AdminListFilter> _filters() => [
@@ -230,6 +235,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           for (final v in _villas) AdminFilterOption(v.id, v.name),
         ]),
         if (widget.today case final day?) _rangeFilter(day),
+        AdminListFilter(key: 'origin', label: _o.origin, options: [
+          for (final c in BookingChannel.values)
+            AdminFilterOption(c.wire, _o.channel(c)),
+        ]),
       ];
 
   AdminListFilter _rangeFilter(String day) {

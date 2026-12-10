@@ -1,3 +1,4 @@
+import { BookingChannel } from '../pms/booking-origin';
 import {
   ConciergeMessage,
   ConciergeRequest,
@@ -48,6 +49,8 @@ export interface StayPageQuery {
   dateField?: StayDateField;
   status?: StayLifecycleStatus;
   villaId?: string;
+  /** Booking origin channel; MANUAL = created in Kachava (no Cloudbeds link). */
+  origin?: BookingChannel;
   from?: string;
   to?: string;
   q?: string;

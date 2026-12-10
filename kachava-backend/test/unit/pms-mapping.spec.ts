@@ -12,7 +12,15 @@ describe('Cloudbeds reservation mapping', () => {
       email: 'lucia@example.com', phone: '+34 600 000 000', adults: 2, children: 1,
       checkIn: '2026-12-10', checkOut: '2026-12-14', roomId: null, roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
       modifiedAt: '2026-11-24T15:30:00.000Z', syncedAt: SYNCED_AT, stayId: null, inboxStatus: 'PENDING',
-      ratePlan: 'STANDARD', ratePlanName: null,
+      ratePlan: 'STANDARD', ratePlanName: null, sourceId: null, origin: null,
+    });
+  });
+
+  it('test_toPmsReservation_otaSource_keepsSourceIdAndOrigin', () => {
+    const raw = cloudbedsReservation({ sourceID: 'ss-949071-1', sourceName: 'Expedia' });
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null })).toMatchObject({
+      sourceId: 'ss-949071-1', sourceName: 'Expedia', origin: { channel: 'OTA', label: 'Expedia' },
     });
   });
 
@@ -31,6 +39,13 @@ describe('Cloudbeds reservation mapping', () => {
     const mapped = toPmsReservation(cloudbedsReservation(bookedOnRate('901')), { syncedAt: SYNCED_AT, stayId: null }, VPO_RATES);
 
     expect(mapped).toMatchObject({ ratePlan: 'VPO', ratePlanName: 'Paquete VPO 5D/4N' });
+  });
+
+  it('test_toPmsReservation_vpoRateFromTheBookingEngine_isTheVpoLanding', () => {
+    const raw = cloudbedsReservation({ ...bookedOnRate('901'), sourceID: 's-1', sourceName: 'Website/Booking Engine' });
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null }, VPO_RATES).origin)
+      .toEqual({ channel: 'VPO', label: 'Landing VPO' });
   });
 
   it.each([

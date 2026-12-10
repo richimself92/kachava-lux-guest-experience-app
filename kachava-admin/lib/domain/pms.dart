@@ -1,3 +1,4 @@
+import 'booking_origin.dart';
 import 'json_read.dart';
 import 'list_query.dart';
 import 'paged_result.dart';
@@ -133,6 +134,8 @@ class PmsReservation {
     this.roomId,
     this.roomName,
     this.suggestedVillaId,
+    this.sourceId,
+    this.origin,
   });
 
   factory PmsReservation.fromJson(Map<String, dynamic> json) => PmsReservation(
@@ -147,6 +150,8 @@ class PmsReservation {
         checkOut: JsonRead.text(json, 'checkOut'),
         roomTypeName: JsonRead.textOrNull(json, 'roomTypeName'),
         sourceName: JsonRead.textOrNull(json, 'sourceName'),
+        sourceId: JsonRead.textOrNull(json, 'sourceId'),
+        origin: BookingOrigin.tryParse(json['origin']),
         stayId: JsonRead.textOrNull(json, 'stayId'),
         roomId: JsonRead.textOrNull(json, 'roomId'),
         roomName: JsonRead.textOrNull(json, 'roomName'),
@@ -171,6 +176,10 @@ class PmsReservation {
   final String checkOut;
   final String? roomTypeName;
   final String? sourceName;
+
+  /// Cloudbeds source id and its resolved channel (never MANUAL here).
+  final String? sourceId;
+  final BookingOrigin? origin;
   final String? stayId;
 
   /// Cloudbeds room booked (first room of the reservation), if any.

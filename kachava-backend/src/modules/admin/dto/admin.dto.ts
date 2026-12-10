@@ -1,3 +1,4 @@
+import { BOOKING_CHANNELS, BookingChannel } from '../../../domain/pms/booking-origin';
 import {
   IsEmail,
   IsIn,
@@ -135,6 +136,11 @@ export class StayListQueryDto extends ListQueryDto {
   @IsString()
   @MaxLength(SHORT_TEXT_MAX)
   villaId?: string;
+
+  /** Booking origin: OTA, WEBSITE (kachavalux.com), VPO landing, DIRECT Cloudbeds source or MANUAL. */
+  @IsOptional()
+  @IsIn(BOOKING_CHANNELS)
+  origin?: BookingChannel;
 
   @IsOptional()
   @Matches(ISO_DATE_PATTERN, { message: 'from must be an ISO date (YYYY-MM-DD)' })

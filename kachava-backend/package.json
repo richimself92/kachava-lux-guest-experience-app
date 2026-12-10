@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "migrate:flight-transfers": "ts-node src/scripts/migrate-flight-transfers.ts",
     "backfill:service-requests": "ts-node src/scripts/backfill-service-requests.ts",
+    "backfill:booking-channel": "ts-node src/scripts/backfill-booking-channel.ts",
     "import:prestocking": "ts-node src/scripts/import-prestocking.ts",
     "fake:cloudbeds": "ts-node test/tools/fake-cloudbeds.ts",
     "provision:branding": "ts-node src/scripts/provision-branding.ts",

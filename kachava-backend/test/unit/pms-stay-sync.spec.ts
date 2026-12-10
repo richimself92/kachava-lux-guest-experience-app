@@ -93,6 +93,26 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     expect(plan.next?.updatedAt).toBe(AT);
   });
 
+  it('test_newSource_writesTheOriginAndCountsAsUpdated', () => {
+    const synced = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false }).next as StayAggregate;
+
+    const plan = planStaySync(synced, reservation({ sourceID: 'ss-949071-1', sourceName: 'Expedia' }), { at: AT, datesOverlap: false });
+
+    expect(plan.outcome).toBe('UPDATED');
+    expect(plan.next?.pms?.origin).toEqual({ channel: 'OTA', label: 'Expedia' });
+  });
+
+  it('test_sourceMissingInCloudbeds_keepsTheStoredOrigin', () => {
+    const origin = { channel: 'WEBSITE' as const, label: 'kachavalux.com' };
+    const synced = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false }).next as StayAggregate;
+    synced.pms = { ...LINK, origin };
+
+    const plan = planStaySync(synced, reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.outcome).toBe('UNCHANGED');
+    expect(plan.next?.pms?.origin).toEqual(origin);
+  });
+
   it('test_canceledPreArrival_cancelsWithCloudbedsReason', () => {
     const plan = planStaySync(linkedStay(), reservation({ status: 'canceled' }), { at: AT, datesOverlap: false });
 

@@ -1,4 +1,5 @@
 import { RatePlan } from '../catalog/catalog.models';
+import { BookingOrigin, PmsBookingChannel } from './booking-origin';
 /** Cloudbeds (PMS) reservation sync: contract in docs/cloudbeds-sync/PLAN.md. */
 export const PMS_PROVIDER = 'CLOUDBEDS' as const;
 export type PmsProvider = typeof PMS_PROVIDER;
@@ -26,6 +27,8 @@ export interface CloudbedsReservation {
   children: string | number;
   dateModified: string;
   sourceName?: string | null;
+  /** `ss-*` third-party (OTA) source, `s-1` booking engine, other `s-*` internal sources. */
+  sourceID?: string | null;
   guestList?: Record<string, CloudbedsGuest>;
   /** `roomID` is "" while Cloudbeds has not assigned a physical room yet. */
   /** Each room carries the guest staying in it (`guestID` keys `guestList`); the holder may differ. */
@@ -90,6 +93,9 @@ export interface PmsReservation {
   roomId: string | null;
   roomTypeName: string | null;
   sourceName: string | null;
+  /** Absent on rows synced before booking origins existed. */
+  sourceId?: string | null;
+  origin?: BookingOrigin<PmsBookingChannel> | null;
   modifiedAt: string;
   syncedAt: string;
   stayId: string | null;
@@ -105,6 +111,8 @@ export interface StayPmsLink {
   reservationId: string;
   syncedAt: string;
   conflict: string | null;
+  /** Where the reservation came from; Cloudbeds wins on every sync. Absent until synced. */
+  origin?: BookingOrigin<PmsBookingChannel> | null;
 }
 
 export interface PmsSyncSummary {
@@ -124,6 +132,8 @@ export interface PmsSettings {
   lastSyncStatus: 'OK' | 'ERROR' | null;
   lastSyncSummary: PmsSyncSummary | null;
   lastError: string | null;
+  /** Every rate id ever seen for the VPO promo code (only grows; absent until the first sync). */
+  vpoRateIds?: string[];
 }
 
 /**

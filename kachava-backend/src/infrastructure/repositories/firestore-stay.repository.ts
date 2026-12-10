@@ -9,6 +9,7 @@ import { EntityConflictError, ListScanLimitError } from '../../domain/domain-err
 import { OperationalAlert, StayAggregate, StayLifecycleStatus } from '../../domain/models/domain.models';
 import { ConversationPageQuery, StayAlertFactory, StayPageQuery } from '../../domain/ports/repository.ports';
 import { conversationSummary } from '../../domain/conversations/conversation-rules';
+import { stayOriginOf } from '../../domain/pms/booking-origin';
 import { ALERTS_COLLECTION } from './firestore-alert.repository';
 import {
   AggregateStayRepository,
@@ -32,7 +33,9 @@ export const STAY_SCAN_LIMIT = 1000;
 const OPEN_STAY_STATUSES: StayLifecycleStatus[] = ['PRE_ARRIVAL', 'ACTIVE_STAY'];
 const ARRIVAL_FIELD = 'checkInDate';
 const DEPARTURE_FIELD = 'checkOutDate';
-const DERIVED_FIELDS = [GUEST_SEARCH_FIELD, LEGACY_CHILD_REFS_FIELD, CONVERSATION_FIELD];
+/** Derived, storage-only booking origin channel (`origin` filter); absent while a linked stay has none. */
+export const BOOKING_CHANNEL_FIELD = 'bookingChannel';
+const DERIVED_FIELDS = [GUEST_SEARCH_FIELD, LEGACY_CHILD_REFS_FIELD, CONVERSATION_FIELD, BOOKING_CHANNEL_FIELD];
 
 /**
  * Firestore adapter where `stays/{stayId}` is the single source of truth. There is no
@@ -111,6 +114,7 @@ export class FirestoreStayRepository extends AggregateStayRepository {
     let filtered: Query = this.stays();
     if (query.status) filtered = filtered.where('status', '==', query.status);
     if (query.villaId) filtered = filtered.where('villaId', '==', query.villaId);
+    if (query.origin) filtered = filtered.where(BOOKING_CHANNEL_FIELD, '==', query.origin);
     if (query.q) {
       const keyword = normalizeSearchText(query.q).slice(0, MAX_SEARCH_KEYWORD_LENGTH);
       filtered = filtered.where(GUEST_SEARCH_FIELD, 'array-contains', keyword);
@@ -215,10 +219,12 @@ export function guestSearchKeywords(guestName: string): string[] {
 
 function toStayDocument(stay: StayAggregate): Record<string, unknown> {
   const conversation = conversationSummary(stay);
+  const channel = stayOriginOf(stay)?.channel;
   return {
     ...toFirestoreDocument(stay),
     [GUEST_SEARCH_FIELD]: guestSearchKeywords(stay.guestProfile?.name ?? ''),
     ...(conversation ? { [CONVERSATION_FIELD]: { ...conversation } } : {}),
+    ...(channel ? { [BOOKING_CHANNEL_FIELD]: channel } : {}),
   };
 }
 

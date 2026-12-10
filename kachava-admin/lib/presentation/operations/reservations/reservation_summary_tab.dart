@@ -118,7 +118,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
       children: [
         _link(),
         const SizedBox(height: KachavaTokens.space4),
-        StayPmsLine(link: _d.pms, isEs: widget.isEs),
+        StayPmsLine(link: _d.pms, origin: _d.row.origin, isEs: widget.isEs),
         ReservationCheckInBadges(
             detail: _d, isEs: widget.isEs, idDocumentUrl: widget.idDocumentUrl),
         ReservationPartyGuests(

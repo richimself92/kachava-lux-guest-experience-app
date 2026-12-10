@@ -7,6 +7,7 @@ import '../../../domain/admin_catalog_repositories.dart';
 import '../../../domain/pms.dart';
 import '../../../domain/realtime_change.dart';
 import '../../components/components.dart';
+import 'booking_origin_cell.dart';
 import 'pms_assign_panel.dart';
 
 /// "To assign": PENDING Cloudbeds reservations (search by guest, sort by
@@ -78,6 +79,9 @@ class PmsInboxTab extends StatelessWidget {
         AdminTableColumn(
             label: s.guests, text: (r) => s.guestsValue(r.adults, r.children)),
         AdminTableColumn(label: s.roomType, text: (r) => r.roomTypeName ?? '—'),
-        AdminTableColumn(label: s.source, text: (r) => r.sourceName ?? '—'),
+        AdminTableColumn(
+            label: s.source,
+            cell: (r) => BookingOriginCell(
+                origin: r.origin, fallback: r.sourceName, isEs: isEs)),
       ];
 }

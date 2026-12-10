@@ -1,35 +1,49 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/booking_origin_strings.dart';
 import '../../../core/pms_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
+import '../../../domain/booking_origin.dart';
 import '../../../domain/pms.dart';
 import '../../components/components.dart';
+import '../ops_fields.dart';
 
-/// "Cloudbeds #ID" on a linked stay, plus one warning line when the dates
-/// changed in Cloudbeds overlap another stay. Nothing for local stays.
+/// "Cloudbeds #ID" on a linked stay, the "Origin" line ("Expedia (OTA)",
+/// "Kachava (manual)") and one warning line when the dates changed in
+/// Cloudbeds overlap another stay. Nothing without link and origin.
 class StayPmsLine extends StatelessWidget {
-  const StayPmsLine({super.key, required this.link, required this.isEs});
+  const StayPmsLine(
+      {super.key, required this.link, required this.isEs, this.origin});
 
   final StayPmsLink? link;
   final bool isEs;
 
+  /// Top-level stay `origin`; "—" on a linked stay not yet re-synced.
+  final BookingOrigin? origin;
+
   @override
   Widget build(BuildContext context) {
     final pms = link;
-    if (pms == null) return const SizedBox.shrink();
+    if (pms == null && origin == null) return const SizedBox.shrink();
     final s = PmsStrings(isEs);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: KachavaTokens.space3),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final o = BookingOriginStrings(isEs);
+    // The origin fact row brings its own bottom spacing.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (pms != null) ...[
           StatusChip(
               key: const Key('stay-pms-chip'),
               label: s.chip(pms.reservationId),
               tone: StatusTone.info),
           if (pms.hasDatesConflict) _warning(context, s.datesConflict),
+          const SizedBox(height: KachavaTokens.space3),
         ],
-      ),
+        FactRow(
+            key: const Key('stay-origin'),
+            label: o.origin,
+            value: o.detail(origin)),
+      ],
     );
   }
 

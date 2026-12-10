@@ -24,7 +24,7 @@ export interface StaySyncContext {
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size and cancellation; Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size, booking origin and cancellation; Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -35,7 +35,7 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
   if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
-  if (next.pms) next.pms.conflict = conflict;
+  if (next.pms) next.pms = { ...next.pms, conflict, origin: reservation.origin ?? next.pms.origin ?? null };
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
   if (hasSyncedChanges(stay, next)) next.updatedAt = ctx.at;
   else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert };
@@ -74,6 +74,7 @@ function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
     name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
+    stay.pms?.origin ?? null,
   ]);
 }
 

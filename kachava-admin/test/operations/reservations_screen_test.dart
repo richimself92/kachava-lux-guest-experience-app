@@ -82,18 +82,20 @@ void main() {
       'Arrival',
       'Departure',
       'Status',
-      'Resort Host'
+      'Origin'
     ]) {
       expect(find.text(h.toUpperCase()), findsWidgets, reason: h); // klLabel
     }
     expect(reservations.queries.first.sort?.wireValue, 'checkIn:asc');
     expect(find.text('Nov 3'), findsWidgets);
-    expect(find.text('Unassigned'), findsOneWidget);
-    expect(find.text('Lucia Host'), findsOneWidget);
+    // Max 6 columns: the Resort Host lives in the detail panel.
+    expect(find.text('RESORT HOST'), findsNothing);
     for (final f in ['status', 'villaId', 'range']) {
       expect(find.byKey(Key('filter-reservations-$f')), findsOneWidget,
           reason: f);
     }
+    // A 4th filter (origin) sits behind "Filters".
+    expect(find.byKey(const Key('filters-reservations')), findsOneWidget);
   });
 
   testWidgets('Summary: copy link, Wi-Fi, host and notes save as one PATCH',

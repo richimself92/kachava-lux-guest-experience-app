@@ -1,4 +1,5 @@
 import 'admin_catalog_repositories.dart';
+import 'booking_origin.dart';
 import 'json_read.dart';
 import 'list_query.dart';
 import 'paged_result.dart';
@@ -7,6 +8,7 @@ import 'reservation_folio.dart';
 import 'stay_checkin.dart';
 import 'stay_package.dart';
 
+export 'booking_origin.dart';
 export 'reservation_folio.dart';
 export 'stay_checkin.dart';
 export 'stay_package.dart';
@@ -54,6 +56,7 @@ class ReservationRow {
     required this.status,
     required this.resortHostName,
     required this.magicLinkUrl,
+    this.origin,
   });
 
   factory ReservationRow.fromJson(Map<String, dynamic> json) => ReservationRow(
@@ -66,6 +69,7 @@ class ReservationRow {
         status: JsonRead.text(json, 'status'),
         resortHostName: JsonRead.textOrNull(json, 'resortHostName'),
         magicLinkUrl: JsonRead.text(json, 'magicLinkUrl'),
+        origin: BookingOrigin.tryParse(json['origin']),
       );
 
   final String id;
@@ -81,6 +85,9 @@ class ReservationRow {
   /// `null` until staff assign a Resort Host.
   final String? resortHostName;
   final String magicLinkUrl;
+
+  /// Top-level `origin`; `null` until a Cloudbeds stay is re-synced.
+  final BookingOrigin? origin;
 
   bool get isOpen => StayValues.isOpen(status);
 }

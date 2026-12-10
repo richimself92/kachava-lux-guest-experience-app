@@ -54,7 +54,8 @@ export class SettingsService {
 
   private toView(settings: ResortSettings): ResortSettingsView {
     const checkEveryMinutes = pmsSchedulerEveryMinutes();
-    return { ...settings, pms: { ...settings.pms, configured: this.pms.isConfigured(), checkEveryMinutes } };
+    const { vpoRateIds: _internal, ...pms } = settings.pms;
+    return { ...settings, pms: { ...pms, configured: this.pms.isConfigured(), checkEveryMinutes } };
   }
 }
 
