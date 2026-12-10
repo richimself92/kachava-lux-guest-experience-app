@@ -20,16 +20,16 @@ import { VillasService } from '../modules/villas/villas.service';
 import { ItemSpec } from './branding/branding.types';
 import { BRANDING_SERVICES } from './branding/services.data';
 import { BRANDING_SETTINGS } from './branding/settings.data';
-import { BRANDING_VILLAS } from './branding/villas.data';
+import { BRANDING_VILLA_WIFI, BRANDING_VILLAS } from './branding/villas.data';
 import { BrandingCatalogStep, CatalogReport, ItemReport, PROVISION_ACTOR, ServiceRefs } from './branding-catalog-step';
 import { PhotoLibrary } from './branding-photo-library';
 import { BrandingPhotoStep, PhotoReport } from './branding-photo-step';
-import { planVillas } from './branding-plan';
+import { planVillas, planVillaWifi } from './branding-plan';
 import { WelcomeSlidesReport, withServiceRefs } from './branding-portal-refs';
 
 export interface ProvisionReport {
   mode: 'dry-run' | 'apply';
-  villas: { created: string[]; updated: string[]; unchanged: number; conflicts: string[]; missing: string[] };
+  villas: { created: string[]; updated: string[]; unchanged: number; conflicts: string[]; missing: string[]; wifi: string[] };
   settings: { changed: string[] };
   services: CatalogReport;
   items: ItemReport;
@@ -104,8 +104,12 @@ export class BrandingProvisioner {
   }
 
   private async syncVillas(apply: boolean): Promise<ProvisionReport['villas']> {
-    const plan = planVillas(await this.deps.villaRepo.list(), BRANDING_VILLAS);
+    const existing = await this.deps.villaRepo.list();
+    const plan = planVillas(existing, BRANDING_VILLAS);
+    const wifi = planVillaWifi(existing, BRANDING_VILLA_WIFI);
     if (apply) {
+      // Through VillasService so open stays on the villa Wi-Fi follow it.
+      for (const u of wifi) await this.deps.villas.update(u.villa.villaId, { wifi: u.wifi }, PROVISION_ACTOR);
       for (const spec of plan.creates) await this.deps.villas.create(spec, PROVISION_ACTOR);
       for (const { villa, spec, fields } of plan.updates) {
         const patch = Object.fromEntries(fields.map((f) => [f, spec[f as keyof typeof spec]]));
@@ -118,6 +122,7 @@ export class BrandingProvisioner {
       unchanged: plan.unchanged.length,
       conflicts: plan.conflicts.map((v) => `${v.name} (${v.category})`),
       missing: plan.missing.map((v) => v.category),
+      wifi: wifi.map((u) => u.villa.name),
     };
   }
 

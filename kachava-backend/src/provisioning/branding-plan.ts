@@ -62,6 +62,21 @@ export function planVillas(existing: Villa[], specs: VillaSpec[]): VillaPlan {
   return plan;
 }
 
+export interface VillaWifiUpdate {
+  villa: Villa;
+  wifi: Villa['wifi'];
+}
+
+/** Villas named in [table] (any spacing or case) whose Wi-Fi differs from the official one. */
+export function planVillaWifi(existing: Villa[], table: Record<string, Villa['wifi']>): VillaWifiUpdate[] {
+  const official = new Map(Object.entries(table).map(([name, wifi]) => [normalizeName(name), wifi]));
+  return existing.flatMap((villa) => {
+    const wifi = official.get(normalizeName(villa.name));
+    const same = wifi && villa.wifi?.ssid === wifi.ssid && villa.wifi?.password === wifi.password;
+    return wifi && !same ? [{ villa, wifi: { ...wifi } }] : [];
+  });
+}
+
 /** The existing service with the canonical English name or one of its aliases. */
 export function matchService(existing: CatalogService[], entry: ProvisionedService): CatalogService | null {
   const names = new Set([entry.service.name.en, ...entry.aliases].map(normalizeName));

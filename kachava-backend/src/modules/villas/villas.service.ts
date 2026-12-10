@@ -5,6 +5,7 @@ import { creationAudit, definedFields, updateAudit } from '../../common/validati
 import { assertCatalogImages } from '../../domain/catalog/catalog-rules';
 import { CatalogImage, LocalizedText } from '../../domain/catalog/catalog.models';
 import { EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
+import { StayAggregate } from '../../domain/models/operations.models';
 import { Villa } from '../../domain/models/resort-config.models';
 import { PmsRoom } from '../../domain/pms/pms.models';
 import { heroImageOf, villaCategoryPreset } from '../../domain/villas/villa-policy';
@@ -81,15 +82,37 @@ export class VillasService {
       ...(heroImage === undefined ? {} : { heroImage: toHeroImage(heroImage) }),
       ...(highlights === undefined ? {} : { highlights: toHighlights(highlights) }),
     };
-    const updated = await this.villas.update(villaId, (current) => ({
-      ...current,
-      ...patch,
-      ...media,
-      wifi: patch.wifi ? { ...patch.wifi } : current.wifi,
-      pmsRoom: pmsRoom === undefined ? current.pmsRoom ?? null : toPmsRoom(pmsRoom),
-      ...updateAudit(actor),
-    }));
+    let previousWifi: Villa['wifi'] | null = null;
+    const updated = await this.villas.update(villaId, (current) => {
+      previousWifi = current.wifi;
+      return {
+        ...current,
+        ...patch,
+        ...media,
+        wifi: patch.wifi ? { ...patch.wifi } : current.wifi,
+        pmsRoom: pmsRoom === undefined ? current.pmsRoom ?? null : toPmsRoom(pmsRoom),
+        ...updateAudit(actor),
+      };
+    });
+    if (previousWifi && !sameWifi(previousWifi, updated.wifi)) {
+      await this.syncOpenStaysWifi(villaId, previousWifi, updated.wifi);
+    }
     return toView(updated, await this.inHouseGuests());
+  }
+
+  /**
+   * Open stays copy the villa Wi-Fi when created: they follow a new villa Wi-Fi, except stays staff
+   * gave their own credentials (they no longer match the villa's previous Wi-Fi).
+   */
+  private async syncOpenStaysWifi(villaId: string, from: Villa['wifi'], to: Villa['wifi']): Promise<void> {
+    const usesVillaWifi = (stay: StayAggregate) =>
+      stay.villaId === villaId && sameWifi(from, { ssid: stay.villaAccess.wifiSsid, password: stay.villaAccess.wifiPasscode });
+    const open = (await this.stays.listOpenStays(OPEN_STAY_LIMIT)).filter(usesVillaWifi);
+    for (const stay of open) {
+      await this.stays.updateStay(stay.stayId, (current) => usesVillaWifi(current)
+        ? { ...current, villaAccess: { ...current.villaAccess, wifiSsid: to.ssid, wifiPasscode: to.password } }
+        : current);
+    }
   }
 
   /** Villas referenced by stays keep their history: they can only be deactivated. */
@@ -124,6 +147,8 @@ export class VillasService {
     return new Map(open.filter((s) => s.status === 'ACTIVE_STAY').map((s) => [s.villaId, s.guestProfile.name]));
   }
 }
+
+const sameWifi = (a: Villa['wifi'], b: Villa['wifi']) => a.ssid === b.ssid && a.password === b.password;
 
 function toView(villa: Villa, guests: Map<string, string>): VillaView {
   return {

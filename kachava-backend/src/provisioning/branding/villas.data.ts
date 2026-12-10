@@ -39,3 +39,11 @@ export const BRANDING_VILLAS: VillaSpec[] = [
   ...series('Kuhul', 3, KUHUL),
   ...series('Náay', 2, NAAY),
 ];
+
+/**
+ * Official guest Wi-Fi of each villa (from the in-villa cards), by villa name; exact case matters. Applied
+ * to the existing villa with that name; open stays follow it (VillasService.update).
+ */
+export const BRANDING_VILLA_WIFI: Record<string, { ssid: string; password: string }> = Object.fromEntries(
+  [101, 102, 103, 104, 105, 106, 107, 108].map((n) => [`Villa ${n}`, { ssid: `Villa_${n}`, password: `Kachavalux${n}` }]),
+);
