@@ -191,9 +191,14 @@ void main() {
       expect(find.text('Choice saved'), findsOneWidget);
     });
 
-    testWidgets(
-        '1.2 wizard: explicit None, then one page per preference service',
-        (tester) async {
+    Future<void> chooseDiet(WidgetTester tester, String label) async {
+      await tester.tap(find.byKey(const Key('diet-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<FakeGuestApi> openPreferences(WidgetTester tester) async {
       final api = FakeGuestApi(catalog: fullCatalog());
       final c = await _controller(api);
       await _open(
@@ -202,11 +207,51 @@ void main() {
               controller: c,
               services: [_svc(c, 'pillow')],
               title: '1.2 Preferences'));
+      return api;
+    }
+
+    testWidgets('1.2 diet is a dropdown and allergies are tap-to-select chips',
+        (tester) async {
+      final api = await openPreferences(tester);
+      expect(find.byKey(const Key('diet-field')), findsNothing);
+      expect(find.byKey(const Key('allergies-field')), findsNothing);
+      await chooseDiet(tester, 'Pescatarian');
+      await tester.tap(find.byKey(const Key('allergy-peanuts')));
+      await tester.tap(find.byKey(const Key('allergy-shellfish')));
+      await tester.pump();
+      await _primary(tester);
+      expect(api.writes.first.$2, {
+        'dietary': 'Pescatarian',
+        'allergies': ['Peanuts', 'Shellfish'],
+      });
+    });
+
+    testWidgets('1.2 Other diet and Other allergy open a short text field',
+        (tester) async {
+      final api = await openPreferences(tester);
+      expect(find.byKey(const Key('diet-other')), findsNothing);
+      await chooseDiet(tester, 'Other');
+      await _primary(tester);
+      expect(find.text('Required'), findsOneWidget, reason: 'Other is empty');
+      await tester.enterText(find.byKey(const Key('diet-other')), 'Raw food');
+      await tester.tap(find.byKey(const Key('allergy-other')));
+      await tester.pump();
+      await tester.enterText(find.byKey(const Key('allergies-other')), 'Kiwi');
+      await _primary(tester);
+      expect(api.writes.first.$2, {
+        'dietary': 'Raw food',
+        'allergies': ['Kiwi'],
+      });
+    });
+
+    testWidgets(
+        '1.2 wizard: diet required, No restrictions, then one page per service',
+        (tester) async {
+      final api = await openPreferences(tester);
       expect(find.text('Step 1 of 2'), findsOneWidget);
       await _primary(tester);
       expect(find.text('Required'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('diet-none')));
-      await tester.pump();
+      await chooseDiet(tester, 'No restrictions');
       await _primary(tester);
       expect(api.writes.first.$1, 'preferences');
       expect(api.writes.first.$2, {'dietary': 'None', 'allergies': <String>[]});
@@ -234,6 +279,54 @@ void main() {
               core: core ?? CoreTask.flight));
       return (api, c);
     }
+
+    testWidgets('VPO stays get the included SUV instead of the paid one',
+        (tester) async {
+      final catalog = fullCatalog();
+      final trip = catalog.firstWhere((s) => s['serviceId'] == 'trip1');
+      trip['items'] = [
+        ...trip['items'] as List,
+        {
+          ...itemJson('suv-vpo',
+              nameEn: 'SUV', capacity: const {'passengers': 6, 'luggage': 6}),
+          'priceUSD': null,
+          'includedIn': ['VPO'],
+        },
+      ];
+      final api = FakeGuestApi(
+          stay: {...stayJson(), 'ratePlan': 'VPO'}, catalog: catalog);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              title: '1.1 Flight & transfer',
+              presetType: TripType.arrival,
+              core: CoreTask.flight));
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1482');
+      await _primary(tester);
+
+      expect(find.byKey(const Key('vehicle-suv')), findsNothing);
+      expect(find.byKey(const Key('vehicle-suv-vpo')), findsOneWidget);
+      expect(find.textContaining('Included in package ✓'), findsOneWidget);
+    });
+
+    testWidgets('1.1 opens with the transfer photo, only on the first page',
+        (tester) async {
+      await openTrip(tester);
+      expect(find.byKey(const Key('trip-hero')), findsOneWidget);
+      expect(find.bySemanticsLabel('Photo trip1'), findsOneWidget);
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _primary(tester);
+      expect(find.text('Step 2 of 4'), findsOneWidget);
+      expect(find.byKey(const Key('trip-hero')), findsNothing);
+    });
 
     testWidgets('4 pages with inline validation, Review, Send', (tester) async {
       final (api, _) = await openTrip(tester);

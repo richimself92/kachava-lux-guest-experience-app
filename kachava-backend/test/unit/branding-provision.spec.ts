@@ -11,14 +11,15 @@ import { UpdateSettingsDto } from '../../src/modules/settings/settings.dto';
 import { PortalContentInput } from '../../src/domain/portal/portal-content';
 import { withServiceRefs } from '../../src/provisioning/branding-portal-refs';
 import { ServiceRefs } from '../../src/provisioning/branding-catalog-step';
-import { CreateVillaDto } from '../../src/modules/villas/villa.dto';
+import { CreateVillaDto, VillaWifiDto } from '../../src/modules/villas/villa.dto';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { BRANDING_SETTINGS } from '../../src/provisioning/branding/settings.data';
-import { BRANDING_VILLAS } from '../../src/provisioning/branding/villas.data';
+import { BRANDING_VILLA_WIFI, BRANDING_VILLAS } from '../../src/provisioning/branding/villas.data';
 import {
   matchService,
   parseProvisionArgs,
   planVillas,
+  planVillaWifi,
 } from '../../src/provisioning/branding-plan';
 
 const AUDIT = { createdAt: 'x', createdBy: 'x', updatedAt: 'x', updatedBy: 'x' };
@@ -61,6 +62,18 @@ const coveredRefs = (without: string[] = []): ServiceRefs =>
 
 const WELCOME_KEYS = ['airport-luxury', 'yacht', 'golf', 'massage-relaxing', 'breakfast', 'fire-and-gather'];
 const words = (text: string) => text.trim().split(/\s+/).length;
+
+describe('Branding data: villa Wi-Fi', () => {
+  it('test_officialWifi_villa101to108_exactCase', () => {
+    expect(BRANDING_VILLA_WIFI).toEqual(Object.fromEntries(
+      [101, 102, 103, 104, 105, 106, 107, 108].map((n) => [`Villa ${n}`, { ssid: `Villa_${n}`, password: `Kachavalux${n}` }]),
+    ));
+  });
+
+  it.each(Object.entries(BRANDING_VILLA_WIFI))('test_wifi_%s_passesTheAdminDto', (_name, wifi) => {
+    expect(errorsOf(VillaWifiDto, wifi)).toEqual([]);
+  });
+});
 
 describe('Branding data: welcome modal', () => {
   const modal = () => BRANDING_SETTINGS.portalContent!.welcomeModal!;
@@ -215,6 +228,31 @@ describe('Branding data: service catalog', () => {
     }
   });
 
+  it('test_breakfastMenu_the14OfficialDishes_inMenuOrder_bilingual_byCategory', () => {
+    const dishes = byKey('breakfast').items;
+    expect(dishes.map((d) => d.name.en)).toEqual([
+      'Tropical Garden', 'Chia · Coconut & Cacao', 'Jungle Açaí', 'Kachava Bakery Basket',
+      'Mexican Vanilla Croissant', 'Kachava Chilaquiles · Huevo', 'Kachava Chilaquiles · Pollo',
+      'Motuleños of the Peninsula', 'Maya Garden Omelette', 'Eggs Your Way',
+      'Avocado Toast · Pepita & Hoja Santa', 'Yucatán Benedict', 'French Toast · Coconut & Vanilla', 'Cacao Waffle',
+    ]);
+    expect(dishes.map((d) => d.order)).toEqual(dishes.map((_, i) => i + 1));
+    expect([...new Set(dishes.map((d) => d.category))]).toEqual([
+      'Fresh & Bowls', 'Bakery', 'Eggs & Yucatecan Signatures', 'Sweet Griddle',
+    ]);
+    for (const dish of dishes) {
+      expect(dish.sku).toMatch(/^BREAKFAST-[A-Z-]+$/);
+      expect(dish.name.es.trim() && dish.description?.en?.trim() && dish.description?.es?.trim()).toBeTruthy();
+    }
+  });
+
+  it('test_breakfastDishes_inventNoPrice_soStaffPricesAreKept_andStandardStaysPay', () => {
+    const breakfast = byKey('breakfast');
+    expect(breakfast.items.every((d) => !('priceUSD' in d))).toBe(true);
+    expect(breakfast.service.pricing).toMatchObject({ chargeToFolio: true });
+    expect(breakfast.service.pricing.mode).not.toBe('INCLUDED');
+  });
+
   it('test_vpoInclusions_breakfastYachtGrillGolf_andBeachClubIncluded', () => {
     expect(byKey('breakfast').service.packageInclusions).toEqual([
       expect.objectContaining({ ratePlan: 'VPO', quantity: 1, perNight: true }),
@@ -276,6 +314,19 @@ describe('Branding plan', () => {
     expect(plan.creates).toEqual([]);
     expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa 107']);
     expect(plan.missing.map((m) => m.category)).toEqual(['Ka’an VIP']);
+  });
+
+  it('test_planVillaWifi_setsOfficialWifi_byVillaName_only', () => {
+    const existing = [
+      villa('Villa 104', "Ka'an", { wifi: { ssid: 'Villa 104', password: '12345678' } }),
+      villa(' villa  105 ', 'Kuhul', { wifi: { ssid: 'x', password: 'y' } }),
+      villa('Villa 106', 'Náay', { wifi: { ssid: 'Villa_106', password: 'Kachavalux106' } }),
+      villa('Villa Selva', 'Jungle', { wifi: { ssid: 'Kachava-selva', password: 'lux-selva-2026' } }),
+    ];
+    expect(planVillaWifi(existing, BRANDING_VILLA_WIFI).map((u) => [u.villa.villaId, u.wifi])).toEqual([
+      ['Villa 104', { ssid: 'Villa_104', password: 'Kachavalux104' }],
+      [' villa  105 ', { ssid: 'Villa_105', password: 'Kachavalux105' }],
+    ]);
   });
 
   it('test_planVillas_upToDateVillas_areUnchanged', () => {

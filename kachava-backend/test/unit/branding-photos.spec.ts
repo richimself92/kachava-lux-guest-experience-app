@@ -3,14 +3,31 @@ import * as os from 'os';
 import * as path from 'path';
 import { CatalogImageStoragePort } from '../../src/domain/ports/repository.ports';
 import { BRANDING_PHOTO_PREFIX, brandingPhotoPath, LocalPhotoLibrary } from '../../src/provisioning/branding-photo-library';
-import { SERVICE_PHOTOS, VILLA_PHOTO, PhotoSpec } from '../../src/provisioning/branding/photos.data';
+import { ITEM_PHOTOS, SERVICE_PHOTOS, VILLA_PHOTO, PhotoSpec } from '../../src/provisioning/branding/photos.data';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { GALLERY_MAX_IMAGES } from '../../src/domain/catalog/catalog.models';
 
 const allPhotos = (): PhotoSpec[] => [
   ...Object.values(SERVICE_PHOTOS).flatMap((set) => [set.cover, ...set.gallery]),
+  ...Object.values(ITEM_PHOTOS).flatMap((bySku) => Object.values(bySku)),
   VILLA_PHOTO,
 ];
+
+describe('Branding photos: menu items', () => {
+  it('test_everyItemPhoto_targetsAProvisionedItemOfItsService', () => {
+    for (const [key, bySku] of Object.entries(ITEM_PHOTOS)) {
+      const skus = new Set(BRANDING_SERVICES.find((s) => s.key === key)?.items.map((i) => i.sku));
+      expect(Object.keys(bySku).filter((sku) => !skus.has(sku))).toEqual([]);
+    }
+  });
+
+  it('test_breakfastDishes_photographed_fromTheFoodSession_onePhotoPerDish', () => {
+    const photos = Object.values(ITEM_PHOTOS.breakfast);
+    expect(photos.length).toBeGreaterThanOrEqual(12);
+    expect(photos.every((p) => p.file.startsWith('services/food/'))).toBe(true);
+    expect(new Set(photos.map((p) => p.file)).size).toBe(photos.length);
+  });
+});
 
 describe('Branding photos: selection', () => {
   it('test_everyPhotoSet_targetsAProvisionedService', () => {

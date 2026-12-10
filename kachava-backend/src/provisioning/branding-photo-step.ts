@@ -1,12 +1,13 @@
-import { CatalogImage, CatalogService } from '../domain/catalog/catalog.models';
+import { CatalogImage, CatalogItem, CatalogService } from '../domain/catalog/catalog.models';
 import { Villa } from '../domain/models/resort-config.models';
 import { heroImageOf } from '../domain/villas/villa-policy';
-import { ServiceRepositoryPort, VillaRepositoryPort } from '../domain/ports/repository.ports';
+import { ServiceItemRepositoryPort, ServiceRepositoryPort, VillaRepositoryPort } from '../domain/ports/repository.ports';
 import { CatalogAdminService } from '../modules/catalog/catalog-admin.service';
+import { UpdateItemDto } from '../modules/catalog/dto/item.dto';
 import { UpdateServiceDto } from '../modules/catalog/dto/service.dto';
 import { UpdateVillaDto } from '../modules/villas/villa.dto';
 import { VillasService } from '../modules/villas/villas.service';
-import { PhotoSet, PhotoSpec, SERVICE_PHOTOS, VILLA_PHOTO } from './branding/photos.data';
+import { ITEM_PHOTOS, PhotoSet, PhotoSpec, SERVICE_PHOTOS, VILLA_PHOTO } from './branding/photos.data';
 import { BRANDING_SERVICES } from './branding/services.data';
 import { ProvisionedService } from './branding/branding.types';
 import { PROVISION_ACTOR, ServiceRefs } from './branding-catalog-step';
@@ -30,6 +31,7 @@ export interface PhotoStepDeps {
   villas: VillasService;
   serviceRepo: ServiceRepositoryPort;
   villaRepo: VillaRepositoryPort;
+  itemRepo: ServiceItemRepositoryPort;
 }
 
 interface Upload { file: string; image: CatalogImage }
@@ -55,6 +57,7 @@ export class BrandingPhotoStep {
       const cover = await this.syncService(entry, photos, ref.id, current);
       if (cover) refs.set(entry.key, { id: ref.id, cover });
     }
+    for (const entry of BRANDING_SERVICES) await this.syncItems(entry, refs.get(entry.key)?.id ?? null);
     for (const villa of await this.deps.villaRepo.list()) await this.syncVilla(villa);
   }
 
@@ -76,6 +79,28 @@ export class BrandingPhotoStep {
     await this.assign(name, uploads, () => this.deps.catalog.updateService(
       id as string, { cover, gallery, ...(activate ? { status: 'ACTIVE' } : {}) } as UpdateServiceDto, PROVISION_ACTOR));
     return cover;
+  }
+
+  /** Menu item photos by SKU (items without an image, or with a bank one); staff uploads are kept. */
+  private async syncItems(entry: ProvisionedService, serviceId: string | null): Promise<void> {
+    const bySku = ITEM_PHOTOS[entry.key];
+    if (!bySku || !serviceId) return;
+    for (const item of await this.deps.itemRepo.list({ serviceId })) {
+      const spec = item.sku ? bySku[item.sku] : undefined;
+      if (spec) await this.syncItem(entry, serviceId, item, spec);
+    }
+  }
+
+  private async syncItem(entry: ProvisionedService, serviceId: string, item: CatalogItem, spec: PhotoSpec): Promise<void> {
+    const name = `${entry.service.name.en} · ${item.name.en}`;
+    if (!isOwned([item.image])) {
+      this.report.kept.push(name);
+      return;
+    }
+    const uploads = this.usable(`services/${entry.key}/items`, [spec], spec);
+    if (uploads.length === 0 || sameImages([item.image], uploads)) return;
+    await this.assign(name, uploads, () => this.deps.catalog.updateItem(
+      serviceId, item.itemId, { image: uploads[0].image } as UpdateItemDto, PROVISION_ACTOR));
   }
 
   private async syncVilla(villa: Villa): Promise<void> {

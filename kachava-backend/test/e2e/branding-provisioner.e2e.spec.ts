@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { SERVICE_PHOTOS, VILLA_PHOTO } from '../../src/provisioning/branding/photos.data';
+import { ITEM_PHOTOS, SERVICE_PHOTOS, VILLA_PHOTO } from '../../src/provisioning/branding/photos.data';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { brandingPhotoPath, PhotoLibrary } from '../../src/provisioning/branding-photo-library';
 import { BrandingProvisioner } from '../../src/provisioning/branding-provisioner';
@@ -72,6 +72,18 @@ describe('Master Branding Provisioner', () => {
     expect(again.services).toMatchObject({ created: [], updated: [], unchanged: BRANDING_SERVICES.length });
     expect(again.items).toMatchObject({ created: 0, updated: 0 });
     expect(again.settings.changed).toEqual([]);
+  });
+
+  it('test_apply_setsTheOfficialWifi_onVillasNamedVilla101to108', async () => {
+    await villa('Villa 104', "Ka'an");
+
+    const dry = await provisioner.run({ apply: false });
+    expect(dry.villas.wifi).toEqual(['Villa 104']);
+    await provisioner.run({ apply: true });
+
+    const stored = (await get('/villas?pageSize=50')).find((v: any) => v.name === 'Villa 104');
+    expect(stored.wifi).toEqual({ ssid: 'Villa_104', password: 'Kachavalux104' });
+    expect((await provisioner.run({ apply: true })).villas.wifi).toEqual([]);
   });
 
   it('test_existingRecords_keepNamesCoversAndStatus', async () => {
@@ -202,6 +214,27 @@ describe('Master Branding Provisioner', () => {
         expect(slide.imageUrlOrPath).toBe(target.cover.storagePath);
       }
       expect(report.welcomeModal.hidden).toEqual([]);
+    });
+
+    it('test_apply_photographsTheBreakfastDishes_butKeepsAStaffDishPhoto', async () => {
+      await provisioner.run({ apply: true });
+      const breakfast = (await allServices()).find((s) => s.name.en === 'Gourmet Chef In-Villa Breakfast')!;
+      const dishes = async () => (await get(`/services/${breakfast.id}/items?pageSize=50`)) as Array<Record<string, any>>;
+      const waffle = (await dishes()).find((d) => d.sku === 'BREAKFAST-CACAO-WAFFLE')!;
+      await request(t.server()).patch(`${ADMIN}/services/${breakfast.id}/items/${waffle.id}`)
+        .set(await t.adminHeaders()).send({ image: { ...COVER, storagePath: 'catalog/services/items/staff.jpg' } }).expect(200);
+
+      const report = await provisioner.run({ apply: true, photos: fakeLibrary() });
+
+      const bySku = new Map((await dishes()).map((d) => [d.sku, d]));
+      const tropical = ITEM_PHOTOS.breakfast['BREAKFAST-TROPICAL-GARDEN'];
+      expect(bySku.get('BREAKFAST-TROPICAL-GARDEN')!.image).toMatchObject({
+        storagePath: brandingPhotoPath('services/breakfast/items', tropical.file), alt: tropical.alt,
+      });
+      expect(bySku.get('BREAKFAST-CACAO-WAFFLE')!.image.storagePath).toBe('catalog/services/items/staff.jpg');
+      expect(report.photos?.kept).toContain('Gourmet Chef In-Villa Breakfast · Cacao Waffle');
+      const again = await provisioner.run({ apply: true, photos: fakeLibrary() });
+      expect(again.photos?.uploaded).toBe(0);
     });
 
     it('test_staffPhotos_areKept', async () => {

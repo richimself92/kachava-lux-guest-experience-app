@@ -6,6 +6,7 @@ import {
   KIND_DETAIL_FIELD,
   KindDetailField,
   LocalizedText,
+  RatePlan,
   ServiceKind,
   ServiceKindDetails,
   ServiceSnapshot,
@@ -253,6 +254,8 @@ export interface GuestCatalogItem {
   order: number;
   pricingUnit: CatalogItem['pricingUnit'];
   portionOzOptions: number[];
+  /** Rate plans whose package inclusion names this very item (e.g. the VPO-included vehicle). */
+  includedIn: RatePlan[];
 }
 
 export type GuestCatalogService = Pick<
@@ -267,7 +270,9 @@ export type GuestCatalogService = Pick<
   items: GuestCatalogItem[];
 };
 
-export function toGuestCatalogItem(stored: CatalogItem, urlOf: ImageUrlResolver): GuestCatalogItem {
+export function toGuestCatalogItem(
+  stored: CatalogItem, urlOf: ImageUrlResolver, includedIn: RatePlan[] = [],
+): GuestCatalogItem {
   const item = withItemDefaults(stored);
   return structuredClone({
     id: item.itemId,
@@ -287,7 +292,13 @@ export function toGuestCatalogItem(stored: CatalogItem, urlOf: ImageUrlResolver)
     order: item.order,
     pricingUnit: item.pricingUnit,
     portionOzOptions: item.portionOzOptions,
+    includedIn,
   });
+}
+
+function plansIncluding(service: CatalogService, itemId: string): RatePlan[] {
+  const plans = (service.packageInclusions ?? []).filter((i) => i.itemId === itemId).map((i) => i.ratePlan);
+  return [...new Set(plans)];
 }
 
 /** Guest-safe allow-list projection: no operation block, no audit, no internal notes. */
@@ -325,6 +336,6 @@ export function toGuestCatalogService(
     transport: s.transport,
     items: [...activeItems]
       .sort((a, b) => a.order - b.order)
-      .map((item) => toGuestCatalogItem(item, urlOf)),
+      .map((item) => toGuestCatalogItem(item, urlOf, plansIncluding(s, item.itemId))),
   };
 }

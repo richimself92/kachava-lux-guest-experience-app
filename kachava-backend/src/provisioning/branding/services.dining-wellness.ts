@@ -1,3 +1,4 @@
+import { BREAKFAST_MENU } from './breakfast-menu.data';
 import { ProvisionedService } from './branding.types';
 import { bespokeChoice, bookingForm, byItem, included, inclusion, item, onRequest, service } from './service-builders';
 
@@ -9,7 +10,7 @@ const dining = (kind: 'BREAKFAST' | 'SPECIAL_MENU') => ({
 export const DINING_SERVICES: ProvisionedService[] = [
   service({ key: 'breakfast', aliases: ['In-villa breakfast'], order: 10,
     name: ['Gourmet Chef In-Villa Breakfast', 'Desayuno gourmet del chef en tu villa'],
-    short: ['Every morning with the VPO package', 'Cada mañana con el paquete VPO'] },
+    short: ['Every morning with the VPO package', 'Cada mañana con el paquete VPO'], items: BREAKFAST_MENU },
   { ...dining('BREAKFAST'), pricing: onRequest(), packageInclusions: [inclusion('VPO', 1, { perNight: true })] }),
   service({ key: 'fire-and-gather', aliases: ['Fire & Gather — Private Rooftop Grill'], order: 20,
     name: ['Fire & Gather Rooftop Grill', 'Fire & Gather: asador en la azotea'],

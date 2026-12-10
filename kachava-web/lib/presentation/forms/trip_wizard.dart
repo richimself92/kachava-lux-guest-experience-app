@@ -35,6 +35,9 @@ class TripWizard extends StatefulWidget {
 }
 
 class _TripWizardState extends State<TripWizard> {
+  /// The vehicles this stay's rate plan is offered (VPO: the included ones).
+  late final CatalogService _service = widget.service
+      .forRatePlan(widget.controller.stay?.ratePlan ?? 'STANDARD');
   late TripDraft _d;
   int _page = 0;
   bool _busy = false;
@@ -47,9 +50,8 @@ class _TripWizardState extends State<TripWizard> {
       _origin,
       _destination;
 
-  String get _draftKey =>
-      widget.core?.id ?? 'section:${widget.service.section}';
-  bool get _airportService => widget.service.airportCodes.isNotEmpty;
+  String get _draftKey => widget.core?.id ?? 'section:${_service.section}';
+  bool get _airportService => _service.airportCodes.isNotEmpty;
 
   @override
   void initState() {
@@ -58,8 +60,8 @@ class _TripWizardState extends State<TripWizard> {
         (_airportService ? TripType.arrival : TripType.local);
     final saved = widget.controller.readDraft(_draftKey);
     _d = saved == null ? TripDraft(type) : TripDraft.fromJson(type, saved);
-    if (_d.airport == null && widget.service.airportCodes.length == 1) {
-      _d.airport = widget.service.airportCodes.single;
+    if (_d.airport == null && _service.airportCodes.length == 1) {
+      _d.airport = _service.airportCodes.single;
     }
     if (saved == null) {
       _d.passengers = (widget.controller.stay?.guestsCount ?? 1).clamp(1, 100);
@@ -103,8 +105,8 @@ class _TripWizardState extends State<TripWizard> {
     setState(() => _d = TripDraft.fromJson(type, old));
   }
 
-  Map<String, FormIssue> get _issues => validateTripPage(
-      _d, _page, widget.service, widget.controller.clock.nowWall());
+  Map<String, FormIssue> get _issues =>
+      validateTripPage(_d, _page, _service, widget.controller.clock.nowWall());
 
   void _next() {
     _sync();
@@ -147,8 +149,8 @@ class _TripWizardState extends State<TripWizard> {
 
   Future<void> _send() async {
     final l10n = widget.controller.l10n;
-    final invalid = firstInvalidTripPage(
-        _d, widget.service, widget.controller.clock.nowWall());
+    final invalid =
+        firstInvalidTripPage(_d, _service, widget.controller.clock.nowWall());
     if (invalid != null) {
       setState(() {
         _page = invalid;
@@ -161,7 +163,7 @@ class _TripWizardState extends State<TripWizard> {
       _error = null;
     });
     final result =
-        await widget.controller.createTrip(tripPayload(_d, widget.service));
+        await widget.controller.createTrip(tripPayload(_d, _service));
     if (!mounted) return;
     switch (result) {
       case ApiOk():
@@ -207,7 +209,7 @@ class _TripWizardState extends State<TripWizard> {
             TripGroup(
               l10n: widget.controller.l10n,
               draft: _d,
-              service: widget.service,
+              service: _service,
               issueOf: _issue,
               update: setState,
             ),
@@ -216,7 +218,7 @@ class _TripWizardState extends State<TripWizard> {
             TripReview(
               l10n: widget.controller.l10n,
               draft: _d,
-              service: widget.service,
+              service: _service,
               onEdit: () => setState(() => _page = 0),
             ),
           ],
@@ -231,7 +233,15 @@ class _TripWizardState extends State<TripWizard> {
       if (_airportService) ...[TripType.arrival, TripType.departure],
       TripType.local
     ];
+    final cover = _service.cover;
     return [
+      // The transfer's own photo (admin catalog cover) sets the scene.
+      if (cover != null)
+        Padding(
+          key: const Key('trip-hero'),
+          padding: const EdgeInsets.only(bottom: 16),
+          child: ServicePhoto(image: cover, l10n: l10n),
+        ),
       if (widget.presetType == null && types.length > 1)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -295,7 +305,7 @@ class _TripWizardState extends State<TripWizard> {
           key: const Key('trip-airport'),
           initialValue: _d.airport,
           items: [
-            for (final code in widget.service.airportCodes)
+            for (final code in _service.airportCodes)
               DropdownMenuItem(value: code, child: Text(code)),
           ],
           onChanged: (v) => setState(() => _d.airport = v),

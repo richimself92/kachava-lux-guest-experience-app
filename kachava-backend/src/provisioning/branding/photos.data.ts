@@ -51,6 +51,7 @@ export const SERVICE_PHOTOS: Record<string, PhotoSet> = {
     photo(`${ROOF}/KG_ROOF61.jpg`, 'Kids jumping into the rooftop plunge pool', 'Niños saltando a la alberca de la azotea'),
   ),
   'private-chef-dinner': set(
+    photo(`${DINNER}/KG_ROMANTICDINNER10.jpg`, 'A couple toasting with champagne at a candlelit dinner in the villa', 'Una pareja brindando con champaña en una cena a la luz de las velas en la villa'),
     photo(`${DINNER}/KG_ROMANTICDINNER2.jpg`, 'Candlelit table with rose petals and a chocolate cake', 'Mesa a la luz de las velas con pétalos de rosa y pastel de chocolate'),
     photo(`${DINNER}/KG_ROMANTICDINNER1.jpg`, 'Roses and champagne on ice', 'Rosas y champaña en hielo'),
     photo(`${DINNER}/KG_ROMANTICDINNER14.jpg`, 'Chocolate cake with berries', 'Pastel de chocolate con frutos rojos'),
@@ -139,6 +140,27 @@ export const SERVICE_PHOTOS: Record<string, PhotoSet> = {
   laundry: set(
     photo(`${VILLA_101}/KG_101_62.jpg`, 'Washer and dryer in the villa', 'Lavadora y secadora en la villa'),
   ),
+};
+
+/**
+ * Menu item photos, by service provisioning key and item SKU (checked dish by dish against the food
+ * session). Dishes without a photo of their own are left out: no stand-in photos.
+ */
+export const ITEM_PHOTOS: Record<string, Record<string, PhotoSpec>> = {
+  breakfast: {
+    'BREAKFAST-TROPICAL-GARDEN': photo(`${FOOD}/22092026-A7403868.jpg`, 'Tropical fruit plate with dragon fruit, kiwi and berries', 'Plato de fruta tropical con pitaya, kiwi y frutos rojos'),
+    'BREAKFAST-BAKERY-BASKET': photo(`${FOOD}/22092026-A7403927.jpg`, 'Croissants and a chocolate muffin on a wooden stand', 'Croissants y muffin de chocolate en base de madera'),
+    'BREAKFAST-VANILLA-CROISSANT': photo(`${FOOD}/22092026-A7403930.jpg`, 'Freshly baked filled croissants', 'Croissants rellenos recién horneados'),
+    'BREAKFAST-CHILAQUILES-HUEVO': photo(`${FOOD}/22092026-A7403903.jpg`, 'Green chilaquiles with two fried eggs', 'Chilaquiles verdes con dos huevos estrellados'),
+    'BREAKFAST-CHILAQUILES-POLLO': photo(`${FOOD}/22092026-A7403900.jpg`, 'Green chilaquiles with refried beans and crema', 'Chilaquiles verdes con frijoles refritos y crema'),
+    'BREAKFAST-MOTULENOS': photo(`${FOOD}/22092026-A7403907.jpg`, 'Huevos motuleños in tomato sauce with sweet plantain', 'Huevos motuleños en salsa de jitomate con plátano macho'),
+    'BREAKFAST-MAYA-OMELETTE': photo(`${FOOD}/22092026-A7403862.jpg`, 'Omelette with a fresh garden salad and edible flowers', 'Omelette con ensalada fresca y flores comestibles'),
+    'BREAKFAST-EGGS-YOUR-WAY': photo(`${FOOD}/22092026-A7403886.jpg`, 'Poached eggs with fresh greens and chiles', 'Huevos pochados con hojas frescas y chiles'),
+    'BREAKFAST-AVOCADO-TOAST': photo(`${FOOD}/22092026-A7403889.jpg`, 'Toast topped with an egg, avocado and microgreens', 'Pan tostado con huevo, aguacate y germinados'),
+    'BREAKFAST-YUCATAN-BENEDICT': photo(`${FOOD}/22092026-A7403882.jpg`, 'Cochinita Benedict eggs with hollandaise', 'Huevos benedictinos con cochinita y salsa holandesa'),
+    'BREAKFAST-FRENCH-TOAST': photo(`${FOOD}/22092026-A7403923.jpg`, 'French toast with banana, berries and chocolate', 'Pan francés con plátano, frutos rojos y chocolate'),
+    'BREAKFAST-CACAO-WAFFLE': photo(`${FOOD}/22092026-A7403914.jpg`, 'Cacao waffles with berries and cocoa', 'Waffles de cacao con frutos rojos y cacao'),
+  },
 };
 
 /**

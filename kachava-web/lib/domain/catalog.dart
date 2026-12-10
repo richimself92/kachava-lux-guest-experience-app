@@ -246,6 +246,7 @@ class CatalogItem {
     this.capacity,
     this.pricingUnit = PricingUnit.item,
     this.portionOzOptions = const [],
+    this.includedIn = const [],
   });
 
   factory CatalogItem.fromJson(Json json) {
@@ -270,6 +271,7 @@ class CatalogItem {
             : const [])
           if (asInt(v) case final int oz when oz > 0) oz,
       ],
+      includedIn: asStringList(json['includedIn']),
     );
   }
 
@@ -284,6 +286,12 @@ class CatalogItem {
 
   /// Oz per portion the guest may pick (OZ items only).
   final List<int> portionOzOptions;
+
+  /// Rate plans (`STANDARD`, `VPO`) whose package includes this very item.
+  final List<String> includedIn;
+
+  /// Offered only through a package (no price of its own), e.g. the VPO vehicle.
+  bool get packageOnly => includedIn.isNotEmpty && priceUSD == null;
 
   bool get byWeight => pricingUnit == PricingUnit.oz;
 
@@ -413,6 +421,49 @@ class CatalogService {
       health: kind == 'WELLNESS',
     );
   }
+
+  /// The items a stay of [ratePlan] is offered: package-only items only on
+  /// their plans, where they replace the priced item of the same name.
+  CatalogService forRatePlan(String ratePlan) {
+    final offered = items
+        .where((i) => !i.packageOnly || i.includedIn.contains(ratePlan))
+        .toList();
+    String key(CatalogItem i) => i.name.en.trim().toLowerCase();
+    final included = {
+      for (final i in offered)
+        if (i.packageOnly) key(i)
+    };
+    return _withItems([
+      for (final i in offered)
+        if (i.packageOnly || !included.contains(key(i))) i,
+    ]);
+  }
+
+  CatalogService _withItems(List<CatalogItem> items) => CatalogService(
+        id: id,
+        section: section,
+        usageType: usageType,
+        name: name,
+        kind: kind,
+        shortDescription: shortDescription,
+        description: description,
+        tags: tags,
+        order: order,
+        cover: cover,
+        gallery: gallery,
+        pricing: pricing,
+        availability: availability,
+        guestInfo: guestInfo,
+        guestForm: guestForm,
+        items: items,
+        ageConfirmationRequired: ageConfirmationRequired,
+        askSubstitutions: askSubstitutions,
+        multipleChoice: multipleChoice,
+        changeDeadlineHours: changeDeadlineHours,
+        airportCodes: airportCodes,
+        meetingPoint: meetingPoint,
+        healthQuestions: healthQuestions,
+      );
 
   /// Cover first, then the gallery (max 8).
   List<CatalogImage> get photos => [if (cover != null) cover!, ...gallery];
