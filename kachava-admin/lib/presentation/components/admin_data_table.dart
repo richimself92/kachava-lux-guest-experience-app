@@ -4,6 +4,7 @@ import '../../core/admin_list_strings.dart';
 import '../../core/admin_theme.dart';
 import '../../domain/list_query.dart';
 import 'focus_ring.dart';
+import 'info_tooltip.dart';
 import 'list/admin_table_column.dart';
 
 export 'list/admin_table_column.dart';
@@ -148,16 +149,24 @@ class _AdminTableHeader<T> extends StatelessWidget {
                       c.numeric ? Alignment.centerRight : Alignment.centerLeft,
                   child: c.sortable && onSort != null
                       ? _sortButton(c)
-                      : Text(c.label.toUpperCase(),
-                          style: _style,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
+                      : _plainLabel(c),
                 ),
               ),
             ),
         ]),
       ),
     );
+  }
+
+  Widget _plainLabel(AdminTableColumn<T> column) {
+    final label = Text(column.label.toUpperCase(),
+        style: _style, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final info = column.info;
+    if (info == null) return label;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: label),
+      InfoTooltip(info),
+    ]);
   }
 
   Widget _sortButton(AdminTableColumn<T> column) {

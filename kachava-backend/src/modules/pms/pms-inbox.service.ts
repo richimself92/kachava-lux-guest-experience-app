@@ -63,7 +63,12 @@ export class PmsInboxService {
         email: reservation.email ?? undefined, phone: reservation.phone ?? undefined,
       },
       staff,
-      { pms: { provider: PMS_PROVIDER, reservationId, syncedAt: this.clock.now().toISOString(), conflict: null } },
+      {
+        pms: {
+          provider: PMS_PROVIDER, reservationId, syncedAt: this.clock.now().toISOString(), conflict: null,
+          origin: reservation.origin ?? null,
+        },
+      },
     );
     await this.reservations.save({ ...reservation, stayId: created.stay.stayId, inboxStatus: 'LINKED' });
     return created;

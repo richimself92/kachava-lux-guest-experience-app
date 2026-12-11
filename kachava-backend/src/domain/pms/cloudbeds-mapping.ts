@@ -1,3 +1,4 @@
+import { bookingOriginOf } from './booking-origin';
 import {
   CloudbedsGuest,
   CloudbedsGuestRoom,
@@ -23,6 +24,7 @@ export function toPmsReservation(
   vpoRateIds: ReadonlySet<string> = new Set(),
 ): PmsReservation {
   const { name, guest, holder } = stayingGuest(raw);
+  const plan = ratePlanOf(raw, vpoRateIds);
   return {
     reservationId: String(raw.reservationID),
     provider: PMS_PROVIDER,
@@ -37,11 +39,13 @@ export function toPmsReservation(
     roomId: firstRoomId(raw.rooms),
     roomTypeName: textOrNull(raw.rooms?.[0]?.roomTypeName),
     sourceName: textOrNull(raw.sourceName),
+    sourceId: textOrNull(raw.sourceID),
+    origin: bookingOriginOf(raw, plan.ratePlan ?? 'STANDARD'),
     modifiedAt: toIsoInstant(raw.dateModified, link.syncedAt),
     syncedAt: link.syncedAt,
     stayId: link.stayId,
     inboxStatus: inboxStatusFor(raw.status, link.stayId),
-    ...ratePlanOf(raw, vpoRateIds),
+    ...plan,
   };
 }
 

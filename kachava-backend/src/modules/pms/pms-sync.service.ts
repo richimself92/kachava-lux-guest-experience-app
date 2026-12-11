@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
+import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
 import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
@@ -60,11 +61,14 @@ export class PmsSyncService {
   async syncNow(): Promise<PmsSyncResult> {
     if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
     const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
-    const fetched = await this.fetch(await this.settings.get());
-    const vpoRateIds = await this.guarded(() => this.vpoRateIds(fetched));
+    const current = await this.settings.get();
+    const fetched = await this.fetch(current);
+    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched)));
     run.summary.fetched = fetched.length;
-    for (const raw of fetched) await this.syncOne(raw, run, vpoRateIds);
-    await this.recordOutcome({ lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null });
+    for (const raw of fetched) await this.syncOne(raw, run, new Set(vpoRateIds));
+    await this.recordOutcome({
+      lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null, vpoRateIds,
+    });
     for (const change of dedupe(run.changes)) await this.publisher.publish(change);
     return { ...run.summary, lastSyncAt: run.at };
   }
@@ -82,12 +86,15 @@ export class PmsSyncService {
     return this.guarded(() => this.cloudbeds.fetchReservations(window));
   }
 
-  /** Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). */
-  private async vpoRateIds(fetched: CloudbedsReservation[]): Promise<Set<string>> {
-    if (fetched.length === 0) return new Set();
+  /**
+   * Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). Cloudbeds
+   * only lists rates on sale in the range, so the caller merges them with the ones already known.
+   */
+  private async vpoRateIds(fetched: CloudbedsReservation[]): Promise<string[]> {
+    if (fetched.length === 0) return [];
     const startDate = fetched.map((r) => r.startDate).sort()[0];
     const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
-    return new Set(await this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate }));
+    return this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate });
   }
 
   /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/booking_origin_strings.dart';
 import '../../../core/pms_strings.dart';
 import '../../../core/resort_time.dart';
 import '../../../core/theme/kachava_tokens.dart';
@@ -136,7 +137,10 @@ class _PmsAssignPanelState extends State<PmsAssignPanel> {
         FactRow(
             label: _s.guests, value: _s.guestsValue(_r.adults, _r.children)),
         FactRow(label: _s.roomType, value: _orDash(_s.roomValue(_r))),
-        FactRow(label: _s.source, value: _r.sourceName ?? '—'),
+        FactRow(
+            label: _s.source,
+            value: BookingOriginStrings(widget.isEs)
+                .source(_r.origin, _r.sourceName)),
         FactRow(
             label: _s.cloudbedsStatusLabel,
             value: _s.cloudbedsStatus(_r.status)),

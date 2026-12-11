@@ -151,6 +151,7 @@ export class ReservationsService {
       dateField: DATE_FIELDS[query.sort.field],
       status: dto.status,
       villaId: dto.villaId,
+      origin: dto.origin,
       from: dto.from,
       to: dto.to,
       q: query.q,

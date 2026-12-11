@@ -64,6 +64,21 @@ describe('FirestoreStayRepository bounded queries', () => {
     expect(leaving.map((s) => s.stayId)).toEqual(['s4']);
   });
 
+  it('test_pageStays_byOrigin_filtersOnTheStoredChannel', async () => {
+    const pms = { provider: 'CLOUDBEDS' as const, reservationId: 'CB-9', syncedAt: 'x', conflict: null };
+    await repo.createStay(stay('s4', { pms: { ...pms, origin: { channel: 'OTA', label: 'Expedia' } } }));
+    await repo.createStay(stay('s5', { pms: { ...pms, reservationId: 'CB-10' } }));
+
+    const ota = await repo.pageStays({ page: 1, pageSize: 10, direction: 'asc', origin: 'OTA' });
+    const manual = await repo.pageStays({ page: 1, pageSize: 10, direction: 'asc', origin: 'MANUAL' });
+
+    expect(ota.data.map((s) => s.stayId)).toEqual(['s4']);
+    expect(manual.data.map((s) => s.stayId).sort()).toEqual(['s1', 's2', 's3']);
+    expect(fake.store('stays').get('s4')).toMatchObject({ bookingChannel: 'OTA' });
+    expect(fake.store('stays').get('s5')?.bookingChannel).toBeUndefined();
+    expect((ota.data[0] as unknown as Record<string, unknown>).bookingChannel).toBeUndefined();
+  });
+
   it('test_pageStays_byCheckOutDate_ordersAndRangesThatField', async () => {
     const page = await repo.pageStays({ page: 1, pageSize: 10, direction: 'desc', dateField: 'checkOutDate', from: '2026-12-01' });
 

@@ -11,6 +11,7 @@ class AdminTableColumn<T> {
     this.numeric = false,
     this.flex = 2,
     this.width,
+    this.info,
   }) : assert(text != null || cell != null, 'Provide text or cell');
 
   final String label;
@@ -29,6 +30,9 @@ class AdminTableColumn<T> {
   /// Fixed width (e.g. a status badge that must not wrap); the flexible
   /// columns truncate instead. `null` = share the row by [flex].
   final double? width;
+
+  /// One ⓘ tooltip next to the header explaining the values.
+  final String? info;
 
   bool get sortable => sortField != null;
 }

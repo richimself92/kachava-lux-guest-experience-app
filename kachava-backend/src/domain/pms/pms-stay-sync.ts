@@ -24,17 +24,18 @@ export interface StaySyncContext {
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size and cancellation; Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size, booking origin and cancellation; Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
   if (CLOSED_STATUSES.includes(stay.status)) return { outcome: 'UNCHANGED', next: null, raiseConflictAlert: false };
-  if (reservation.status === PMS_CANCELED_STATUS) return planCancellation(stay, ctx.at);
+  if (reservation.status === PMS_CANCELED_STATUS) return planCancellation(stay, reservation, ctx.at);
   const next = withSyncedAt(structuredClone(stay), ctx.at);
   applyGuestData(next, reservation);
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
   if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
+  withOrigin(next, reservation);
   if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
   if (hasSyncedChanges(stay, next)) next.updatedAt = ctx.at;
@@ -42,16 +43,24 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert };
 }
 
-function planCancellation(stay: StayAggregate, at: string): StaySyncPlan {
+/** The origin is still recorded: a cancelled booking keeps showing where it came from. */
+function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: string): StaySyncPlan {
   if (stay.status !== 'PRE_ARRIVAL') {
-    return { outcome: 'UNCHANGED', next: withSyncedAt(structuredClone(stay), at), raiseConflictAlert: false };
+    const next = withOrigin(withSyncedAt(structuredClone(stay), at), reservation);
+    return { outcome: 'UNCHANGED', next, raiseConflictAlert: false };
   }
   const cancelled = transitionStay(stay, { action: 'CANCEL', reason: PMS_CANCELLATION_REASON }, PMS_ACTOR, at);
-  return { outcome: 'CANCELLED', next: withSyncedAt(cancelled, at), raiseConflictAlert: false };
+  return { outcome: 'CANCELLED', next: withOrigin(withSyncedAt(cancelled, at), reservation), raiseConflictAlert: false };
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
   if (stay.pms) stay.pms = { ...stay.pms, syncedAt: at };
+  return stay;
+}
+
+/** Cloudbeds wins; a reservation without a source keeps the stored origin. */
+function withOrigin(stay: StayAggregate, reservation: PmsReservation): StayAggregate {
+  if (stay.pms) stay.pms = { ...stay.pms, origin: reservation.origin ?? stay.pms.origin ?? null };
   return stay;
 }
 
@@ -74,6 +83,7 @@ function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
     name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
+    stay.pms?.origin ?? null,
   ]);
 }
 

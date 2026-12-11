@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:kachava_admin_dashboard/domain/booking_origin.dart';
 import 'package:kachava_admin_dashboard/domain/list_query.dart';
 import 'package:kachava_admin_dashboard/domain/paged_result.dart';
 import 'package:kachava_admin_dashboard/domain/pms.dart';
@@ -11,7 +12,8 @@ PmsReservation testPmsReservation(String id,
         String checkIn = '2026-12-01',
         String checkOut = '2026-12-05',
         String? suggestedVillaId,
-        String? roomName}) =>
+        String? roomName,
+        BookingOrigin? origin}) =>
     PmsReservation(
       reservationId: id,
       status: 'confirmed',
@@ -27,6 +29,7 @@ PmsReservation testPmsReservation(String id,
       inboxStatus: PmsReservation.pending,
       suggestedVillaId: suggestedVillaId,
       roomName: roomName,
+      origin: origin,
     );
 
 /// In-memory `/admin/pms`: PENDING [rows], a sync [summary] (or [syncError])

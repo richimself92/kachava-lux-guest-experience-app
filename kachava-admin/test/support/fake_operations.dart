@@ -32,7 +32,8 @@ ReservationRow testRow(String id,
         {String guest = 'Ana Ruiz',
         String villa = 'Casa Ceiba',
         String status = StayValues.preArrival,
-        String? host}) =>
+        String? host,
+        BookingOrigin? origin}) =>
     ReservationRow(
       id: id,
       guestName: guest,
@@ -43,6 +44,7 @@ ReservationRow testRow(String id,
       status: status,
       resortHostName: host,
       magicLinkUrl: 'https://guest.test/?guestId=$id',
+      origin: origin,
     );
 
 StayDetail testDetail(ReservationRow row,

@@ -64,3 +64,18 @@ Kachava villas are "Villa 101..108"/"Villa Selva", so names don't match. Owner: 
   Inbox column "Suggested villa". Sync result with new pending shows "See N to assign" (switches tab).
   Villa form: "Cloudbeds room" select (from /admin/pms/rooms, "None"), InfoTooltip. Settings frequency lists only
   options >= checkEveryMinutes; a single option renders as text ("Every 24 h") with InfoTooltip.
+
+## Amendment 2 (2026-12-10) — booking origin (US-12)
+Verified on real Cloudbeds: every reservation has `sourceID` + `sourceName`; OTA sources are `ss-*` (getSources
+isThirdParty), the booking engine is `s-1`, other `s-*` are internal (Walk-In s-2, Phone s-3, Email s-5, courtesies).
+- `bookingOriginOf` (domain/pms/booking-origin.ts) -> `{channel,label}`: VPO rate -> VPO "Landing VPO" (wins over source);
+  `ss-*` -> OTA sourceName; `s-1` -> WEBSITE "kachavalux.com"; other -> DIRECT sourceName; no sourceID -> null.
+- PmsReservation gains `sourceId`, `origin`; `stay.pms.origin` is written on assign and on every sync (Cloudbeds wins;
+  a missing source keeps the stored one; closed stays untouched). Stay rows/detail expose `origin` (MANUAL "Kachava"
+  without pms; null for a linked stay not re-synced yet).
+- VPO rate ids only grow: `settings.pms.vpoRateIds` = stored ∪ getRatePlans(promoCode) per run (not exposed by the API),
+  so a VPO booking keeps its plan when the rate stops selling in the queried range.
+- `GET /admin/stays?origin=OTA|WEBSITE|VPO|DIRECT|MANUAL` filters the derived storage-only field `bookingChannel`
+  (32 composite indexes in firestore.indexes.json; deploy indexes BEFORE the backend).
+- Rollout: deploy indexes -> backend -> admin; `npm run backfill:booking-channel -- --dry-run` then for real (manual
+  stays); one full resync (`settings.pms.lastSyncAt = null`, then Sync) so linked stays get their origin.

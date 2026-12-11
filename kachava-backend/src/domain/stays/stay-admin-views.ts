@@ -1,3 +1,4 @@
+import { BookingOrigin, stayOriginOf } from '../pms/booking-origin';
 import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
 import { VillaHousekeepingStatus } from '../models/resort-config.models';
 import { RatePlan } from '../catalog/catalog.models';
@@ -39,6 +40,8 @@ export interface ReservationRow {
   magicLinkUrl: string;
   /** Cloudbeds reservation link (`Cloudbeds #ID` chip, `DATES_OVERLAP` warning); null for Kachava stays. */
   pms: StayPmsLink | null;
+  /** OTA / website / VPO landing / direct source, or MANUAL; null while a linked stay awaits a re-sync. */
+  origin: BookingOrigin | null;
 }
 
 export interface StayDetail extends ReservationRow {
@@ -89,6 +92,7 @@ export function toReservationRow(stay: StayAggregate, magicLinkBase: string): Re
     resortHostName: assignedHost(stay.hostInfo)?.name ?? null,
     magicLinkUrl: `${magicLinkBase}${stay.guestTokenUuid}`,
     pms: stay.pms ? { ...stay.pms } : null,
+    origin: stayOriginOf(stay),
   };
 }
 

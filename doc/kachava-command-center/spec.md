@@ -25,7 +25,7 @@ Inputs (read-only): client spec [`../improvements/spec.md`](../improvements/spec
   - AC-07 Available any time before arrival; steps: confirm stay → Guests → release waiver (when required).
   - AC-08 One card per reservation guest (name, nationality, date of birth, passport number, passport photo when enabled); lead guest required, others optional; server enforces the same rules.
   - AC-09 Passport data is staff-only; HOST_ADMIN opens each photo via a signed link.
-- US-12 Staff see where each reservation came from (OTA channel, main-site booking engine, VPO landing). Partly built: Cloudbeds `sourceName` and VPO (rate with promo code `KACHAVAVPO`) are synced; showing the origin on every reservation is pending with the Cloudbeds integration owner.
+- US-12 Staff see where each reservation came from (OTA channel, main-site booking engine, VPO landing). Built (2026-12-10): OTA by name / kachavalux.com / Landing VPO / Direct source / Kachava manual on every reservation, inbox row and stay detail, with an origin filter (docs/cloudbeds-sync/PLAN.md, Amendment 2).
 Pending from Kachava: service copy/prices/photos, real villa names, Spanish copy approval.
 
 ## Design
