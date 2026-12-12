@@ -75,7 +75,6 @@ export interface CloudbedsGuestRoom {
  * Promo code of the VPO package rate in Cloudbeds: the booking engine of www.vpo.kachavalux.com
  * books with it, and a reservation is VPO when a room was booked on a rate carrying it.
  */
-export const VPO_PROMO_CODE = 'KACHAVAVPO';
 
 /** `pms_reservations/{reservationId}`: the last synced copy of a Cloudbeds reservation. */
 export interface PmsReservation {
@@ -113,6 +112,13 @@ export interface StayPmsLink {
   conflict: string | null;
   /** Where the reservation came from; Cloudbeds wins on every sync. Absent until synced. */
   origin?: BookingOrigin<PmsBookingChannel> | null;
+  /** The party Cloudbeds last sent; while it stays the same, the split staff confirmed stands. */
+  party?: { adults: number; children: number };
+  /**
+   * Cloudbeds children whose ages the Resort Host still has to confirm (Cloudbeds sends no ages;
+   * only under-3s are free, older children count as adults). Cleared when staff edit the party.
+   */
+  childrenToConfirm?: number;
 }
 
 export interface PmsSyncSummary {
@@ -129,20 +135,38 @@ export interface PmsSettings {
   autoSync: boolean;
   intervalMinutes: PmsSyncInterval;
   lastSyncAt: string | null;
+  /** Last run started by the scheduler; only it decides when the next one is due. */
+  lastScheduledSyncAt?: string | null;
   lastSyncStatus: 'OK' | 'ERROR' | null;
   lastSyncSummary: PmsSyncSummary | null;
   lastError: string | null;
-  /** Every rate id ever seen for the VPO promo code (only grows; absent until the first sync). */
+  /** Every rate id ever seen for the VPO promo codes (only grows; absent until the first sync). */
   vpoRateIds?: string[];
+  /** How staff recognise a VPO booking (editable in Settings; absent = nothing is VPO). */
+  vpoRule?: VpoRule;
+}
+
+/** A booking is VPO when a room's rate plan name or promo code is listed here. */
+export interface VpoRule {
+  ratePlanNames: string[];
+  promoCodes: string[];
+}
+
+/** Trimmed, blank-free, de-duplicated; promo codes upper-cased like Cloudbeds compares them. */
+export function normalizeVpoRule(rule: Partial<VpoRule> | undefined): VpoRule {
+  const clean = (values: string[] | undefined, upper: boolean) =>
+    [...new Set((values ?? []).map((v) => v.trim().replace(/\s+/g, ' ')).map((v) => (upper ? v.toUpperCase() : v)).filter(Boolean))];
+  return { ratePlanNames: clean(rule?.ratePlanNames, false), promoCodes: clean(rule?.promoCodes, true) };
 }
 
 /**
  * Wire shape: stored settings plus read-only `configured` (the API key is present) and
  * `checkEveryMinutes` (how often the Cloud Scheduler calls the sync route).
  */
-export interface PmsSettingsView extends PmsSettings {
+export interface PmsSettingsView extends Omit<PmsSettings, 'vpoRateIds' | 'vpoRule'> {
   configured: boolean;
   checkEveryMinutes: number;
+  vpoRule: VpoRule;
 }
 
 export function defaultPmsSettings(): PmsSettings {

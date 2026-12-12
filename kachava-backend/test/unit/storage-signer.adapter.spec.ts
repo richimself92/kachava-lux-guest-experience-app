@@ -20,6 +20,8 @@ const PUT_PARAMS = {
   fileSizeBytes: 2048,
 };
 
+const UPLOAD_PATH = /^\/private\/stays\/stay_1\/concierge\/req_1\/[0-9a-f-]{36}\.jpg$/;
+
 describe('FirebaseStorageSignerAdapter with a Cloud Storage bucket', () => {
   let logSpy: jest.SpyInstance;
 
@@ -58,11 +60,30 @@ describe('FirebaseStorageSignerAdapter with a Cloud Storage bucket', () => {
     const result = await adapterOver(bucket).generateSignedPutUrl(PUT_PARAMS);
 
     expect(result.uploadUrl).toBe('https://signed.example/put');
-    expect(result.storagePath).toBe('/private/stays/stay_1/concierge/req_1/photo_one.jpg');
-    expect(file).toHaveBeenCalledWith('private/stays/stay_1/concierge/req_1/photo_one.jpg');
+    expect(result.storagePath).toMatch(UPLOAD_PATH);
+    expect(file).toHaveBeenCalledWith(result.storagePath.slice(1));
     expect(getSignedUrl).toHaveBeenCalledWith(
       expect.objectContaining({ version: 'v4', action: 'write', contentType: 'image/jpeg' }),
     );
+  });
+
+  it('test_generateSignedPutUrl_sameFileNameTwice_givesTwoPaths', async () => {
+    const { bucket } = bucketWith(jest.fn().mockResolvedValue(['https://signed.example/put']));
+    const params = { ...PUT_PARAMS, fileName: 'image.jpg' };
+
+    const [first, second] = [await adapterOver(bucket).generateSignedPutUrl(params), await adapterOver(bucket).generateSignedPutUrl(params)];
+
+    expect(first.storagePath).not.toBe(second.storagePath);
+  });
+
+  it('test_generateSignedPutUrl_extensionComesFromTheContentType', async () => {
+    const { bucket } = bucketWith(jest.fn().mockResolvedValue(['https://signed.example/put']));
+
+    const png = await adapterOver(bucket).generateSignedPutUrl({ ...PUT_PARAMS, fileName: 'image.jpg', contentType: 'image/png' });
+    const webp = await adapterOver(bucket).generateSignedPutUrl({ ...PUT_PARAMS, fileName: 'x', contentType: 'image/webp' });
+
+    expect(png.storagePath).toMatch(/\.png$/);
+    expect(webp.storagePath).toMatch(/\.webp$/);
   });
 
   it('test_generateSignedPutUrl_returnsMethodHeadersAndSizeLimitLikeTheAdminSigner', async () => {
@@ -75,7 +96,7 @@ describe('FirebaseStorageSignerAdapter with a Cloud Storage bucket', () => {
       uploadUrl: 'https://signed.example/put',
       method: 'PUT',
       headers: { 'Content-Type': 'image/jpeg', 'x-goog-content-length-range': `0,${10 * 1024 * 1024}` },
-      storagePath: '/private/stays/stay_1/concierge/req_1/photo_one.jpg',
+      storagePath: expect.stringMatching(UPLOAD_PATH),
       expiresAt: expect.any(String),
       maxBytes: 10 * 1024 * 1024,
     });

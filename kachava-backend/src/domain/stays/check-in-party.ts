@@ -28,15 +28,23 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * are optional, so blank entries are dropped. Never more people than the reservation holds.
  */
 export function normalizePartyGuests(
-  stay: Pick<StayAggregate, 'stayId' | 'guestsCount'>,
+  stay: Pick<StayAggregate, 'stayId' | 'guestsCount' | 'pms'>,
   input: PartyGuestInput[] | undefined,
   rules: PartyRules,
 ): PartyGuest[] {
-  const max = Math.max(stay.guestsCount, 1);
+  // Cloudbeds children whose ages staff haven't confirmed are not in guestsCount yet.
+  const max = Math.max(stay.guestsCount + (stay.pms?.childrenToConfirm ?? 0), 1);
   if ((input?.length ?? 0) > max) throw new BusinessRuleError(`The reservation is for ${max} guests`);
   const [first, ...others] = (input ?? []).map((guest) => toPartyGuest(stay.stayId, guest, rules));
   assertLeadGuest(first, rules);
-  return [first, ...others.filter((guest) => !isBlank(guest))];
+  const party = [first, ...others.filter((guest) => !isBlank(guest))];
+  assertOwnPhotos(party);
+  return party;
+}
+
+function assertOwnPhotos(party: PartyGuest[]): void {
+  const paths = party.map((guest) => guest.passportPhotoPath).filter((path): path is string => !!path);
+  if (new Set(paths).size !== paths.length) throw new BusinessRuleError('Each guest needs their own passport photo');
 }
 
 function toPartyGuest(stayId: string, input: PartyGuestInput, rules: PartyRules): PartyGuest {

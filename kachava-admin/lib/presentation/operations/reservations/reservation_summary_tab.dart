@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/admin_i18n.dart';
+import '../../../core/pms_strings.dart';
 import '../../../core/stay_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
 import '../../../domain/reservation.dart';
@@ -14,7 +15,8 @@ import 'stay_pms_line.dart';
 
 /// Summary tab: guest link (Copy), stay facts, the rate plan package, Resort
 /// Host, party, Wi-Fi and internal notes. Edits are saved with one "Save"
-/// (open stays only).
+/// (open stays only). A Cloudbeds-linked stay follows the Cloudbeds rate
+/// plan on every sync, so its rate plan is read-only here.
 class ReservationSummaryTab extends StatefulWidget {
   const ReservationSummaryTab({
     super.key,
@@ -166,7 +168,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
     final included =
         entitlements.fold<int>(0, (n, e) => n + e.includedQuantity);
     return [
-      FactRow(label: _s.ratePlan, value: _s.ratePlanLabel(_d.ratePlan)),
+      _ratePlanFact(),
       if (_d.reservationCode case final code?)
         FactRow(label: _s.reservationCode, value: code),
       if (entitlements.isNotEmpty)
@@ -178,19 +180,35 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
     ];
   }
 
+  /// Linked stays: "Set in Cloudbeds" next to the read-only rate plan.
+  Widget _ratePlanFact() {
+    final fact =
+        FactRow(label: _s.ratePlan, value: _s.ratePlanLabel(_d.ratePlan));
+    if (_d.pms == null) return fact;
+    return Row(
+      key: const Key('reservation-rate-plan-cloudbeds'),
+      children: [
+        Expanded(child: fact),
+        InfoTooltip(PmsStrings(widget.isEs).setInCloudbeds),
+      ],
+    );
+  }
+
   List<Widget> _editor() => [
         _hostField(),
-        AdminDropdownFormField<RatePlan>(
-          label: _s.ratePlan,
-          info: _s.ratePlanInfo,
-          fieldKey: const Key('reservation-rate-plan-edit'),
-          initialValue: _ratePlan,
-          choices: [
-            for (final p in RatePlan.values) AdminChoice(p, _s.ratePlanLabel(p))
-          ],
-          onChanged: (v) => setState(() => _ratePlan = v ?? _ratePlan),
-          isEs: widget.isEs,
-        ),
+        if (_d.pms == null)
+          AdminDropdownFormField<RatePlan>(
+            label: _s.ratePlan,
+            info: _s.ratePlanInfo,
+            fieldKey: const Key('reservation-rate-plan-edit'),
+            initialValue: _ratePlan,
+            choices: [
+              for (final p in RatePlan.values)
+                AdminChoice(p, _s.ratePlanLabel(p))
+            ],
+            onChanged: (v) => setState(() => _ratePlan = v ?? _ratePlan),
+            isEs: widget.isEs,
+          ),
         _count(_s.adults, _adults, 'reservation-adults-edit'),
         _count(_s.childrenUnder3, _infants, 'reservation-infants-edit'),
         AdminTextFormField(

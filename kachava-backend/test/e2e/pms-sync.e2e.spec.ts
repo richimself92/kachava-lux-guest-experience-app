@@ -34,6 +34,9 @@ describe('Cloudbeds reservation sync', () => {
   const createVilla = async (name: string, capacity = 4) => (await postVilla(name, { capacity })).body.data.id as string;
   const patchVilla = (villaId: string, body: Record<string, unknown>) =>
     request(t.server()).patch(`${ADMIN}/villas/${villaId}`).set(admin).send(body);
+  const setVpoRule = (rule: { ratePlanNames?: string[]; promoCodes?: string[] }) =>
+    request(t.server()).patch(`${ADMIN}/settings`).set(admin)
+      .send({ pms: { vpoRule: { ratePlanNames: rule.ratePlanNames ?? [], promoCodes: rule.promoCodes ?? [] } } });
   const room = (roomId: string, roomTypeName = "Villa Ka'an — Heaven") => ({ roomId, roomName: `KAN-${roomId}`, roomTypeName });
 
   beforeEach(async () => {
@@ -68,18 +71,18 @@ describe('Cloudbeds reservation sync', () => {
       expect((await settings()).pms).toEqual({
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, configured: true, lastSyncAt: NOW, lastSyncStatus: 'OK',
         lastSyncSummary: { fetched: 2, newPending: 1, updated: 0, cancelled: 0, conflicts: 0, dismissed: 1 },
-        lastError: null,
+        lastError: null, vpoRule: { ratePlanNames: [], promoCodes: [] },
       });
     });
 
-    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusTenMinutes_inResortWallTime', async () => {
+    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusSixHours_inResortWallTime', async () => {
       await sync();
       clock.current = new Date('2026-11-20T13:00:00.000Z');
 
       await sync();
 
-      // Cloudbeds reads modifiedFrom in the property's local time: 11:50Z is 06:50 in Cancun (UTC-5).
-      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20 06:50:00' });
+      // Cloudbeds reads modifiedFrom in the property's local time: 06:00Z is 01:00 in Cancun (UTC-5).
+      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20 01:00:00' });
     });
 
     it('test_sync_sameReservationTwice_isNotNewPendingAgain', async () => {
@@ -171,10 +174,13 @@ describe('Cloudbeds reservation sync', () => {
       expect(res.status).toBe(201);
       expect(res.body.data.magicLinkUrl).toMatch(/\?guestId=/);
       expect(res.body.data.stay).toMatchObject({
-        villaId, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', guestsCount: 3, status: 'PRE_ARRIVAL',
+        villaId, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', guestsCount: 2, status: 'PRE_ARRIVAL',
         guestProfile: { name: 'Lucia Ferrer', email: 'lucia@example.com', phone: '+34 600 000 000' },
-        pms: { provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: NOW, conflict: null },
-        ratePlan: 'STANDARD', adultsCount: 2, childrenUnder3Count: 1, reservationCode: 'CB-1',
+        pms: {
+          provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: NOW, conflict: null,
+          party: { adults: 2, children: 1 }, childrenToConfirm: 1,
+        },
+        ratePlan: 'STANDARD', adultsCount: 2, childrenUnder3Count: 0, reservationCode: 'CB-1',
       });
       const stayId = res.body.data.stay.stayId;
       expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ inboxStatus: 'LINKED', stayId });
@@ -185,6 +191,7 @@ describe('Cloudbeds reservation sync', () => {
     });
 
     it('test_assign_bookedWithKachavavpo_createsAVpoStay', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
       pms.promoRates = { KACHAVAVPO: ['901'] };
       pms.reservations = [
         cloudbedsReservation({
@@ -200,6 +207,53 @@ describe('Cloudbeds reservation sync', () => {
       expect(vpo.status).toBe(201);
       expect(vpo.body.data.stay.ratePlan).toBe('VPO');
       expect((await assign('CB-2', await createVilla('Villa Dos'))).body.data.stay.ratePlan).toBe('STANDARD');
+    });
+
+    it('test_sync_stayAlreadyStarted_asksPromoRatesFromResortTodayOnly', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
+      pms.reservations = [
+        cloudbedsReservation({ reservationID: 'CB-1', status: 'checked_in', startDate: '2026-11-18', endDate: '2026-11-25' }),
+        cloudbedsReservation({ reservationID: 'CB-2', startDate: '2026-12-17', endDate: '2026-12-21' }),
+      ];
+
+      await sync();
+
+      expect(pms.rateQueries).toEqual([{ promoCode: 'KACHAVAVPO', startDate: '2026-11-20', endDate: '2026-12-21' }]);
+    });
+
+    it('test_sync_everyStayEndsToday_asksNoPromoRates', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', status: 'checked_in', startDate: '2026-11-17', endDate: '2026-11-20' })];
+
+      expect((await sync()).status).toBe(201);
+      expect(pms.rateQueries).toEqual([]);
+    });
+
+    it('test_sync_promoRateLookupFails_stillSyncsWithRatePlanNamesAndKnownRates', async () => {
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'], promoCodes: ['KACHAVAVPO'] });
+      pms.promoFailure = new PmsUnavailableError('Cloudbeds error: No rate found. Please verify roomTypeID');
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1', startDate: '2026-12-17', endDate: '2026-12-21',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      expect((await sync()).status).toBe(201);
+
+      expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ ratePlan: 'VPO' });
+      expect((await settings()).pms).toMatchObject({ lastSyncStatus: 'OK', lastError: null });
+    });
+
+    it('test_sync_ratePlanNameInTheVpoRule_isVpo_andNoPromoCodeAsksNoRates', async () => {
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      await sync();
+
+      expect(pms.rateQueries).toEqual([]);
+      expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ ratePlan: 'VPO' });
     });
 
     it('test_assign_checkInAlreadyPast_isAllowed', async () => {
@@ -267,9 +321,43 @@ describe('Cloudbeds reservation sync', () => {
       expect(signals.batches.map((b) => b.topic)).toContain('stay');
     });
 
-    // Known bug, owned by the Cloudbeds integration: moved dates do not rebuild per-night package
-    // entitlements (a VPO stay extended to 6 nights keeps 4 breakfasts).
-    it.todo('test_sync_newDates_rebuildThePerNightPackageEntitlements_keepingUsage');
+    const createPackageService = (packageInclusions: object[]) => request(t.server()).post(`${ADMIN}/services`).set(admin).send({
+      kind: 'BREAKFAST', section: 'DINING', usageType: 'BOOKING',
+      name: { en: 'Breakfast', es: 'Desayuno' }, shortDescription: { en: 'Short', es: 'Corta' },
+      cover: { storagePath: 'catalog/services/cover.jpg' }, status: 'ACTIVE',
+      pricing: { mode: 'FIXED', amount: 30, chargeToFolio: true },
+      packageInclusions,
+    });
+
+    it('test_sync_ratePlanMovedToVpoInCloudbeds_movesTheStayAndItsEntitlements', async () => {
+      expect((await createPackageService([{ ratePlan: 'VPO', quantity: 2 }])).status).toBe(201);
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      const res = await sync();
+
+      expect(res.body.data).toMatchObject({ updated: 1 });
+      const detail = await stayDetail(stayId);
+      expect(detail.ratePlan).toBe('VPO');
+      expect(detail.packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity)).toEqual([2]);
+    });
+
+    it('test_sync_newNights_rebuildThePerNightPackageEntitlements', async () => {
+      const breakfast = await createPackageService([{ ratePlan: 'STANDARD', quantity: 1, perNight: true }]);
+      expect(breakfast.status).toBe(201);
+      await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ ratePlan: 'STANDARD' });
+      const included = async () => (await stayDetail(stayId)).packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity);
+      expect(await included()).toEqual([4]);
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', startDate: '2026-12-10', endDate: '2026-12-16' })];
+
+      await sync();
+
+      expect(await stayDetail(stayId)).toMatchObject({ nights: 6 });
+      expect(await included()).toEqual([6]);
+    });
 
     it('test_sync_newDatesOverlapAnotherStay_keepsDatesFlagsConflictAndAlertsOnce', async () => {
       const blocker = await request(t.server()).post(`${ADMIN}/stays`).set(admin).send({
@@ -286,6 +374,28 @@ describe('Cloudbeds reservation sync', () => {
       const alerts = [...t.fake.store(ALERTS_COLLECTION).values()].filter((a) => a.stayId === stayId && a.severity === 'HIGH');
       expect(alerts).toHaveLength(1);
       expect(signals.batches.map((b) => b.topic)).toEqual(expect.arrayContaining(['stay', 'notifications']));
+    });
+
+    it('test_resortHostConfirmsTheChildren_andTheSameCloudbedsPartyKeepsTheirSplit', async () => {
+      expect((await stayDetail(stayId)).pms.childrenToConfirm).toBe(1);
+
+      const patched = await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ adultsCount: 3, childrenUnder3Count: 0 });
+      await sync();
+
+      expect(patched.status).toBe(200);
+      expect(await stayDetail(stayId)).toMatchObject({ adultsCount: 3, childrenUnder3Count: 0, guestsCount: 3, pms: { childrenToConfirm: 0 } });
+    });
+
+    it('test_sync_newChildrenInCloudbeds_waitForTheResortHost_andAlertOnce', async () => {
+      await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ adultsCount: 2, childrenUnder3Count: 1 });
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', adults: '2', children: '2' })];
+
+      await sync();
+      await sync();
+
+      expect(await stayDetail(stayId)).toMatchObject({ adultsCount: 2, childrenUnder3Count: 0, pms: { childrenToConfirm: 2 } });
+      const alerts = [...t.fake.store(ALERTS_COLLECTION).values()].filter((a) => a.stayId === stayId && /ages/.test(String(a.title)));
+      expect(alerts).toHaveLength(1);
     });
 
     it('test_sync_canceledInCloudbeds_cancelsTheStay', async () => {
@@ -450,6 +560,33 @@ describe('Cloudbeds reservation sync', () => {
     });
   });
 
+  describe('scheduled run', () => {
+    const internalRun = () => request(t.server()).post(INTERNAL_SYNC).set('X-Sync-Token', SYNC_TOKEN);
+
+    beforeEach(async () => {
+      process.env.PMS_SYNC_TOKEN = SYNC_TOKEN;
+      await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { autoSync: true } });
+    });
+
+    it('test_scheduledRun_alwaysReadsEveryUpcomingStay_evenAfterAManualSync', async () => {
+      await sync();
+      clock.current = new Date('2026-11-21T12:00:00.000Z');
+
+      expect((await internalRun()).body.data.ran).toBe(true);
+
+      expect(pms.windows.at(-1)).toEqual({ checkOutFrom: '2026-11-21' });
+    });
+
+    it('test_manualSyncInTheEvening_doesNotSkipTheNextScheduledRun', async () => {
+      expect((await internalRun()).body.data.ran).toBe(true);
+      clock.current = new Date('2026-11-21T02:00:00.000Z');
+      await sync();
+      clock.current = new Date('2026-11-21T12:00:00.000Z');
+
+      expect((await internalRun()).body.data.ran).toBe(true);
+    });
+  });
+
   describe('settings.pms', () => {
     beforeEach(() => {
       process.env.PMS_SCHEDULER_EVERY_MINUTES = '15';
@@ -487,6 +624,20 @@ describe('Cloudbeds reservation sync', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.pms).toMatchObject({ autoSync: true, intervalMinutes: 15, lastSyncAt: null, configured: true });
       expect((await settings()).pms).toMatchObject({ autoSync: true, intervalMinutes: 15 });
+    });
+
+    it('test_patchSettings_vpoRule_isTrimmedDedupedAndReturned', async () => {
+      const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { vpoRule: {
+        ratePlanNames: [' KACHAVA LUX VACATION PACKAGE ', 'KACHAVA LUX VACATION PACKAGE', ''], promoCodes: [' kachavavpo '],
+      } } });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.pms.vpoRule).toEqual({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'], promoCodes: ['KACHAVAVPO'] });
+      expect(res.body.data.pms.vpoRateIds).toBeUndefined();
+    });
+
+    it('test_settings_withoutVpoRule_returnsEmptyLists', async () => {
+      expect((await settings()).pms.vpoRule).toEqual({ ratePlanNames: [], promoCodes: [] });
     });
 
     it('test_patchSettings_partialPms_keepsTheOtherField', async () => {

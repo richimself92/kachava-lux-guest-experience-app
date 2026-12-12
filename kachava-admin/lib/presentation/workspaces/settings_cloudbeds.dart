@@ -7,12 +7,14 @@ import '../../core/theme/kachava_tokens.dart';
 import '../../domain/pms.dart';
 import '../components/components.dart';
 import '../operations/ops_fields.dart';
+import 'settings_cloudbeds_vpo.dart';
 
 /// Settings › Cloudbeds: auto-sync switch and frequency (each change is one
 /// `PATCH /admin/settings {pms}`; the UI shows only server-confirmed
 /// values; frequencies below the server check `checkEveryMinutes` are not
-/// offered, and a single option is plain text), the last sync in resort time, its status and error, and the
-/// connection ("Connected" / "No API key").
+/// offered, and a single option is plain text), the VPO rule
+/// ([SettingsVpoRuleEditor]), the last sync in resort time, its status and
+/// error, and the connection ("Connected" / "No API key").
 class SettingsCloudbedsSection extends StatefulWidget {
   const SettingsCloudbedsSection({
     super.key,
@@ -43,13 +45,15 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
     return options.firstWhere((m) => m >= current, orElse: () => options.last);
   }
 
-  Future<void> _save({bool? autoSync, int? intervalMinutes}) async {
+  Future<void> _save(
+      {bool? autoSync, int? intervalMinutes, VpoRule? vpoRule}) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _saving = true);
     try {
       await widget.settings.savePms(PmsSettingsPatch(
         autoSync: autoSync ?? _pms.autoSync,
         intervalMinutes: intervalMinutes ?? _interval,
+        vpoRule: vpoRule,
       ));
       showAdminToastOn(messenger, _s.saved);
     } catch (error) {
@@ -75,7 +79,12 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [_autoSync(), _frequency(), ..._facts()],
+                children: [
+                  _autoSync(),
+                  _frequency(),
+                  _vpoRule(),
+                  ..._facts(),
+                ],
               ),
             ),
           ],
@@ -130,6 +139,17 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
           InfoTooltip(_s.checkInfo(_pms.checkEveryMinutes)),
         ],
       );
+
+  Widget _vpoRule() {
+    final rule = _pms.vpoRule;
+    return SettingsVpoRuleEditor(
+      key: ValueKey('pms-vpo-${rule.toJson()}'),
+      rule: rule,
+      enabled: !_saving,
+      onSave: (next) => _save(vpoRule: next),
+      isEs: widget.isEs,
+    );
+  }
 
   List<Widget> _facts() {
     final pms = _pms;

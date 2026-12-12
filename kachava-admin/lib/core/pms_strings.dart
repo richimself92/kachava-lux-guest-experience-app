@@ -53,7 +53,24 @@ class PmsStrings {
   String get departure => _t('Departure', 'Salida');
   String get dates => _t('Dates', 'Fechas');
   String get guests => _t('Adults / children', 'Adultos / niños');
-  String guestsValue(int adults, int children) => '$adults / $children';
+
+  /// Table cell: `*` marks children whose ages Cloudbeds does not send.
+  String guestsValue(int adults, int children) =>
+      children > 0 ? '$adults / $children*' : '$adults / 0';
+  String get guestsInfo => _t(
+      "* Children's ages to confirm (only under 3 are free)",
+      '* Edad de los niños por confirmar (solo menores de 3 son gratis)');
+
+  /// Panel fact: "2 / 1 child (age to confirm)".
+  String guestsDetail(int adults, int children) {
+    if (children == 0) return '$adults / 0';
+    final kids = children == 1
+        ? _t('1 child (age to confirm)', '1 niño (edad por confirmar)')
+        : _t('$children children (ages to confirm)',
+            '$children niños (edad por confirmar)');
+    return '$adults / $kids';
+  }
+
   String get roomType => _t('Villa type', 'Tipo de villa');
   String get source => _t('Source', 'Origen');
   String get cloudbedsStatusLabel => _t('Cloudbeds status', 'Estado Cloudbeds');
@@ -111,6 +128,12 @@ class PmsStrings {
           'revisa la villa');
   String get paymentsInCloudbeds =>
       _t('Managed in Cloudbeds', 'Gestionados en Cloudbeds');
+  String childrenToConfirm(int n) => n == 1
+      ? _t('Confirm the age of 1 child (only under 3 are free)',
+          'Confirma la edad de 1 niño (solo menores de 3 son gratis)')
+      : _t('Confirm the ages of $n children (only under 3 are free)',
+          'Confirma la edad de $n niños (solo menores de 3 son gratis)');
+  String get setInCloudbeds => _t('Set in Cloudbeds', 'Definido en Cloudbeds');
 
   // Settings.
   String get cloudbeds => 'Cloudbeds';
@@ -147,6 +170,17 @@ class PmsStrings {
         PmsSettings.statusError => _t('Error', 'Error'),
         _ => '—',
       };
+  String get vpoRule => _t('VPO rule', 'Regla VPO');
+  String get vpoRuleInfo => _t(
+      'A Cloudbeds booking is VPO when its rate plan name or promo code is '
+          'listed here.',
+      'Una reserva de Cloudbeds es VPO cuando su plan de tarifa o código '
+          'promocional está en esta lista.');
+  String get vpoRatePlans => _t('Rate plan names', 'Planes de tarifa');
+  String get vpoPromoCodes => _t('Promo codes', 'Códigos promocionales');
+  String get onePerLine => _t('One per line', 'Uno por línea');
+  String tooMany(int max) => _t('Up to $max', 'Máximo $max');
+  String get saveRule => _t('Save rule', 'Guardar regla');
   String get saved => _t('Saved', 'Guardado');
   String get saveFailed => _t("Couldn't save", 'No se pudo guardar');
 }

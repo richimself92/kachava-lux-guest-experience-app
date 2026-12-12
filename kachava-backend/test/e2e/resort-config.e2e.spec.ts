@@ -35,7 +35,7 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
       transportAlertLeadHours: null,
       pms: {
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, lastSyncAt: null, lastSyncStatus: null,
-        lastSyncSummary: null, lastError: null, configured: false,
+        lastSyncSummary: null, lastError: null, configured: false, vpoRule: { ratePlanNames: [], promoCodes: [] },
       },
       // Digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
       checkInDaysBeforeArrival: 2,

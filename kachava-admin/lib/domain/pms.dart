@@ -41,6 +41,35 @@ class PmsSyncSummary {
   final DateTime? lastSyncAt;
 }
 
+/// `settings.pms.vpoRule`: a Cloudbeds booking is VPO when a room's rate
+/// plan name or promo code is listed; empty lists = nothing is VPO. The
+/// server trims, de-duplicates and upper-cases promo codes.
+class VpoRule {
+  const VpoRule({this.ratePlanNames = const [], this.promoCodes = const []});
+
+  factory VpoRule.fromJson(Map<String, dynamic> json) => VpoRule(
+        ratePlanNames: JsonRead.strings(json, 'ratePlanNames'),
+        promoCodes: JsonRead.strings(json, 'promoCodes'),
+      );
+
+  /// Server limit per list.
+  static const int maxEntries = 20;
+
+  final List<String> ratePlanNames;
+  final List<String> promoCodes;
+
+  bool get isEmpty => ratePlanNames.isEmpty && promoCodes.isEmpty;
+
+  /// One trimmed, non-blank entry per line of [raw].
+  static List<String> lines(String raw) => [
+        for (final line in raw.split('\n'))
+          if (line.trim().isNotEmpty) line.trim()
+      ];
+
+  Map<String, dynamic> toJson() =>
+      {'ratePlanNames': ratePlanNames, 'promoCodes': promoCodes};
+}
+
 /// `settings.pms`: auto-sync choice and the last run. [configured] is
 /// read-only (the API key lives in Secret Manager).
 class PmsSettings {
@@ -53,6 +82,7 @@ class PmsSettings {
     this.lastError,
     this.configured = false,
     this.checkEveryMinutes = defaultCheckEveryMinutes,
+    this.vpoRule = const VpoRule(),
   });
 
   factory PmsSettings.fromJson(Map<String, dynamic> json) {
@@ -69,6 +99,7 @@ class PmsSettings {
       configured: JsonRead.flag(json, 'configured'),
       checkEveryMinutes: JsonRead.intOrNull(json, 'checkEveryMinutes') ??
           defaultCheckEveryMinutes,
+      vpoRule: VpoRule.fromJson(JsonRead.object(json, 'vpoRule')),
     );
   }
 
@@ -91,6 +122,9 @@ class PmsSettings {
   /// How often the server scheduler runs (read-only); no frequency below it.
   final int checkEveryMinutes;
 
+  /// How staff recognise a VPO booking (editable).
+  final VpoRule vpoRule;
+
   /// [intervals] the scheduler can honour; at least [checkEveryMinutes].
   List<int> get frequencyOptions {
     final options = [
@@ -101,16 +135,22 @@ class PmsSettings {
   }
 }
 
-/// `PATCH /admin/settings {pms: {autoSync, intervalMinutes}}`.
+/// `PATCH /admin/settings {pms: {autoSync, intervalMinutes, vpoRule?}}`;
+/// [vpoRule] replaces both lists and is sent only when given.
 class PmsSettingsPatch {
   const PmsSettingsPatch(
-      {required this.autoSync, required this.intervalMinutes});
+      {required this.autoSync, required this.intervalMinutes, this.vpoRule});
 
   final bool autoSync;
   final int intervalMinutes;
+  final VpoRule? vpoRule;
 
   Map<String, dynamic> toJson() => {
-        'pms': {'autoSync': autoSync, 'intervalMinutes': intervalMinutes}
+        'pms': {
+          'autoSync': autoSync,
+          'intervalMinutes': intervalMinutes,
+          if (vpoRule case final rule?) 'vpoRule': rule.toJson(),
+        }
       };
 }
 
@@ -232,6 +272,7 @@ class StayPmsLink {
     required this.reservationId,
     this.syncedAt,
     this.conflict,
+    this.childrenToConfirm = 0,
   });
 
   static StayPmsLink? tryParse(Object? raw) {
@@ -244,6 +285,7 @@ class StayPmsLink {
       reservationId: id,
       syncedAt: _instant(json, 'syncedAt'),
       conflict: JsonRead.textOrNull(json, 'conflict'),
+      childrenToConfirm: JsonRead.intOrNull(json, 'childrenToConfirm') ?? 0,
     );
   }
 
@@ -254,7 +296,12 @@ class StayPmsLink {
   final DateTime? syncedAt;
   final String? conflict;
 
+  /// Children Cloudbeds sent without ages; the Resort Host confirms them by
+  /// editing the party (only under-3s are free).
+  final int childrenToConfirm;
+
   bool get hasDatesConflict => conflict == datesOverlap;
+  bool get hasChildrenToConfirm => childrenToConfirm > 0;
 }
 
 /// Cloudbeds is not configured on the server (HTTP 503: no API key).

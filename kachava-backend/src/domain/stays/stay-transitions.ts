@@ -98,6 +98,8 @@ function applyCommercialPatch(next: StayAggregate, patch: StayAdminPatch): void 
     next.adultsCount = patch.adultsCount ?? next.adultsCount ?? next.guestsCount;
     next.childrenUnder3Count = patch.childrenUnder3Count ?? next.childrenUnder3Count ?? 0;
     next.guestsCount = next.adultsCount + next.childrenUnder3Count;
+    // Staff set the real split: the Cloudbeds children are confirmed.
+    if (next.pms) next.pms = { ...next.pms, childrenToConfirm: 0 };
   }
   if (patch.reservationCode !== undefined) next.reservationCode = patch.reservationCode.trim() || null;
 }

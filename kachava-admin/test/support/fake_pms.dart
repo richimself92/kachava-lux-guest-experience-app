@@ -13,7 +13,8 @@ PmsReservation testPmsReservation(String id,
         String checkOut = '2026-12-05',
         String? suggestedVillaId,
         String? roomName,
-        BookingOrigin? origin}) =>
+        BookingOrigin? origin,
+        int children = 1}) =>
     PmsReservation(
       reservationId: id,
       status: 'confirmed',
@@ -21,7 +22,7 @@ PmsReservation testPmsReservation(String id,
       email: 'ana@example.com',
       phone: '+52 998 000 0000',
       adults: 2,
-      children: 1,
+      children: children,
       checkIn: checkIn,
       checkOut: checkOut,
       roomTypeName: 'Ocean Villa',

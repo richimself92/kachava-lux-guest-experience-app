@@ -1,15 +1,18 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
 import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
-import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
+import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
-import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
-import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VPO_PROMO_CODE } from '../../domain/pms/pms.models';
+import { planStaySync, StaySyncOutcome, StaySyncPlan } from '../../domain/pms/pms-stay-sync';
+import { nightsBetween } from '../../domain/stays/stay-dates';
+import { StayPackageService } from '../admin/stay-package.service';
+import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeVpoRule } from '../../domain/pms/pms.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   PMS_RESERVATION_REPOSITORY_PORT,
   PMS_RESERVATIONS_PORT,
+  PmsDateRange,
   PmsFetchWindow,
   PmsReservationRepositoryPort,
   PmsReservationsPort,
@@ -25,8 +28,8 @@ import { resortDate, resortWallTime } from '../../domain/time/zoned-time';
 import { RealtimePublisher } from '../realtime/realtime-publisher.service';
 import { VillaAvailabilityService } from '../villas/villa-availability.service';
 
-/** Changes made between two runs are re-read: Cloudbeds' modified stamps may lag a little. */
-export const SYNC_OVERLAP_MS = 10 * 60_000;
+/** The manual sync re-reads 6 h before the last run: Cloudbeds stamps may lag or use another time zone. */
+export const SYNC_OVERLAP_MS = 6 * 60 * 60_000;
 const MS_PER_MINUTE = 60_000;
 /** A run may start this early: a daily Scheduler trigger is not skipped by a few seconds. */
 export const DUE_TOLERANCE_MS = 5 * MS_PER_MINUTE;
@@ -47,6 +50,8 @@ interface SyncRun {
  */
 @Injectable()
 export class PmsSyncService {
+  private readonly logger = new Logger(PmsSyncService.name);
+
   constructor(
     @Inject(PMS_RESERVATIONS_PORT) private readonly cloudbeds: PmsReservationsPort,
     @Inject(PMS_RESERVATION_REPOSITORY_PORT) private readonly reservations: PmsReservationRepositoryPort,
@@ -55,19 +60,24 @@ export class PmsSyncService {
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
     private readonly availability: VillaAvailabilityService,
     private readonly publisher: RealtimePublisher,
+    private readonly packages: StayPackageService,
   ) {}
 
   /** 503 without an API key, 502 (recorded in settings) when Cloudbeds fails. */
-  async syncNow(): Promise<PmsSyncResult> {
+  async syncNow(mode: 'MANUAL' | 'SCHEDULED' = 'MANUAL'): Promise<PmsSyncResult> {
     if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
     const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
     const current = await this.settings.get();
-    const fetched = await this.fetch(current);
-    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched)));
+    const fetched = await this.fetch(current, mode === 'SCHEDULED');
+    const rule = normalizeVpoRule(current.pms.vpoRule);
+    const today = resortDate(this.clock.now(), current.timeZone);
+    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.vpoRateIds(fetched, rule, today));
     run.summary.fetched = fetched.length;
-    for (const raw of fetched) await this.syncOne(raw, run, new Set(vpoRateIds));
+    const vpo: VpoMatch = { rateIds: new Set(vpoRateIds), ratePlanNames: new Set(rule.ratePlanNames.map(vpoNameKey)) };
+    for (const raw of fetched) await this.syncOne(raw, run, vpo);
     await this.recordOutcome({
       lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null, vpoRateIds,
+      ...(mode === 'SCHEDULED' ? { lastScheduledSyncAt: run.at } : {}),
     });
     for (const change of dedupe(run.changes)) await this.publisher.publish(change);
     return { ...run.summary, lastSyncAt: run.at };
@@ -77,24 +87,46 @@ export class PmsSyncService {
   async syncIfDue(): Promise<ScheduledSyncResult> {
     const { pms } = await this.settings.get();
     if (!pms.autoSync || !this.cloudbeds.isConfigured() || !isDue(pms, this.clock.now())) return { ran: false };
-    const { lastSyncAt: _lastSyncAt, ...summary } = await this.syncNow();
+    const { lastSyncAt: _lastSyncAt, ...summary } = await this.syncNow('SCHEDULED');
     return { ran: true, summary };
   }
 
-  private fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
-    const window = this.windowFor(current);
+  /** The scheduled run reads every upcoming stay, so nothing an incremental window missed stays missed. */
+  private fetch(current: { timeZone: string | null; pms: PmsSettings }, full: boolean): Promise<CloudbedsReservation[]> {
+    const window = full ? this.fullWindow(current.timeZone) : this.windowFor(current);
     return this.guarded(() => this.cloudbeds.fetchReservations(window));
   }
 
   /**
-   * Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). Cloudbeds
-   * only lists rates on sale in the range, so the caller merges them with the ones already known.
+   * Rates of the VPO promo codes from resort today to the last fetched check-out (Cloudbeds answers
+   * "No rate found" for past dates). Cloudbeds only lists rates on sale in the range, so the caller
+   * merges them with the ones already known; a failed lookup never stops the sync (rate plan names
+   * and the known rates still detect VPO).
    */
-  private async vpoRateIds(fetched: CloudbedsReservation[]): Promise<string[]> {
-    if (fetched.length === 0) return [];
-    const startDate = fetched.map((r) => r.startDate).sort()[0];
-    const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
-    return this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate });
+  private async vpoRateIds(fetched: CloudbedsReservation[], rule: VpoRule, today: string): Promise<string[]> {
+    const range = promoRange(fetched, today);
+    if (!range) return [];
+    const ids: string[] = [];
+    for (const code of rule.promoCodes) {
+      try {
+        ids.push(...(await this.cloudbeds.fetchRateIdsForPromoCode(code, range)));
+      } catch (error) {
+        if (!(error instanceof PmsUnavailableError)) throw error;
+        this.logger.warn(`Promo code ${code} rates skipped: ${error.message}`);
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * Entitlements of the reservation's plan for the nights the stay will have (its own nights when
+   * the new dates are blocked); none when neither the plan nor the night count moves.
+   */
+  private async freshEntitlements(stay: StayAggregate, reservation: PmsReservation, datesOverlap: boolean) {
+    const nights = datesOverlap ? stay.nights : nightsBetween(reservation.checkIn, reservation.checkOut);
+    const ratePlan = reservation.ratePlan ?? 'STANDARD';
+    if (nights === stay.nights && ratePlan === (stay.ratePlan ?? 'STANDARD')) return undefined;
+    return this.packages.entitlementsFor(ratePlan, nights);
   }
 
   /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */
@@ -108,19 +140,23 @@ export class PmsSyncService {
     }
   }
 
+  private fullWindow(timeZone: string | null): PmsFetchWindow {
+    return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
+  }
+
   private windowFor({ timeZone, pms }: { timeZone: string | null; pms: PmsSettings }): PmsFetchWindow {
-    if (!pms.lastSyncAt) return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
+    if (!pms.lastSyncAt) return this.fullWindow(timeZone);
     const since = new Date(Date.parse(pms.lastSyncAt) - SYNC_OVERLAP_MS);
     return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
 
-  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpoRateIds: ReadonlySet<string>): Promise<void> {
+  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpo: VpoMatch): Promise<void> {
     const reservationId = String(raw.reservationID);
     const [previous, stay] = await Promise.all([
       this.reservations.findById(reservationId),
       this.stays.findByPmsReservationId(reservationId),
     ]);
-    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpoRateIds);
+    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpo);
     if (stay) count(run, await this.applyToStay(stay, next, run));
     else countInbox(run, previous, next);
     await this.reservations.save(next);
@@ -130,10 +166,11 @@ export class PmsSyncService {
     const range = { checkIn: reservation.checkIn, checkOut: reservation.checkOut };
     const datesMoved = stay.checkInDate !== range.checkIn || stay.checkOutDate !== range.checkOut;
     const datesOverlap = datesMoved && (await this.availability.isTakenByAnotherStay(stay.villaId, range, stay.stayId));
-    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap });
+    const packageEntitlements = await this.freshEntitlements(stay, reservation, datesOverlap);
+    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap, packageEntitlements });
     if (!plan.next) return plan.outcome;
     const next = plan.next;
-    const alertOf = plan.raiseConflictAlert ? () => conflictAlert(next, reservation, run.at) : undefined;
+    const alertOf = alertFor(plan, next, reservation, run.at);
     await this.stays.updateStay(stay.stayId, () => next, alertOf);
     if (plan.outcome !== 'UNCHANGED') run.changes.push({ scope: 'stay', stayId: stay.stayId, topic: 'stay' });
     if (alertOf) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
@@ -145,10 +182,19 @@ export class PmsSyncService {
   }
 }
 
-/** Due once `intervalMinutes` (minus the 5 min tolerance) passed since the last run. */
+/** Due once `intervalMinutes` (minus the 5 min tolerance) passed since the last scheduled run; manual syncs don't count. */
 export function isDue(pms: PmsSettings, now: Date): boolean {
-  if (!pms.lastSyncAt) return true;
-  return now.getTime() - Date.parse(pms.lastSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
+  if (!pms.lastScheduledSyncAt) return true;
+  return now.getTime() - Date.parse(pms.lastScheduledSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
+}
+
+/** Today (or the earliest later check-in) to the last check-out; none when every stay ends today or before. */
+function promoRange(fetched: CloudbedsReservation[], today: string): PmsDateRange | null {
+  if (fetched.length === 0) return null;
+  const firstStart = fetched.map((r) => r.startDate).sort()[0];
+  const startDate = firstStart > today ? firstStart : today;
+  const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
+  return endDate > startDate ? { startDate, endDate } : null;
 }
 
 const OUTCOME_COUNTER: Record<StaySyncOutcome, keyof PmsSyncSummary | null> = {
@@ -171,6 +217,22 @@ function countInbox(run: SyncRun, previous: PmsReservation | null, next: PmsRese
 function dedupe(changes: RealtimeChange[]): RealtimeChange[] {
   const byKey = new Map(changes.map((c) => [`${c.scope}:${c.stayId ?? ''}:${c.topic}`, c]));
   return [...byKey.values()];
+}
+
+/** One alert per write: a dates conflict outranks children waiting for their ages. */
+function alertFor(plan: StaySyncPlan, stay: StayAggregate, reservation: PmsReservation, at: string) {
+  if (plan.raiseConflictAlert) return () => conflictAlert(stay, reservation, at);
+  if (plan.raisePartyAlert) return () => childrenToConfirmAlert(stay, reservation, at);
+  return undefined;
+}
+
+function childrenToConfirmAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {
+  return {
+    ...conflictAlert(stay, reservation, at),
+    severity: 'NORMAL',
+    title: `${stay.villaName}: confirm the children's ages`,
+    summary: `Cloudbeds #${reservation.reservationId} has ${reservation.children} children without ages; only under-3s are free`,
+  };
 }
 
 function conflictAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {

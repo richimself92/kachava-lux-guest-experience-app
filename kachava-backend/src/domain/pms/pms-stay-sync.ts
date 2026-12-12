@@ -1,4 +1,5 @@
 import { StayAggregate, StayLifecycleStatus } from '../models/domain.models';
+import { PackageEntitlement, rebuildPackageEntitlements } from '../stays/package-entitlements';
 import { normalizedLastName, stayDateFields } from '../stays/stay-dates';
 import { transitionStay } from '../stays/stay-transitions';
 import { PMS_CANCELED_STATUS, PMS_DATES_OVERLAP, PmsReservation } from './pms.models';
@@ -14,17 +15,21 @@ export interface StaySyncPlan {
   outcome: StaySyncOutcome;
   next: StayAggregate | null;
   raiseConflictAlert: boolean;
+  /** Cloudbeds children newly wait for the Resort Host to confirm their ages. */
+  raisePartyAlert?: boolean;
 }
 
 export interface StaySyncContext {
   at: string;
   /** Another open stay of the villa holds one of the reservation's new nights. */
   datesOverlap: boolean;
+  /** Entitlements of the reservation's plan for the nights the stay will have; given when either moves. */
+  packageEntitlements?: PackageEntitlement[];
 }
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size, booking origin and cancellation; Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size (children wait for staff to confirm ages), booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -35,12 +40,17 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
   if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
+  const planChanged = withRatePlan(next, reservation);
+  if (ctx.packageEntitlements && ((datesChanged && !conflict) || planChanged)) {
+    next.packageEntitlements = rebuildPackageEntitlements(next.packageEntitlements ?? [], ctx.packageEntitlements);
+  }
   withOrigin(next, reservation);
   if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
+  const raisePartyAlert = (next.pms?.childrenToConfirm ?? 0) > 0 && !(stay.pms?.childrenToConfirm ?? 0);
   if (hasSyncedChanges(stay, next)) next.updatedAt = ctx.at;
-  else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert };
-  return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert };
+  else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert, raisePartyAlert };
+  return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert, raisePartyAlert };
 }
 
 /** The origin is still recorded: a cancelled booking keeps showing where it came from. */
@@ -51,6 +61,14 @@ function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: 
   }
   const cancelled = transitionStay(stay, { action: 'CANCEL', reason: PMS_CANCELLATION_REASON }, PMS_ACTOR, at);
   return { outcome: 'CANCELLED', next: withOrigin(withSyncedAt(cancelled, at), reservation), raiseConflictAlert: false };
+}
+
+/** Cloudbeds wins for the rate plan; true when it moved. */
+function withRatePlan(stay: StayAggregate, reservation: PmsReservation): boolean {
+  const ratePlan = reservation.ratePlan ?? 'STANDARD';
+  if ((stay.ratePlan ?? 'STANDARD') === ratePlan) return false;
+  stay.ratePlan = ratePlan;
+  return true;
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
@@ -73,17 +91,32 @@ function applyGuestData(stay: StayAggregate, reservation: PmsReservation): void 
     email: reservation.email ?? stay.guestProfile.email,
     phone: reservation.phone ?? stay.guestProfile.phone,
   };
+  applyParty(stay, reservation);
+}
+
+/**
+ * A new Cloudbeds party replaces the stay's: adults as sent, children waiting for the Resort Host
+ * (never assumed under 3). The same party keeps whatever split staff confirmed.
+ */
+function applyParty(stay: StayAggregate, reservation: PmsReservation): void {
+  const seen = stay.pms?.party;
+  if (seen && seen.adults === reservation.adults && seen.children === reservation.children) return;
   stay.adultsCount = Math.max(1, reservation.adults);
-  stay.childrenUnder3Count = reservation.children;
-  stay.guestsCount = stay.adultsCount + stay.childrenUnder3Count;
+  stay.childrenUnder3Count = 0;
+  stay.guestsCount = stay.adultsCount;
+  if (stay.pms) {
+    stay.pms = {
+      ...stay.pms, party: { adults: reservation.adults, children: reservation.children }, childrenToConfirm: reservation.children,
+    };
+  }
 }
 
 /** Every synced field except `pms.syncedAt`, `updatedAt` (bookkeeping). */
 function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
-    name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
-    stay.pms?.origin ?? null,
+    name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null, stay.ratePlan ?? 'STANDARD',
+    stay.pms?.origin ?? null, stay.pms?.party ?? null, stay.pms?.childrenToConfirm ?? 0,
   ]);
 }
 

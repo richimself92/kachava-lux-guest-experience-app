@@ -44,6 +44,21 @@ export class AirportSettingDto {
   isActive?: boolean;
 }
 
+/** Rate plan names and promo codes that make a Cloudbeds booking VPO (replaces both lists). */
+export class VpoRuleDto {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(SHORT_TEXT_MAX, { each: true })
+  ratePlanNames!: string[];
+
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(SHORT_TEXT_MAX, { each: true })
+  promoCodes!: string[];
+}
+
 /** Staff-editable Cloudbeds options; the last-sync fields and `configured` are read-only. */
 export class UpdatePmsSettingsDto {
   @IsOptional()
@@ -53,7 +68,13 @@ export class UpdatePmsSettingsDto {
   @IsOptional()
   @IsIn(PMS_SYNC_INTERVALS, { message: `intervalMinutes must be one of ${PMS_SYNC_INTERVALS.join(', ')}` })
   intervalMinutes?: PmsSyncInterval;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => VpoRuleDto)
+  vpoRule?: VpoRuleDto;
 }
+
 
 /** Partial update; `null` clears a value back to "not configured". */
 /** Bilingual waiver text (long legal copy). */

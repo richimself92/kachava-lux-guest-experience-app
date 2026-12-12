@@ -49,8 +49,7 @@ listed in the report under `welcomeModal.hidden`; Home featured slides keep thei
 `settings.changed`, `services` (created / updated / conflicts / disabledUntilCover / untouched), `items`,
 `photos` (uploaded / assigned / kept / activated / problems) and `welcomeModal` (shown / hidden).
 
-## Known gap
+## Cloudbeds date changes
 
-Cloudbeds date changes do not yet rebuild the per-night package entitlements of a linked stay (a VPO
-stay extended to 6 nights keeps 4 breakfasts). Tracked as `it.todo` in
-`kachava-backend/test/e2e/pms-sync.e2e.spec.ts` for the Cloudbeds integration owner.
+When Cloudbeds changes the night count of a linked stay, the sync rebuilds its per-night package
+entitlements and keeps what was already used (a VPO stay extended from 4 to 6 nights gets 6 breakfasts).

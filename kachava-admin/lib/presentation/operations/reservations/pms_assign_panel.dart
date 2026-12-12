@@ -135,7 +135,7 @@ class _PmsAssignPanelState extends State<PmsAssignPanel> {
         FactRow(label: _s.arrival, value: _day(_r.checkIn)),
         FactRow(label: _s.departure, value: _day(_r.checkOut)),
         FactRow(
-            label: _s.guests, value: _s.guestsValue(_r.adults, _r.children)),
+            label: _s.guests, value: _s.guestsDetail(_r.adults, _r.children)),
         FactRow(label: _s.roomType, value: _orDash(_s.roomValue(_r))),
         FactRow(
             label: _s.source,

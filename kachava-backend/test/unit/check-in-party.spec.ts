@@ -31,6 +31,12 @@ describe('check-in party guests', () => {
     }
   });
 
+  it('test_samePassportPhotoForTwoGuests_isRejected', () => {
+    const leo = { fullName: 'Leo Ruiz', nationality: 'Mexico', dateOfBirth: '1992-01-01', passportNumber: 'H1', passportPhotoPath: photo('ana') };
+
+    expect(() => normalizePartyGuests(stay(), [lead, leo], rules)).toThrow(/own passport photo/);
+  });
+
   it('test_leadPassportPhoto_isRequired_onlyWhenTheResortAsksForIt', () => {
     const noPhoto = { ...lead, passportPhotoPath: undefined };
     expect(() => normalizePartyGuests(stay(), [noPhoto], rules)).toThrow(/passport photo/);
@@ -53,9 +59,19 @@ describe('check-in party guests', () => {
   });
 
   it('test_noMoreGuests_thanTheReservation', () => {
-    const six = Array.from({ length: 6 }, (_, i) => ({ ...lead, fullName: `Guest ${i + 1}` }));
+    const six = Array.from({ length: 6 }, (_, i) => ({ ...lead, fullName: `Guest ${i + 1}`, passportPhotoPath: photo(`g${i}`) }));
     expect(normalizePartyGuests(stay(6), six, rules)).toHaveLength(6);
     expect(() => normalizePartyGuests(stay(6), [...six, lead], rules)).toThrow(/6 guests/);
+  });
+
+  it('test_childrenStillToConfirm_canBeRegisteredAtCheckIn', () => {
+    const linked = stayFixture({
+      stayId: 'stay-1', status: 'PRE_ARRIVAL', guestsCount: 2,
+      pms: { provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: TODAY, conflict: null, childrenToConfirm: 1 },
+    });
+    const three = Array.from({ length: 3 }, (_, i) => ({ ...lead, fullName: `Guest ${i + 1}`, passportPhotoPath: photo(`c${i}`) }));
+
+    expect(normalizePartyGuests(linked, three, rules)).toHaveLength(3);
   });
 
   it('test_dateOfBirth_mustBeARealPastDay', () => {
