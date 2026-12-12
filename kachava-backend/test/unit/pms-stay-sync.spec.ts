@@ -92,7 +92,7 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     const stay = linkedStay({ ratePlan: 'VPO', packageEntitlements: [entitlement({ includedQuantity: 4, usedQuantity: 1 })] });
     const fresh = [entitlement({ includedQuantity: 6 })];
 
-    const plan = planStaySync(stay, reservation({ endDate: '2026-12-16' }), { at: AT, datesOverlap: false, packageEntitlements: fresh });
+    const plan = planStaySync(stay, { ...reservation({ endDate: '2026-12-16' }), ratePlan: 'VPO' }, { at: AT, datesOverlap: false, packageEntitlements: fresh });
 
     expect(plan.outcome).toBe('UPDATED');
     expect(plan.next).toMatchObject({ nights: 6 });
@@ -103,7 +103,7 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     const kept = [entitlement({ includedQuantity: 4, usedQuantity: 1 })];
     const stay = linkedStay({ ratePlan: 'VPO', packageEntitlements: kept });
 
-    const plan = planStaySync(stay, reservation({ endDate: '2026-12-16' }), {
+    const plan = planStaySync(stay, { ...reservation({ endDate: '2026-12-16' }), ratePlan: 'VPO' }, {
       at: AT, datesOverlap: true, packageEntitlements: [entitlement({ includedQuantity: 6 })],
     });
 
@@ -116,6 +116,28 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     const plan = planStaySync(linkedStay({ packageEntitlements: kept }), reservation({ endDate: '2026-12-16' }), { at: AT, datesOverlap: false });
 
     expect(plan.next?.packageEntitlements).toEqual(kept);
+  });
+
+  it('test_ratePlanChangedInCloudbeds_followsIt_andRebuildsEntitlements', () => {
+    const stay = linkedStay({ ratePlan: 'STANDARD', packageEntitlements: [entitlement({ serviceId: 'svc-std', usedQuantity: 1 })] });
+    const synced = planStaySync(stay, reservation(), { at: AT, datesOverlap: false }).next as StayAggregate;
+    const fresh = [entitlement({ serviceId: 'svc-yacht', includedQuantity: 1 })];
+
+    const plan = planStaySync(synced, { ...reservation(), ratePlan: 'VPO' }, { at: AT, datesOverlap: false, packageEntitlements: fresh });
+
+    expect(plan.outcome).toBe('UPDATED');
+    expect(plan.next?.ratePlan).toBe('VPO');
+    expect(plan.next?.packageEntitlements).toEqual(fresh);
+  });
+
+  it('test_ratePlanChange_withADatesConflict_stillFollowsThePlan', () => {
+    const fresh = [entitlement({ serviceId: 'svc-yacht', includedQuantity: 1 })];
+
+    const plan = planStaySync(linkedStay({ ratePlan: 'STANDARD' }), { ...reservation(), ratePlan: 'VPO' }, {
+      at: AT, datesOverlap: true, packageEntitlements: fresh,
+    });
+
+    expect(plan.next).toMatchObject({ ratePlan: 'VPO', checkInDate: '2026-12-01', packageEntitlements: fresh });
   });
 
   it('test_sameData_isUnchangedButRefreshesSyncedAt', () => {

@@ -17,14 +17,29 @@ export function inboxStatusFor(status: string, stayId: string | null): PmsInboxS
   return PMS_OPEN_STATUSES.includes(status) ? 'PENDING' : 'DISMISSED';
 }
 
-/** `vpoRateIds`: the Cloudbeds rates whose rate plan carries the VPO promo code. */
+/**
+ * How a booking is recognised as VPO: its rate is one of the VPO promo codes' rates, or its rate
+ * plan name is one staff listed in Settings (`ratePlanNames` normalised with `vpoNameKey`).
+ */
+export interface VpoMatch {
+  rateIds: ReadonlySet<string>;
+  ratePlanNames: ReadonlySet<string>;
+}
+
+const NO_VPO: VpoMatch = { rateIds: new Set(), ratePlanNames: new Set() };
+
+/** Case and spacing never decide a rate plan name match. */
+export function vpoNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
 export function toPmsReservation(
   raw: CloudbedsReservation,
   link: { syncedAt: string; stayId: string | null },
-  vpoRateIds: ReadonlySet<string> = new Set(),
+  vpo: VpoMatch = NO_VPO,
 ): PmsReservation {
   const { name, guest, holder } = stayingGuest(raw);
-  const plan = ratePlanOf(raw, vpoRateIds);
+  const plan = ratePlanOf(raw, vpo);
   return {
     reservationId: String(raw.reservationID),
     provider: PMS_PROVIDER,
@@ -54,10 +69,11 @@ function bookedRates(raw: CloudbedsReservation): CloudbedsGuestRoom[] {
   return Object.values(raw.guestList ?? {}).flatMap((guest) => [...(guest.rooms ?? []), ...(guest.unassignedRooms ?? [])]);
 }
 
-/** VPO when any room was booked on a rate of the VPO promo code; its rate plan name is kept for staff. */
-function ratePlanOf(raw: CloudbedsReservation, vpoRateIds: ReadonlySet<string>): Pick<PmsReservation, 'ratePlan' | 'ratePlanName'> {
+/** VPO when any room matches the VPO rule; its rate plan name is kept for staff. */
+function ratePlanOf(raw: CloudbedsReservation, rule: VpoMatch): Pick<PmsReservation, 'ratePlan' | 'ratePlanName'> {
   const rates = bookedRates(raw);
-  const vpo = rates.find((room) => vpoRateIds.has(String(room.rateID ?? '')));
+  const vpo = rates.find((room) => rule.rateIds.has(String(room.rateID ?? ''))
+    || (!!room.ratePlanName && rule.ratePlanNames.has(vpoNameKey(room.ratePlanName))));
   const ratePlanName = textOrNull((vpo ?? rates[0])?.ratePlanName);
   return { ratePlan: vpo ? 'VPO' : 'STANDARD', ratePlanName };
 }

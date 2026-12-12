@@ -34,6 +34,9 @@ describe('Cloudbeds reservation sync', () => {
   const createVilla = async (name: string, capacity = 4) => (await postVilla(name, { capacity })).body.data.id as string;
   const patchVilla = (villaId: string, body: Record<string, unknown>) =>
     request(t.server()).patch(`${ADMIN}/villas/${villaId}`).set(admin).send(body);
+  const setVpoRule = (rule: { ratePlanNames?: string[]; promoCodes?: string[] }) =>
+    request(t.server()).patch(`${ADMIN}/settings`).set(admin)
+      .send({ pms: { vpoRule: { ratePlanNames: rule.ratePlanNames ?? [], promoCodes: rule.promoCodes ?? [] } } });
   const room = (roomId: string, roomTypeName = "Villa Ka'an — Heaven") => ({ roomId, roomName: `KAN-${roomId}`, roomTypeName });
 
   beforeEach(async () => {
@@ -68,7 +71,7 @@ describe('Cloudbeds reservation sync', () => {
       expect((await settings()).pms).toEqual({
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, configured: true, lastSyncAt: NOW, lastSyncStatus: 'OK',
         lastSyncSummary: { fetched: 2, newPending: 1, updated: 0, cancelled: 0, conflicts: 0, dismissed: 1 },
-        lastError: null,
+        lastError: null, vpoRule: { ratePlanNames: [], promoCodes: [] },
       });
     });
 
@@ -185,6 +188,7 @@ describe('Cloudbeds reservation sync', () => {
     });
 
     it('test_assign_bookedWithKachavavpo_createsAVpoStay', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
       pms.promoRates = { KACHAVAVPO: ['901'] };
       pms.reservations = [
         cloudbedsReservation({
@@ -200,6 +204,19 @@ describe('Cloudbeds reservation sync', () => {
       expect(vpo.status).toBe(201);
       expect(vpo.body.data.stay.ratePlan).toBe('VPO');
       expect((await assign('CB-2', await createVilla('Villa Dos'))).body.data.stay.ratePlan).toBe('STANDARD');
+    });
+
+    it('test_sync_ratePlanNameInTheVpoRule_isVpo_andNoPromoCodeAsksNoRates', async () => {
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      await sync();
+
+      expect(pms.rateQueries).toEqual([]);
+      expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ ratePlan: 'VPO' });
     });
 
     it('test_assign_checkInAlreadyPast_isAllowed', async () => {
@@ -267,14 +284,32 @@ describe('Cloudbeds reservation sync', () => {
       expect(signals.batches.map((b) => b.topic)).toContain('stay');
     });
 
+    const createPackageService = (packageInclusions: object[]) => request(t.server()).post(`${ADMIN}/services`).set(admin).send({
+      kind: 'BREAKFAST', section: 'DINING', usageType: 'BOOKING',
+      name: { en: 'Breakfast', es: 'Desayuno' }, shortDescription: { en: 'Short', es: 'Corta' },
+      cover: { storagePath: 'catalog/services/cover.jpg' }, status: 'ACTIVE',
+      pricing: { mode: 'FIXED', amount: 30, chargeToFolio: true },
+      packageInclusions,
+    });
+
+    it('test_sync_ratePlanMovedToVpoInCloudbeds_movesTheStayAndItsEntitlements', async () => {
+      expect((await createPackageService([{ ratePlan: 'VPO', quantity: 2 }])).status).toBe(201);
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      const res = await sync();
+
+      expect(res.body.data).toMatchObject({ updated: 1 });
+      const detail = await stayDetail(stayId);
+      expect(detail.ratePlan).toBe('VPO');
+      expect(detail.packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity)).toEqual([2]);
+    });
+
     it('test_sync_newNights_rebuildThePerNightPackageEntitlements', async () => {
-      const breakfast = await request(t.server()).post(`${ADMIN}/services`).set(admin).send({
-        kind: 'BREAKFAST', section: 'DINING', usageType: 'BOOKING',
-        name: { en: 'Breakfast', es: 'Desayuno' }, shortDescription: { en: 'Short', es: 'Corta' },
-        cover: { storagePath: 'catalog/services/cover.jpg' }, status: 'ACTIVE',
-        pricing: { mode: 'FIXED', amount: 30, chargeToFolio: true },
-        packageInclusions: [{ ratePlan: 'STANDARD', quantity: 1, perNight: true }],
-      });
+      const breakfast = await createPackageService([{ ratePlan: 'STANDARD', quantity: 1, perNight: true }]);
       expect(breakfast.status).toBe(201);
       await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ ratePlan: 'STANDARD' });
       const included = async () => (await stayDetail(stayId)).packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity);
@@ -503,6 +538,20 @@ describe('Cloudbeds reservation sync', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.pms).toMatchObject({ autoSync: true, intervalMinutes: 15, lastSyncAt: null, configured: true });
       expect((await settings()).pms).toMatchObject({ autoSync: true, intervalMinutes: 15 });
+    });
+
+    it('test_patchSettings_vpoRule_isTrimmedDedupedAndReturned', async () => {
+      const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { vpoRule: {
+        ratePlanNames: [' KACHAVA LUX VACATION PACKAGE ', 'KACHAVA LUX VACATION PACKAGE', ''], promoCodes: [' kachavavpo '],
+      } } });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.pms.vpoRule).toEqual({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'], promoCodes: ['KACHAVAVPO'] });
+      expect(res.body.data.pms.vpoRateIds).toBeUndefined();
+    });
+
+    it('test_settings_withoutVpoRule_returnsEmptyLists', async () => {
+      expect((await settings()).pms.vpoRule).toEqual({ ratePlanNames: [], promoCodes: [] });
     });
 
     it('test_patchSettings_partialPms_keepsTheOtherField', async () => {

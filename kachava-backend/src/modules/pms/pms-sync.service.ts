@@ -2,12 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
 import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
-import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
+import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
 import { nightsBetween } from '../../domain/stays/stay-dates';
 import { StayPackageService } from '../admin/stay-package.service';
-import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VPO_PROMO_CODE } from '../../domain/pms/pms.models';
+import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeVpoRule } from '../../domain/pms/pms.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   PMS_RESERVATION_REPOSITORY_PORT,
@@ -66,9 +66,11 @@ export class PmsSyncService {
     const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
     const current = await this.settings.get();
     const fetched = await this.fetch(current);
-    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched)));
+    const rule = normalizeVpoRule(current.pms.vpoRule);
+    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched, rule)));
     run.summary.fetched = fetched.length;
-    for (const raw of fetched) await this.syncOne(raw, run, new Set(vpoRateIds));
+    const vpo: VpoMatch = { rateIds: new Set(vpoRateIds), ratePlanNames: new Set(rule.ratePlanNames.map(vpoNameKey)) };
+    for (const raw of fetched) await this.syncOne(raw, run, vpo);
     await this.recordOutcome({
       lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null, vpoRateIds,
     });
@@ -93,18 +95,24 @@ export class PmsSyncService {
    * Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). Cloudbeds
    * only lists rates on sale in the range, so the caller merges them with the ones already known.
    */
-  private async vpoRateIds(fetched: CloudbedsReservation[]): Promise<string[]> {
+  private async vpoRateIds(fetched: CloudbedsReservation[], rule: VpoRule): Promise<string[]> {
     if (fetched.length === 0) return [];
     const startDate = fetched.map((r) => r.startDate).sort()[0];
     const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
-    return this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate });
+    const ids: string[] = [];
+    for (const code of rule.promoCodes) ids.push(...(await this.cloudbeds.fetchRateIdsForPromoCode(code, { startDate, endDate })));
+    return ids;
   }
 
-  /** Per-night quantities follow the night count; the same nights keep the stored entitlements. */
-  private async entitlementsForNewNights(stay: StayAggregate, range: { checkIn: string; checkOut: string }) {
-    const nights = nightsBetween(range.checkIn, range.checkOut);
-    if (nights === stay.nights) return undefined;
-    return this.packages.entitlementsFor(stay.ratePlan ?? 'STANDARD', nights);
+  /**
+   * Entitlements of the reservation's plan for the nights the stay will have (its own nights when
+   * the new dates are blocked); none when neither the plan nor the night count moves.
+   */
+  private async freshEntitlements(stay: StayAggregate, reservation: PmsReservation, datesOverlap: boolean) {
+    const nights = datesOverlap ? stay.nights : nightsBetween(reservation.checkIn, reservation.checkOut);
+    const ratePlan = reservation.ratePlan ?? 'STANDARD';
+    if (nights === stay.nights && ratePlan === (stay.ratePlan ?? 'STANDARD')) return undefined;
+    return this.packages.entitlementsFor(ratePlan, nights);
   }
 
   /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */
@@ -124,13 +132,13 @@ export class PmsSyncService {
     return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
 
-  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpoRateIds: ReadonlySet<string>): Promise<void> {
+  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpo: VpoMatch): Promise<void> {
     const reservationId = String(raw.reservationID);
     const [previous, stay] = await Promise.all([
       this.reservations.findById(reservationId),
       this.stays.findByPmsReservationId(reservationId),
     ]);
-    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpoRateIds);
+    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpo);
     if (stay) count(run, await this.applyToStay(stay, next, run));
     else countInbox(run, previous, next);
     await this.reservations.save(next);
@@ -140,7 +148,7 @@ export class PmsSyncService {
     const range = { checkIn: reservation.checkIn, checkOut: reservation.checkOut };
     const datesMoved = stay.checkInDate !== range.checkIn || stay.checkOutDate !== range.checkOut;
     const datesOverlap = datesMoved && (await this.availability.isTakenByAnotherStay(stay.villaId, range, stay.stayId));
-    const packageEntitlements = await this.entitlementsForNewNights(stay, range);
+    const packageEntitlements = await this.freshEntitlements(stay, reservation, datesOverlap);
     const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap, packageEntitlements });
     if (!plan.next) return plan.outcome;
     const next = plan.next;

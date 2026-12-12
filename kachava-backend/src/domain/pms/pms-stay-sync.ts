@@ -21,13 +21,13 @@ export interface StaySyncContext {
   at: string;
   /** Another open stay of the villa holds one of the reservation's new nights. */
   datesOverlap: boolean;
-  /** The rate plan's entitlements for the reservation's nights; given when the night count moves. */
+  /** Entitlements of the reservation's plan for the nights the stay will have; given when either moves. */
   packageEntitlements?: PackageEntitlement[];
 }
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size, booking origin and cancellation (new nights rebuild entitlements); Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size, booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -37,7 +37,11 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   applyGuestData(next, reservation);
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
-  if (datesChanged && !conflict) applyDates(next, reservation, ctx.packageEntitlements);
+  if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
+  const planChanged = withRatePlan(next, reservation);
+  if (ctx.packageEntitlements && ((datesChanged && !conflict) || planChanged)) {
+    next.packageEntitlements = rebuildPackageEntitlements(next.packageEntitlements ?? [], ctx.packageEntitlements);
+  }
   withOrigin(next, reservation);
   if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
@@ -56,10 +60,12 @@ function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: 
   return { outcome: 'CANCELLED', next: withOrigin(withSyncedAt(cancelled, at), reservation), raiseConflictAlert: false };
 }
 
-/** New nights rebuild per-night entitlements, keeping what the guest already used. */
-function applyDates(stay: StayAggregate, reservation: PmsReservation, fresh?: PackageEntitlement[]): void {
-  Object.assign(stay, stayDateFields(reservation.checkIn, reservation.checkOut));
-  if (fresh) stay.packageEntitlements = rebuildPackageEntitlements(stay.packageEntitlements ?? [], fresh);
+/** Cloudbeds wins for the rate plan; true when it moved. */
+function withRatePlan(stay: StayAggregate, reservation: PmsReservation): boolean {
+  const ratePlan = reservation.ratePlan ?? 'STANDARD';
+  if ((stay.ratePlan ?? 'STANDARD') === ratePlan) return false;
+  stay.ratePlan = ratePlan;
+  return true;
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
@@ -91,7 +97,7 @@ function applyGuestData(stay: StayAggregate, reservation: PmsReservation): void 
 function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
-    name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null,
+    name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null, stay.ratePlan ?? 'STANDARD',
     stay.pms?.origin ?? null,
   ]);
 }

@@ -33,6 +33,8 @@ describe('Booking origin of Cloudbeds reservations and stays', () => {
     t = await createTestApp(undefined, { clock, pms });
     admin = await t.adminHeaders();
     await ensureResortTimeZone(t);
+    await request(t.server()).patch(`${ADMIN}/settings`).set(admin)
+      .send({ pms: { vpoRule: { ratePlanNames: [], promoCodes: ['KACHAVAVPO'] } } });
   });
 
   afterEach(async () => {

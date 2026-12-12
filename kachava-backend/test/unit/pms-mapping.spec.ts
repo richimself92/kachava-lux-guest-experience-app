@@ -33,12 +33,23 @@ describe('Cloudbeds reservation mapping', () => {
       },
     },
   });
-  const VPO_RATES = new Set(['901']);
+  const VPO_RATES = { rateIds: new Set(['901']), ratePlanNames: new Set<string>() };
 
   it('test_toPmsReservation_roomOnAKachavavpoRate_isVpo', () => {
     const mapped = toPmsReservation(cloudbedsReservation(bookedOnRate('901')), { syncedAt: SYNCED_AT, stayId: null }, VPO_RATES);
 
     expect(mapped).toMatchObject({ ratePlan: 'VPO', ratePlanName: 'Paquete VPO 5D/4N' });
+  });
+
+  it('test_toPmsReservation_ratePlanNamedInTheVpoRule_isVpo_ignoringCaseAndSpaces', () => {
+    const rule = { rateIds: new Set<string>(), ratePlanNames: new Set(['KACHAVA LUX VACATION PACKAGE']) };
+    const raw = cloudbedsReservation(bookedOnRate('555', '  Kachava Lux Vacation Package '));
+
+    expect(toPmsReservation(raw, { syncedAt: SYNCED_AT, stayId: null }, rule).ratePlan).toBe('VPO');
+  });
+
+  it('test_toPmsReservation_emptyVpoRule_isStandard', () => {
+    expect(toPmsReservation(cloudbedsReservation(bookedOnRate('901')), { syncedAt: SYNCED_AT, stayId: null }).ratePlan).toBe('STANDARD');
   });
 
   it('test_toPmsReservation_vpoRateFromTheBookingEngine_isTheVpoLanding', () => {
