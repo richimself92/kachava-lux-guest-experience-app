@@ -77,7 +77,9 @@ class PmsInboxTab extends StatelessWidget {
         AdminTableColumn(
             label: s.dates, text: _dates, sortField: 'checkIn', flex: 3),
         AdminTableColumn(
-            label: s.guests, text: (r) => s.guestsValue(r.adults, r.children)),
+            label: s.guests,
+            info: s.guestsInfo,
+            text: (r) => s.guestsValue(r.adults, r.children)),
         AdminTableColumn(label: s.roomType, text: (r) => r.roomTypeName ?? '—'),
         AdminTableColumn(
             label: s.source,

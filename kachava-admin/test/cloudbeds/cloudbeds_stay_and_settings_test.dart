@@ -13,7 +13,7 @@ import 'package:kachava_admin_dashboard/presentation/workspaces/settings_workspa
 import '../support/fake_operations.dart';
 import '../support/fake_resort_repositories.dart';
 
-StayDetail _linked(String? conflict) {
+StayDetail _linked(String? conflict, {int childrenToConfirm = 0}) {
   final base = testDetail(testRow('stay_a'));
   return StayDetail(
     row: base.row,
@@ -30,7 +30,10 @@ StayDetail _linked(String? conflict) {
     cancellationReason: null,
     statusHistory: const [],
     pms: StayPmsLink(
-        provider: 'CLOUDBEDS', reservationId: 'CB-1001', conflict: conflict),
+        provider: 'CLOUDBEDS',
+        reservationId: 'CB-1001',
+        conflict: conflict,
+        childrenToConfirm: childrenToConfirm),
   );
 }
 
@@ -84,6 +87,43 @@ void main() {
     testWidgets('local stay has no chip', (tester) async {
       await open(tester);
       expect(find.byKey(const Key('stay-pms-chip')), findsNothing);
+    });
+
+    testWidgets('children without ages: one warning with the count',
+        (tester) async {
+      reservations.details['stay_a'] = _linked(null, childrenToConfirm: 2);
+      await open(tester);
+      expect(find.byKey(const Key('stay-pms-children-to-confirm')),
+          findsOneWidget);
+      expect(
+          find.text('Confirm the ages of 2 children (only under 3 are free)'),
+          findsOneWidget);
+      expect(find.byKey(const Key('stay-pms-conflict')), findsNothing);
+    });
+
+    testWidgets('no children to confirm: no warning', (tester) async {
+      reservations.details['stay_a'] = _linked(null);
+      await open(tester);
+      expect(
+          find.byKey(const Key('stay-pms-children-to-confirm')), findsNothing);
+    });
+
+    testWidgets('linked stay: rate plan read-only, set in Cloudbeds',
+        (tester) async {
+      reservations.details['stay_a'] = _linked(null);
+      await open(tester);
+      expect(find.byKey(const Key('reservation-rate-plan-edit')), findsNothing);
+      expect(find.byKey(const Key('reservation-rate-plan-cloudbeds')),
+          findsOneWidget);
+      expect(find.byTooltip('Set in Cloudbeds'), findsOneWidget);
+    });
+
+    testWidgets('manual stay keeps the editable rate plan', (tester) async {
+      await open(tester);
+      expect(
+          find.byKey(const Key('reservation-rate-plan-edit')), findsOneWidget);
+      expect(find.byKey(const Key('reservation-rate-plan-cloudbeds')),
+          findsNothing);
     });
 
     testWidgets('folio: payments managed in Cloudbeds when linked',
@@ -228,6 +268,77 @@ void main() {
       expect(find.text('Sin API key'), findsOneWidget);
       expect(find.text('Sincronización automática'), findsOneWidget);
       expect(find.text('Cada 24 h'), findsOneWidget);
+      expect(
+          find.byTooltip('Una reserva de Cloudbeds es VPO cuando su plan de '
+              'tarifa o código promocional está en esta lista.'),
+          findsOneWidget);
+    });
+
+    testWidgets('VPO rule: shows the stored lists, one per line',
+        (tester) async {
+      await pump(
+          tester,
+          const PmsSettings(
+              vpoRule: VpoRule(
+                  ratePlanNames: ['VPO Owners', 'Friends'],
+                  promoCodes: ['VPO2026'])));
+      expect(find.text('VPO rule'), findsOneWidget);
+      expect(
+          find.byTooltip('A Cloudbeds booking is VPO when its rate plan name '
+              'or promo code is listed here.'),
+          findsOneWidget);
+      final plans = tester.widget<TextField>(find.descendant(
+          of: find.byKey(const Key('settings-pms-vpo-plans')),
+          matching: find.byType(TextField)));
+      expect(plans.controller?.text, 'VPO Owners\nFriends');
+      expect(find.text('VPO2026'), findsOneWidget);
+    });
+
+    testWidgets('VPO rule: Save sends both lists with the current choice',
+        (tester) async {
+      final repo = await pump(
+          tester, const PmsSettings(configured: true, autoSync: true));
+      await tester.enterText(
+          find.byKey(const Key('settings-pms-vpo-plans')), ' VPO Owners \n\n');
+      await tester.enterText(
+          find.byKey(const Key('settings-pms-vpo-codes')), 'vpo2026\nowner');
+      await tester
+          .ensureVisible(find.byKey(const Key('settings-pms-vpo-save')));
+      await tester.tap(find.byKey(const Key('settings-pms-vpo-save')));
+      await tester.pumpAndSettle();
+      expect(repo.pmsUpdates.last.toJson(), {
+        'pms': {
+          'autoSync': true,
+          'intervalMinutes': 1440,
+          'vpoRule': {
+            'ratePlanNames': ['VPO Owners'],
+            'promoCodes': ['vpo2026', 'owner'],
+          },
+        }
+      });
+      expect(repo.stored.pms?.vpoRule.promoCodes, ['VPO2026', 'OWNER']);
+      expect(find.text('Saved'), findsOneWidget);
+    });
+
+    testWidgets('VPO rule: more than 20 entries is refused locally',
+        (tester) async {
+      final repo = await pump(tester, const PmsSettings(configured: true));
+      await tester.enterText(find.byKey(const Key('settings-pms-vpo-codes')),
+          List.generate(21, (i) => 'C$i').join('\n'));
+      await tester
+          .ensureVisible(find.byKey(const Key('settings-pms-vpo-save')));
+      await tester.tap(find.byKey(const Key('settings-pms-vpo-save')));
+      await tester.pumpAndSettle();
+      expect(repo.pmsUpdates, isEmpty);
+    });
+
+    testWidgets('the switch alone does not send vpoRule', (tester) async {
+      final repo = await pump(tester, const PmsSettings(configured: true));
+      await tester.tap(find.byKey(const Key('settings-pms-auto')));
+      await tester.pumpAndSettle();
+      expect(
+          (repo.pmsUpdates.last.toJson()['pms'] as Map).containsKey('vpoRule'),
+          isFalse);
     });
   });
 }

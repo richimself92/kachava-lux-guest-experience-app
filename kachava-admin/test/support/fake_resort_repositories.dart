@@ -36,14 +36,26 @@ class FakeSettingsRepository implements AdminSettingsRepository {
 
   final List<PmsSettingsPatch> pmsUpdates = [];
 
-  /// Echoes the Cloudbeds choice, keeping the read-only fields.
+  /// Echoes the Cloudbeds choice, keeping the read-only fields; the VPO
+  /// rule comes back normalized like the server does (promo codes upper).
   @override
   Future<AdminSettings> updatePms(PmsSettingsPatch patch) async {
     if (failUpdate != null) throw failUpdate!;
     pmsUpdates.add(patch);
-    final pms = {..._pmsJson(), ...(patch.toJson()['pms'] as Map)};
+    final pms = {
+      ..._pmsJson(),
+      ...(patch.toJson()['pms'] as Map),
+      if (patch.vpoRule case final rule?) 'vpoRule': _normalized(rule),
+    };
     return stored = AdminSettings.fromJson({...stored.toJson(), 'pms': pms});
   }
+
+  static Map<String, dynamic> _normalized(VpoRule rule) => {
+        'ratePlanNames':
+            {for (final n in rule.ratePlanNames) n.trim()}.toList(),
+        'promoCodes':
+            {for (final c in rule.promoCodes) c.trim().toUpperCase()}.toList(),
+      };
 
   Map<String, dynamic> _pmsJson() {
     final p = stored.pms ?? const PmsSettings();
@@ -55,6 +67,7 @@ class FakeSettingsRepository implements AdminSettingsRepository {
       'lastError': p.lastError,
       'configured': p.configured,
       'checkEveryMinutes': p.checkEveryMinutes,
+      'vpoRule': p.vpoRule.toJson(),
     };
   }
 }

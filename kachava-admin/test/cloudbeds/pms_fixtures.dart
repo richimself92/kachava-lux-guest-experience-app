@@ -46,6 +46,10 @@ const Map<String, dynamic> recordedPmsSettings = {
   },
   'lastError': 'Cloudbeds HTTP 500',
   'configured': true,
+  'vpoRule': {
+    'ratePlanNames': ['VPO Owners'],
+    'promoCodes': ['VPO2026', 'OWNER'],
+  },
 };
 
 const Map<String, dynamic> recordedPmsRoom = {

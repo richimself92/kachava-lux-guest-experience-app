@@ -139,8 +139,50 @@ void main() {
       expect(pms.lastError, 'Cloudbeds HTTP 500');
       expect(pms.configured, isTrue);
       expect(pms.lastSyncSummary?.newPending, 3);
+      expect(pms.vpoRule.ratePlanNames, ['VPO Owners']);
+      expect(pms.vpoRule.promoCodes, ['VPO2026', 'OWNER']);
       expect(const AdminSettings().pms, isNull);
       expect(AdminSettings.fromJson(const {}).pms, isNull);
+    });
+
+    test('vpoRule defaults to empty lists when absent or malformed', () {
+      for (final raw in [
+        <String, dynamic>{},
+        {'vpoRule': 'x'}
+      ]) {
+        final rule = PmsSettings.fromJson(raw).vpoRule;
+        expect(rule.ratePlanNames, isEmpty);
+        expect(rule.promoCodes, isEmpty);
+      }
+      expect(const PmsSettings().vpoRule.isEmpty, isTrue);
+    });
+
+    test('VpoRule.lines keeps one trimmed, non-blank entry per line', () {
+      expect(VpoRule.lines(' VPO Owners \n\n  Friends rate\n'),
+          ['VPO Owners', 'Friends rate']);
+      expect(VpoRule.lines(''), isEmpty);
+    });
+
+    test('PATCH /settings sends vpoRule with both lists when given', () async {
+      final server = _Server((_) => wrapped({'pms': recordedPmsSettings}));
+      final saved =
+          await HttpSettingsRepository(signedInApiClient(server.client))
+              .updatePms(const PmsSettingsPatch(
+                  autoSync: true,
+                  intervalMinutes: 30,
+                  vpoRule: VpoRule(
+                      ratePlanNames: ['VPO Owners'], promoCodes: ['VPO2026'])));
+      expect(jsonDecode(server.last.body), {
+        'pms': {
+          'autoSync': true,
+          'intervalMinutes': 30,
+          'vpoRule': {
+            'ratePlanNames': ['VPO Owners'],
+            'promoCodes': ['VPO2026'],
+          },
+        }
+      });
+      expect(saved.pms?.vpoRule.promoCodes, ['VPO2026', 'OWNER']);
     });
 
     test('the general save never sends pms', () {
@@ -176,7 +218,20 @@ void main() {
       });
       expect(detail.pms?.reservationId, 'CB-1001');
       expect(detail.pms?.hasDatesConflict, isTrue);
+      expect(detail.pms?.childrenToConfirm, 0);
+      expect(detail.pms?.hasChildrenToConfirm, isFalse);
       expect(StayDetail.fromJson({'id': 's'}).pms, isNull);
+    });
+
+    test('StayPmsLink reads childrenToConfirm', () {
+      final link = StayPmsLink.tryParse({
+        'provider': 'CLOUDBEDS',
+        'reservationId': 'CB-1',
+        'childrenToConfirm': 2,
+        'party': {'adults': 2, 'children': 2},
+      });
+      expect(link?.childrenToConfirm, 2);
+      expect(link?.hasChildrenToConfirm, isTrue);
     });
 
     test('StayFolio reads pmsIntegrated (false by default)', () {

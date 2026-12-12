@@ -9,8 +9,9 @@ import '../../components/components.dart';
 import '../ops_fields.dart';
 
 /// "Cloudbeds #ID" on a linked stay, the "Origin" line ("Expedia (OTA)",
-/// "Kachava (manual)") and one warning line when the dates changed in
-/// Cloudbeds overlap another stay. Nothing without link and origin.
+/// "Kachava (manual)"), one warning line when the dates changed in
+/// Cloudbeds overlap another stay and one when Cloudbeds sent children whose
+/// ages the host must confirm. Nothing without link and origin.
 class StayPmsLine extends StatelessWidget {
   const StayPmsLine(
       {super.key, required this.link, required this.isEs, this.origin});
@@ -36,7 +37,12 @@ class StayPmsLine extends StatelessWidget {
               key: const Key('stay-pms-chip'),
               label: s.chip(pms.reservationId),
               tone: StatusTone.info),
-          if (pms.hasDatesConflict) _warning(context, s.datesConflict),
+          if (pms.hasDatesConflict)
+            _warning(context, s.datesConflict,
+                key: const Key('stay-pms-conflict')),
+          if (pms.hasChildrenToConfirm)
+            _warning(context, s.childrenToConfirm(pms.childrenToConfirm),
+                key: const Key('stay-pms-children-to-confirm')),
           const SizedBox(height: KachavaTokens.space3),
         ],
         FactRow(
@@ -47,8 +53,9 @@ class StayPmsLine extends StatelessWidget {
     );
   }
 
-  Widget _warning(BuildContext context, String text) => Padding(
-        key: const Key('stay-pms-conflict'),
+  Widget _warning(BuildContext context, String text, {required Key key}) =>
+      Padding(
+        key: key,
         padding: const EdgeInsets.only(top: KachavaTokens.space2),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(Icons.warning_amber_outlined,

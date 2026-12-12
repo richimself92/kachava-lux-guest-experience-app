@@ -141,7 +141,7 @@ void main() {
     for (final text in [
       'ana@example.com',
       '+52 998 000 0000',
-      '2 / 1',
+      '2 / 1 child (age to confirm)',
       'Ocean Villa',
       'Booking.com',
       'Confirmed',
@@ -160,6 +160,26 @@ void main() {
     expect(pms.assignments, [('CB-1', 'v2')]);
     expect(find.byKey(const Key('reservation-detail')), findsOneWidget);
     expect(find.text('To assign (1)'), findsOneWidget);
+  });
+
+  testWidgets('children without ages: "2 / 1*" with a header tooltip',
+      (tester) async {
+    pms.rows.add(testPmsReservation('CB-3', guest: 'Dora Paz', children: 0));
+    await pump(tester);
+    await openInbox(tester);
+    expect(find.text('2 / 1*'), findsNWidgets(2));
+    expect(find.text('2 / 0'), findsOneWidget);
+    expect(
+        find.byTooltip("* Children's ages to confirm (only under 3 are free)"),
+        findsOneWidget);
+  });
+
+  testWidgets('Spanish: children label in the panel', (tester) async {
+    await pump(tester, isEs: true);
+    await openInbox(tester);
+    await tester.tap(find.byKey(const Key('row-pms-reservations-CB-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 1 niño (edad por confirmar)'), findsOneWidget);
   });
 
   testWidgets('409 overlap shows the server text inline', (tester) async {

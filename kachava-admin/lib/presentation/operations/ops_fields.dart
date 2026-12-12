@@ -114,23 +114,29 @@ class FactRow extends StatelessWidget {
 }
 
 /// A short section heading inside a panel: a 1px top rule, then the
-/// quiet display title (MUJI "rules, not boxes").
+/// quiet display title (MUJI "rules, not boxes") and an optional ⓘ [info].
 class PanelHeading extends StatelessWidget {
-  const PanelHeading(this.text, {super.key});
+  const PanelHeading(this.text, {super.key, this.info});
 
   final String text;
+  final String? info;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(
-            top: KachavaTokens.space4, bottom: KachavaTokens.space2),
-        child: RuledSection(
-          child: Semantics(
-            header: true,
-            child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final title = Semantics(
+      header: true,
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(
+          top: KachavaTokens.space4, bottom: KachavaTokens.space2),
+      child: RuledSection(
+        child: info == null
+            ? title
+            : Row(children: [Flexible(child: title), InfoTooltip(info!)]),
+      ),
+    );
+  }
 }
 
 /// A one-field dialog ("Reason", "Note"); resolves the trimmed text or
