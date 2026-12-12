@@ -267,9 +267,25 @@ describe('Cloudbeds reservation sync', () => {
       expect(signals.batches.map((b) => b.topic)).toContain('stay');
     });
 
-    // Known bug, owned by the Cloudbeds integration: moved dates do not rebuild per-night package
-    // entitlements (a VPO stay extended to 6 nights keeps 4 breakfasts).
-    it.todo('test_sync_newDates_rebuildThePerNightPackageEntitlements_keepingUsage');
+    it('test_sync_newNights_rebuildThePerNightPackageEntitlements', async () => {
+      const breakfast = await request(t.server()).post(`${ADMIN}/services`).set(admin).send({
+        kind: 'BREAKFAST', section: 'DINING', usageType: 'BOOKING',
+        name: { en: 'Breakfast', es: 'Desayuno' }, shortDescription: { en: 'Short', es: 'Corta' },
+        cover: { storagePath: 'catalog/services/cover.jpg' }, status: 'ACTIVE',
+        pricing: { mode: 'FIXED', amount: 30, chargeToFolio: true },
+        packageInclusions: [{ ratePlan: 'STANDARD', quantity: 1, perNight: true }],
+      });
+      expect(breakfast.status).toBe(201);
+      await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ ratePlan: 'STANDARD' });
+      const included = async () => (await stayDetail(stayId)).packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity);
+      expect(await included()).toEqual([4]);
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', startDate: '2026-12-10', endDate: '2026-12-16' })];
+
+      await sync();
+
+      expect(await stayDetail(stayId)).toMatchObject({ nights: 6 });
+      expect(await included()).toEqual([6]);
+    });
 
     it('test_sync_newDatesOverlapAnotherStay_keepsDatesFlagsConflictAndAlertsOnce', async () => {
       const blocker = await request(t.server()).post(`${ADMIN}/stays`).set(admin).send({

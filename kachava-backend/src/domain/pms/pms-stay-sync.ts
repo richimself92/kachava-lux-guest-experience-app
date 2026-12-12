@@ -1,4 +1,5 @@
 import { StayAggregate, StayLifecycleStatus } from '../models/domain.models';
+import { PackageEntitlement, rebuildPackageEntitlements } from '../stays/package-entitlements';
 import { normalizedLastName, stayDateFields } from '../stays/stay-dates';
 import { transitionStay } from '../stays/stay-transitions';
 import { PMS_CANCELED_STATUS, PMS_DATES_OVERLAP, PmsReservation } from './pms.models';
@@ -20,11 +21,13 @@ export interface StaySyncContext {
   at: string;
   /** Another open stay of the villa holds one of the reservation's new nights. */
   datesOverlap: boolean;
+  /** The rate plan's entitlements for the reservation's nights; given when the night count moves. */
+  packageEntitlements?: PackageEntitlement[];
 }
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size, booking origin and cancellation; Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size, booking origin and cancellation (new nights rebuild entitlements); Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -34,7 +37,7 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   applyGuestData(next, reservation);
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
-  if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
+  if (datesChanged && !conflict) applyDates(next, reservation, ctx.packageEntitlements);
   withOrigin(next, reservation);
   if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
@@ -51,6 +54,12 @@ function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: 
   }
   const cancelled = transitionStay(stay, { action: 'CANCEL', reason: PMS_CANCELLATION_REASON }, PMS_ACTOR, at);
   return { outcome: 'CANCELLED', next: withOrigin(withSyncedAt(cancelled, at), reservation), raiseConflictAlert: false };
+}
+
+/** New nights rebuild per-night entitlements, keeping what the guest already used. */
+function applyDates(stay: StayAggregate, reservation: PmsReservation, fresh?: PackageEntitlement[]): void {
+  Object.assign(stay, stayDateFields(reservation.checkIn, reservation.checkOut));
+  if (fresh) stay.packageEntitlements = rebuildPackageEntitlements(stay.packageEntitlements ?? [], fresh);
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {

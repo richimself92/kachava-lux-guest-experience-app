@@ -2,6 +2,7 @@ import { toPmsReservation } from '../../src/domain/pms/cloudbeds-mapping';
 import { PmsReservation } from '../../src/domain/pms/pms.models';
 import { planStaySync } from '../../src/domain/pms/pms-stay-sync';
 import { StayAggregate } from '../../src/domain/models/domain.models';
+import { PackageEntitlement } from '../../src/domain/stays/package-entitlements';
 import { cloudbedsReservation } from '../support/cloudbeds-fixtures';
 import { stayFixture } from '../support/stay-fixtures';
 
@@ -10,6 +11,10 @@ const LINK = { provider: 'CLOUDBEDS' as const, reservationId: 'CB-1001', syncedA
 
 function linkedStay(overrides: Partial<StayAggregate> = {}): StayAggregate {
   return stayFixture({ pms: { ...LINK }, ...overrides });
+}
+
+function entitlement(overrides: Partial<PackageEntitlement> = {}): PackageEntitlement {
+  return { serviceId: 'svc-breakfast', itemId: null, includedQuantity: 4, usedQuantity: 0, choiceGroup: null, choiceOption: null, ...overrides };
 }
 
 function reservation(overrides: Parameters<typeof cloudbedsReservation>[0] = {}): PmsReservation {
@@ -81,6 +86,36 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
 
     expect(plan.outcome).toBe('UPDATED');
     expect(plan.next?.pms?.conflict).toBeNull();
+  });
+
+  it('test_nightsChange_rebuildsEntitlementsKeepingWhatWasUsed', () => {
+    const stay = linkedStay({ ratePlan: 'VPO', packageEntitlements: [entitlement({ includedQuantity: 4, usedQuantity: 1 })] });
+    const fresh = [entitlement({ includedQuantity: 6 })];
+
+    const plan = planStaySync(stay, reservation({ endDate: '2026-12-16' }), { at: AT, datesOverlap: false, packageEntitlements: fresh });
+
+    expect(plan.outcome).toBe('UPDATED');
+    expect(plan.next).toMatchObject({ nights: 6 });
+    expect(plan.next?.packageEntitlements).toEqual([entitlement({ includedQuantity: 6, usedQuantity: 1 })]);
+  });
+
+  it('test_newDatesOverlap_keepsTheOldEntitlements', () => {
+    const kept = [entitlement({ includedQuantity: 4, usedQuantity: 1 })];
+    const stay = linkedStay({ ratePlan: 'VPO', packageEntitlements: kept });
+
+    const plan = planStaySync(stay, reservation({ endDate: '2026-12-16' }), {
+      at: AT, datesOverlap: true, packageEntitlements: [entitlement({ includedQuantity: 6 })],
+    });
+
+    expect(plan.next?.packageEntitlements).toEqual(kept);
+  });
+
+  it('test_noFreshEntitlements_leavesTheStoredOnes', () => {
+    const kept = [entitlement({ includedQuantity: 4, usedQuantity: 1 })];
+
+    const plan = planStaySync(linkedStay({ packageEntitlements: kept }), reservation({ endDate: '2026-12-16' }), { at: AT, datesOverlap: false });
+
+    expect(plan.next?.packageEntitlements).toEqual(kept);
   });
 
   it('test_sameData_isUnchangedButRefreshesSyncedAt', () => {

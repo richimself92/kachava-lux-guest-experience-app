@@ -47,7 +47,7 @@
 - 2026-12-03 (fixed, tested): release waiver could be re-signed and overwrite the legal signature (now 422, first kept); e2e suites expired with the calendar (default pinned test clock); admin entitlements could show a negative remaining; provisioner crashed on a folder named like a photo; welcome eyebrow overflowed in Spanish on narrow phones; "Today's activity" rows were not announced as buttons (screen readers / e2e).
 - Known (pre-existing): the local check-in summary can show a stale dates label (`stayDatesLabel`) instead of the stay's dates.
 - Pending (owner: Cloudbeds integration): booking origin (OTA / main site / VPO) on every reservation; today it shows only in Reservations › To assign.
-- Known gap (owner: Cloudbeds integration): Cloudbeds date changes do not rebuild per-night package entitlements (`pms-sync.e2e.spec.ts` todo).
+- Cloudbeds night-count changes rebuild per-night package entitlements, keeping usage (`pms-stay-sync.spec.ts`, `pms-sync.e2e.spec.ts`).
 
 ## 4. Remaining
 - Closed: Settings › Staff roster feeds every owner picker; Experiences/Dining/Wellness request queues (`admin-requests-staff.e2e.spec.ts`, PASS); portal photos decode at shown size (`services_tab_test.dart`).

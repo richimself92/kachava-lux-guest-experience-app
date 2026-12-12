@@ -5,6 +5,8 @@ import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
 import { toPmsReservation } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
+import { nightsBetween } from '../../domain/stays/stay-dates';
+import { StayPackageService } from '../admin/stay-package.service';
 import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VPO_PROMO_CODE } from '../../domain/pms/pms.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
@@ -55,6 +57,7 @@ export class PmsSyncService {
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
     private readonly availability: VillaAvailabilityService,
     private readonly publisher: RealtimePublisher,
+    private readonly packages: StayPackageService,
   ) {}
 
   /** 503 without an API key, 502 (recorded in settings) when Cloudbeds fails. */
@@ -97,6 +100,13 @@ export class PmsSyncService {
     return this.cloudbeds.fetchRateIdsForPromoCode(VPO_PROMO_CODE, { startDate, endDate });
   }
 
+  /** Per-night quantities follow the night count; the same nights keep the stored entitlements. */
+  private async entitlementsForNewNights(stay: StayAggregate, range: { checkIn: string; checkOut: string }) {
+    const nights = nightsBetween(range.checkIn, range.checkOut);
+    if (nights === stay.nights) return undefined;
+    return this.packages.entitlementsFor(stay.ratePlan ?? 'STANDARD', nights);
+  }
+
   /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */
   private async guarded<T>(call: () => Promise<T>): Promise<T> {
     try {
@@ -130,7 +140,8 @@ export class PmsSyncService {
     const range = { checkIn: reservation.checkIn, checkOut: reservation.checkOut };
     const datesMoved = stay.checkInDate !== range.checkIn || stay.checkOutDate !== range.checkOut;
     const datesOverlap = datesMoved && (await this.availability.isTakenByAnotherStay(stay.villaId, range, stay.stayId));
-    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap });
+    const packageEntitlements = await this.entitlementsForNewNights(stay, range);
+    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap, packageEntitlements });
     if (!plan.next) return plan.outcome;
     const next = plan.next;
     const alertOf = plan.raiseConflictAlert ? () => conflictAlert(next, reservation, run.at) : undefined;
