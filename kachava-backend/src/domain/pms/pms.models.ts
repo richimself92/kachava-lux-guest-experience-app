@@ -135,6 +135,8 @@ export interface PmsSettings {
   autoSync: boolean;
   intervalMinutes: PmsSyncInterval;
   lastSyncAt: string | null;
+  /** Last run started by the scheduler; only it decides when the next one is due. */
+  lastScheduledSyncAt?: string | null;
   lastSyncStatus: 'OK' | 'ERROR' | null;
   lastSyncSummary: PmsSyncSummary | null;
   lastError: string | null;

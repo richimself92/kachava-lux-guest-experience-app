@@ -27,8 +27,8 @@ import { resortDate, resortWallTime } from '../../domain/time/zoned-time';
 import { RealtimePublisher } from '../realtime/realtime-publisher.service';
 import { VillaAvailabilityService } from '../villas/villa-availability.service';
 
-/** Changes made between two runs are re-read: Cloudbeds' modified stamps may lag a little. */
-export const SYNC_OVERLAP_MS = 10 * 60_000;
+/** The manual sync re-reads 6 h before the last run: Cloudbeds stamps may lag or use another time zone. */
+export const SYNC_OVERLAP_MS = 6 * 60 * 60_000;
 const MS_PER_MINUTE = 60_000;
 /** A run may start this early: a daily Scheduler trigger is not skipped by a few seconds. */
 export const DUE_TOLERANCE_MS = 5 * MS_PER_MINUTE;
@@ -61,11 +61,11 @@ export class PmsSyncService {
   ) {}
 
   /** 503 without an API key, 502 (recorded in settings) when Cloudbeds fails. */
-  async syncNow(): Promise<PmsSyncResult> {
+  async syncNow(mode: 'MANUAL' | 'SCHEDULED' = 'MANUAL'): Promise<PmsSyncResult> {
     if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
     const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
     const current = await this.settings.get();
-    const fetched = await this.fetch(current);
+    const fetched = await this.fetch(current, mode === 'SCHEDULED');
     const rule = normalizeVpoRule(current.pms.vpoRule);
     const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched, rule)));
     run.summary.fetched = fetched.length;
@@ -73,6 +73,7 @@ export class PmsSyncService {
     for (const raw of fetched) await this.syncOne(raw, run, vpo);
     await this.recordOutcome({
       lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null, vpoRateIds,
+      ...(mode === 'SCHEDULED' ? { lastScheduledSyncAt: run.at } : {}),
     });
     for (const change of dedupe(run.changes)) await this.publisher.publish(change);
     return { ...run.summary, lastSyncAt: run.at };
@@ -82,12 +83,13 @@ export class PmsSyncService {
   async syncIfDue(): Promise<ScheduledSyncResult> {
     const { pms } = await this.settings.get();
     if (!pms.autoSync || !this.cloudbeds.isConfigured() || !isDue(pms, this.clock.now())) return { ran: false };
-    const { lastSyncAt: _lastSyncAt, ...summary } = await this.syncNow();
+    const { lastSyncAt: _lastSyncAt, ...summary } = await this.syncNow('SCHEDULED');
     return { ran: true, summary };
   }
 
-  private fetch(current: { timeZone: string | null; pms: PmsSettings }): Promise<CloudbedsReservation[]> {
-    const window = this.windowFor(current);
+  /** The scheduled run reads every upcoming stay, so nothing an incremental window missed stays missed. */
+  private fetch(current: { timeZone: string | null; pms: PmsSettings }, full: boolean): Promise<CloudbedsReservation[]> {
+    const window = full ? this.fullWindow(current.timeZone) : this.windowFor(current);
     return this.guarded(() => this.cloudbeds.fetchReservations(window));
   }
 
@@ -126,8 +128,12 @@ export class PmsSyncService {
     }
   }
 
+  private fullWindow(timeZone: string | null): PmsFetchWindow {
+    return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
+  }
+
   private windowFor({ timeZone, pms }: { timeZone: string | null; pms: PmsSettings }): PmsFetchWindow {
-    if (!pms.lastSyncAt) return { checkOutFrom: resortDate(this.clock.now(), timeZone) };
+    if (!pms.lastSyncAt) return this.fullWindow(timeZone);
     const since = new Date(Date.parse(pms.lastSyncAt) - SYNC_OVERLAP_MS);
     return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
@@ -164,10 +170,10 @@ export class PmsSyncService {
   }
 }
 
-/** Due once `intervalMinutes` (minus the 5 min tolerance) passed since the last run. */
+/** Due once `intervalMinutes` (minus the 5 min tolerance) passed since the last scheduled run; manual syncs don't count. */
 export function isDue(pms: PmsSettings, now: Date): boolean {
-  if (!pms.lastSyncAt) return true;
-  return now.getTime() - Date.parse(pms.lastSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
+  if (!pms.lastScheduledSyncAt) return true;
+  return now.getTime() - Date.parse(pms.lastScheduledSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
 }
 
 const OUTCOME_COUNTER: Record<StaySyncOutcome, keyof PmsSyncSummary | null> = {

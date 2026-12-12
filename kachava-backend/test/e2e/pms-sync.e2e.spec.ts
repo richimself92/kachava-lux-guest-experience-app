@@ -75,14 +75,14 @@ describe('Cloudbeds reservation sync', () => {
       });
     });
 
-    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusTenMinutes_inResortWallTime', async () => {
+    it('test_sync_nextRun_asksForChangesSinceLastSyncMinusSixHours_inResortWallTime', async () => {
       await sync();
       clock.current = new Date('2026-11-20T13:00:00.000Z');
 
       await sync();
 
-      // Cloudbeds reads modifiedFrom in the property's local time: 11:50Z is 06:50 in Cancun (UTC-5).
-      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20 06:50:00' });
+      // Cloudbeds reads modifiedFrom in the property's local time: 06:00Z is 01:00 in Cancun (UTC-5).
+      expect(pms.windows[1]).toEqual({ modifiedFrom: '2026-11-20 01:00:00' });
     });
 
     it('test_sync_sameReservationTwice_isNotNewPendingAgain', async () => {
@@ -523,6 +523,33 @@ describe('Cloudbeds reservation sync', () => {
       });
       expect(tooSoon.body.data).toEqual({ ran: false });
       expect(due.body.data.ran).toBe(true);
+    });
+  });
+
+  describe('scheduled run', () => {
+    const internalRun = () => request(t.server()).post(INTERNAL_SYNC).set('X-Sync-Token', SYNC_TOKEN);
+
+    beforeEach(async () => {
+      process.env.PMS_SYNC_TOKEN = SYNC_TOKEN;
+      await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { autoSync: true } });
+    });
+
+    it('test_scheduledRun_alwaysReadsEveryUpcomingStay_evenAfterAManualSync', async () => {
+      await sync();
+      clock.current = new Date('2026-11-21T12:00:00.000Z');
+
+      expect((await internalRun()).body.data.ran).toBe(true);
+
+      expect(pms.windows.at(-1)).toEqual({ checkOutFrom: '2026-11-21' });
+    });
+
+    it('test_manualSyncInTheEvening_doesNotSkipTheNextScheduledRun', async () => {
+      expect((await internalRun()).body.data.ran).toBe(true);
+      clock.current = new Date('2026-11-21T02:00:00.000Z');
+      await sync();
+      clock.current = new Date('2026-11-21T12:00:00.000Z');
+
+      expect((await internalRun()).body.data.ran).toBe(true);
     });
   });
 

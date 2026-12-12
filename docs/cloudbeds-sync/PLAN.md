@@ -21,7 +21,9 @@ ResortSettings.pms: { autoSync:boolean (default false), intervalMinutes: 15|30|6
   lastSyncAt|null, lastSyncStatus:'OK'|'ERROR'|null, lastSyncSummary|null, lastError|null, configured:boolean (read-only: key present) }
 
 ## Sync rules
-Window: modifiedFrom = lastSyncAt - 10 min; first run: checkOutFrom = resort today. Upsert each into pms_reservations.
+Window: manual sync modifiedFrom = lastSyncAt - 6 h; first run and every scheduled run: checkOutFrom = resort today
+(full read, so a change an incremental window missed is caught the next morning). Only scheduled runs set
+pms.lastScheduledSyncAt, which decides when the next one is due (a manual sync never skips the 06:00 run). Upsert each into pms_reservations.
 Linked stay (stay.pms.reservationId): canceled -> stay CANCELLED reason "Cancelled in Cloudbeds"; else apply guest name/
 email/phone, rate plan (Cloudbeds wins; VPO = rate plan name or promo code listed in settings.pms.vpoRule; a new plan or
 night count rebuilds entitlements keeping usage), dates, and party: adults as sent; Cloudbeds children have no ages, so
