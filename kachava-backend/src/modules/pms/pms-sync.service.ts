@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
 import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
@@ -12,6 +12,7 @@ import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   PMS_RESERVATION_REPOSITORY_PORT,
   PMS_RESERVATIONS_PORT,
+  PmsDateRange,
   PmsFetchWindow,
   PmsReservationRepositoryPort,
   PmsReservationsPort,
@@ -49,6 +50,8 @@ interface SyncRun {
  */
 @Injectable()
 export class PmsSyncService {
+  private readonly logger = new Logger(PmsSyncService.name);
+
   constructor(
     @Inject(PMS_RESERVATIONS_PORT) private readonly cloudbeds: PmsReservationsPort,
     @Inject(PMS_RESERVATION_REPOSITORY_PORT) private readonly reservations: PmsReservationRepositoryPort,
@@ -67,7 +70,8 @@ export class PmsSyncService {
     const current = await this.settings.get();
     const fetched = await this.fetch(current, mode === 'SCHEDULED');
     const rule = normalizeVpoRule(current.pms.vpoRule);
-    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.guarded(() => this.vpoRateIds(fetched, rule)));
+    const today = resortDate(this.clock.now(), current.timeZone);
+    const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.vpoRateIds(fetched, rule, today));
     run.summary.fetched = fetched.length;
     const vpo: VpoMatch = { rateIds: new Set(vpoRateIds), ratePlanNames: new Set(rule.ratePlanNames.map(vpoNameKey)) };
     for (const raw of fetched) await this.syncOne(raw, run, vpo);
@@ -94,15 +98,23 @@ export class PmsSyncService {
   }
 
   /**
-   * Rates of the VPO promo code over the fetched stays' dates (none to ask for: empty). Cloudbeds
-   * only lists rates on sale in the range, so the caller merges them with the ones already known.
+   * Rates of the VPO promo codes from resort today to the last fetched check-out (Cloudbeds answers
+   * "No rate found" for past dates). Cloudbeds only lists rates on sale in the range, so the caller
+   * merges them with the ones already known; a failed lookup never stops the sync (rate plan names
+   * and the known rates still detect VPO).
    */
-  private async vpoRateIds(fetched: CloudbedsReservation[], rule: VpoRule): Promise<string[]> {
-    if (fetched.length === 0) return [];
-    const startDate = fetched.map((r) => r.startDate).sort()[0];
-    const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
+  private async vpoRateIds(fetched: CloudbedsReservation[], rule: VpoRule, today: string): Promise<string[]> {
+    const range = promoRange(fetched, today);
+    if (!range) return [];
     const ids: string[] = [];
-    for (const code of rule.promoCodes) ids.push(...(await this.cloudbeds.fetchRateIdsForPromoCode(code, { startDate, endDate })));
+    for (const code of rule.promoCodes) {
+      try {
+        ids.push(...(await this.cloudbeds.fetchRateIdsForPromoCode(code, range)));
+      } catch (error) {
+        if (!(error instanceof PmsUnavailableError)) throw error;
+        this.logger.warn(`Promo code ${code} rates skipped: ${error.message}`);
+      }
+    }
     return ids;
   }
 
@@ -174,6 +186,15 @@ export class PmsSyncService {
 export function isDue(pms: PmsSettings, now: Date): boolean {
   if (!pms.lastScheduledSyncAt) return true;
   return now.getTime() - Date.parse(pms.lastScheduledSyncAt) >= pms.intervalMinutes * MS_PER_MINUTE - DUE_TOLERANCE_MS;
+}
+
+/** Today (or the earliest later check-in) to the last check-out; none when every stay ends today or before. */
+function promoRange(fetched: CloudbedsReservation[], today: string): PmsDateRange | null {
+  if (fetched.length === 0) return null;
+  const firstStart = fetched.map((r) => r.startDate).sort()[0];
+  const startDate = firstStart > today ? firstStart : today;
+  const endDate = fetched.map((r) => r.endDate).sort().reverse()[0];
+  return endDate > startDate ? { startDate, endDate } : null;
 }
 
 const OUTCOME_COUNTER: Record<StaySyncOutcome, keyof PmsSyncSummary | null> = {

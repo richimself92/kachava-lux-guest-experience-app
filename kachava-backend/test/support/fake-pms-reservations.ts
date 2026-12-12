@@ -12,6 +12,8 @@ export class FakePmsReservations implements PmsReservationsPort {
   /** Cloudbeds rate ids per promo code (`getRatePlans?promoCode=`). */
   promoRates: Record<string, string[]> = {};
   readonly rateQueries: Array<{ promoCode: string; startDate: string; endDate: string }> = [];
+  /** Thrown by the promo rate lookup only (Cloudbeds answers "No rate found" for some ranges). */
+  promoFailure: PmsUnavailableError | null = null;
 
   constructor(private readonly configured = true) {}
 
@@ -28,6 +30,7 @@ export class FakePmsReservations implements PmsReservationsPort {
   async fetchRateIdsForPromoCode(promoCode: string, range: PmsDateRange): Promise<string[]> {
     this.rateQueries.push({ promoCode, ...range });
     if (this.failure) throw this.failure;
+    if (this.promoFailure) throw this.promoFailure;
     return [...(this.promoRates[promoCode] ?? [])];
   }
 

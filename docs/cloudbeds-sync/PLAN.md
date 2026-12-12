@@ -79,7 +79,9 @@ isThirdParty), the booking engine is `s-1`, other `s-*` are internal (Walk-In s-
   a missing source keeps the stored one; closed stays untouched). Stay rows/detail expose `origin` (MANUAL "Kachava"
   without pms; null for a linked stay not re-synced yet).
 - VPO rate ids only grow: `settings.pms.vpoRateIds` = stored ∪ getRatePlans(promoCode) per run (not exposed by the API),
-  so a VPO booking keeps its plan when the rate stops selling in the queried range.
+  so a VPO booking keeps its plan when the rate stops selling in the queried range. The promo lookup asks from
+  resort today to the last check-out (past dates answer "No rate found") and a failed lookup is only logged:
+  the sync goes on with the stored rate ids and the rate plan names (2026-12-12 06:00 run failed on this).
 - `GET /admin/stays?origin=OTA|WEBSITE|VPO|DIRECT|MANUAL` filters the derived storage-only field `bookingChannel`
   (32 composite indexes in firestore.indexes.json; deploy indexes BEFORE the backend).
 - Rollout: deploy indexes -> backend -> admin; `npm run backfill:booking-channel -- --dry-run` then for real (manual

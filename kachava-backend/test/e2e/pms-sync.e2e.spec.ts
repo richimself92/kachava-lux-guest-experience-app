@@ -209,6 +209,40 @@ describe('Cloudbeds reservation sync', () => {
       expect((await assign('CB-2', await createVilla('Villa Dos'))).body.data.stay.ratePlan).toBe('STANDARD');
     });
 
+    it('test_sync_stayAlreadyStarted_asksPromoRatesFromResortTodayOnly', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
+      pms.reservations = [
+        cloudbedsReservation({ reservationID: 'CB-1', status: 'checked_in', startDate: '2026-11-18', endDate: '2026-11-25' }),
+        cloudbedsReservation({ reservationID: 'CB-2', startDate: '2026-12-17', endDate: '2026-12-21' }),
+      ];
+
+      await sync();
+
+      expect(pms.rateQueries).toEqual([{ promoCode: 'KACHAVAVPO', startDate: '2026-11-20', endDate: '2026-12-21' }]);
+    });
+
+    it('test_sync_everyStayEndsToday_asksNoPromoRates', async () => {
+      await setVpoRule({ promoCodes: ['KACHAVAVPO'] });
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', status: 'checked_in', startDate: '2026-11-17', endDate: '2026-11-20' })];
+
+      expect((await sync()).status).toBe(201);
+      expect(pms.rateQueries).toEqual([]);
+    });
+
+    it('test_sync_promoRateLookupFails_stillSyncsWithRatePlanNamesAndKnownRates', async () => {
+      await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'], promoCodes: ['KACHAVAVPO'] });
+      pms.promoFailure = new PmsUnavailableError('Cloudbeds error: No rate found. Please verify roomTypeID');
+      pms.reservations = [cloudbedsReservation({
+        reservationID: 'CB-1', startDate: '2026-12-17', endDate: '2026-12-21',
+        guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '777', ratePlanName: 'KACHAVA LUX VACATION PACKAGE' }] } },
+      })];
+
+      expect((await sync()).status).toBe(201);
+
+      expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ ratePlan: 'VPO' });
+      expect((await settings()).pms).toMatchObject({ lastSyncStatus: 'OK', lastError: null });
+    });
+
     it('test_sync_ratePlanNameInTheVpoRule_isVpo_andNoPromoCodeAsksNoRates', async () => {
       await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
       pms.reservations = [cloudbedsReservation({
