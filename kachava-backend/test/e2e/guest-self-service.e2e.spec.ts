@@ -229,7 +229,7 @@ describe('Guest self-service endpoints', () => {
         uploadUrl: expect.stringContaining(`https://signed.test/private/stays/${created.stayId}/concierge/req_1/`),
         method: 'PUT',
         headers: expect.objectContaining({ 'Content-Type': 'image/jpeg' }),
-        storagePath: `/private/stays/${created.stayId}/concierge/req_1/leak_photo.jpg`,
+        storagePath: expect.stringMatching(new RegExp(`^/private/stays/${created.stayId}/concierge/req_1/[0-9a-f-]{36}\\.jpg$`)),
         expiresAt: expect.any(String),
         maxBytes: 10 * 1024 * 1024,
       });

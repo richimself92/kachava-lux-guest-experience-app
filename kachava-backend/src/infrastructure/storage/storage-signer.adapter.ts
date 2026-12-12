@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
 import {
   SignedPhotoUpload,
@@ -6,7 +7,8 @@ import {
 } from '../../domain/ports/repository.ports';
 import { ObjectUrlSigner } from './object-url-signer';
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+/** Allowed photo types and the extension their stored object gets. */
+const EXTENSION_BY_MIME: Readonly<Record<string, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const MAX_CONCIERGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const SIGNED_URL_TTL_MS = 15 * 60 * 1000;
 
@@ -22,8 +24,10 @@ export class FirebaseStorageSignerAdapter implements StorageSignerPort {
     fileSizeBytes: number;
   }): Promise<SignedPhotoUpload> {
     this.validateUploadConstraints(params.contentType, params.fileSizeBytes);
-    const sanitizedName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = `/private/stays/${params.stayId}/concierge/${params.requestId}/${sanitizedName}`;
+    // A fresh name per upload: phones reuse names (iOS sends every photo as image.jpg), so the
+    // client's file name would make one guest's photo overwrite another's.
+    const objectName = `${randomUUID()}.${EXTENSION_BY_MIME[params.contentType]}`;
+    const storagePath = `/private/stays/${params.stayId}/concierge/${params.requestId}/${objectName}`;
     const expiresAt = new Date(Date.now() + SIGNED_URL_TTL_MS);
     const upload = await this.signer.signWrite(storagePath, params.contentType, expiresAt, MAX_CONCIERGE_UPLOAD_BYTES);
     return {
@@ -48,7 +52,7 @@ export class FirebaseStorageSignerAdapter implements StorageSignerPort {
   }
 
   private validateUploadConstraints(contentType: string, fileSizeBytes: number): void {
-    if (!ALLOWED_MIME_TYPES.has(contentType)) {
+    if (!Object.hasOwn(EXTENSION_BY_MIME, contentType)) {
       throw new BadRequestException(
         `Invalid MIME type "${contentType}". Allowed types: image/jpeg, image/png, image/webp.`,
       );

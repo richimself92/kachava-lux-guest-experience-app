@@ -36,7 +36,14 @@ export function normalizePartyGuests(
   if ((input?.length ?? 0) > max) throw new BusinessRuleError(`The reservation is for ${max} guests`);
   const [first, ...others] = (input ?? []).map((guest) => toPartyGuest(stay.stayId, guest, rules));
   assertLeadGuest(first, rules);
-  return [first, ...others.filter((guest) => !isBlank(guest))];
+  const party = [first, ...others.filter((guest) => !isBlank(guest))];
+  assertOwnPhotos(party);
+  return party;
+}
+
+function assertOwnPhotos(party: PartyGuest[]): void {
+  const paths = party.map((guest) => guest.passportPhotoPath).filter((path): path is string => !!path);
+  if (new Set(paths).size !== paths.length) throw new BusinessRuleError('Each guest needs their own passport photo');
 }
 
 function toPartyGuest(stayId: string, input: PartyGuestInput, rules: PartyRules): PartyGuest {
