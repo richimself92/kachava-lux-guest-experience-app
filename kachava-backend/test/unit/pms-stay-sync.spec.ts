@@ -27,19 +27,50 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
 
     expect(plan.outcome).toBe('UPDATED');
     expect(plan.next).toMatchObject({
-      guestsCount: 3, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', nights: 4,
+      guestsCount: 2, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', nights: 4,
       stayDatesLabel: '2026-12-10 – 2026-12-14', checkInTimestamp: '2026-12-10T00:00:00.000Z',
       guestProfile: { name: 'Lucia Ferrer', lastNameNormalized: 'ferrer', email: 'lucia@example.com', phone: '+34 600 000 000' },
-      pms: { ...LINK, syncedAt: AT, conflict: null },
+      pms: { ...LINK, syncedAt: AT, conflict: null, party: { adults: 2, children: 1 }, childrenToConfirm: 1 },
       updatedAt: AT,
     });
     expect(plan.raiseConflictAlert).toBe(false);
   });
 
-  it('test_partySplit_followsCloudbedsAdultsAndChildren', () => {
-    const plan = planStaySync(linkedStay({ adultsCount: 1, childrenUnder3Count: 0 }), reservation(), { at: AT, datesOverlap: false });
+  it('test_cloudbedsChildren_areNotAssumedUnder3_andWaitForTheResortHost', () => {
+    const plan = planStaySync(linkedStay({ adultsCount: 1, childrenUnder3Count: 1 }), reservation(), { at: AT, datesOverlap: false });
 
-    expect(plan.next).toMatchObject({ adultsCount: 2, childrenUnder3Count: 1, guestsCount: 3 });
+    expect(plan.next).toMatchObject({ adultsCount: 2, childrenUnder3Count: 0, guestsCount: 2 });
+    expect(plan.next?.pms).toMatchObject({ childrenToConfirm: 1, party: { adults: 2, children: 1 } });
+    expect(plan.raisePartyAlert).toBe(true);
+  });
+
+  it('test_sameCloudbedsParty_keepsTheSplitTheResortHostConfirmed', () => {
+    const confirmed = linkedStay({
+      adultsCount: 3, childrenUnder3Count: 0, guestsCount: 3,
+      pms: { ...LINK, party: { adults: 2, children: 1 }, childrenToConfirm: 0 },
+    });
+
+    const plan = planStaySync(confirmed, reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.next).toMatchObject({ adultsCount: 3, childrenUnder3Count: 0, guestsCount: 3 });
+    expect(plan.next?.pms?.childrenToConfirm).toBe(0);
+    expect(plan.raisePartyAlert).toBe(false);
+  });
+
+  it('test_cloudbedsPartyChanged_asksAgain_butAlertsOnlyWhenNothingWasPending', () => {
+    const pending = linkedStay({ pms: { ...LINK, party: { adults: 2, children: 2 }, childrenToConfirm: 2 } });
+
+    const plan = planStaySync(pending, reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.next?.pms).toMatchObject({ childrenToConfirm: 1, party: { adults: 2, children: 1 } });
+    expect(plan.raisePartyAlert).toBe(false);
+  });
+
+  it('test_noCloudbedsChildren_needsNoConfirmation', () => {
+    const plan = planStaySync(linkedStay(), reservation({ children: '0' }), { at: AT, datesOverlap: false });
+
+    expect(plan.next?.pms?.childrenToConfirm).toBe(0);
+    expect(plan.raisePartyAlert).toBe(false);
   });
 
   it('test_keepsKachavaOwnedFields_villaCelebrationNotesAndLink', () => {
@@ -72,7 +103,7 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     const again = planStaySync(first.next as StayAggregate, reservation(), { at: AT, datesOverlap: true });
 
     expect(first.outcome).toBe('CONFLICT');
-    expect(first.next).toMatchObject({ checkInDate: '2026-12-01', checkOutDate: '2026-12-05', guestsCount: 3 });
+    expect(first.next).toMatchObject({ checkInDate: '2026-12-01', checkOutDate: '2026-12-05', guestsCount: 2 });
     expect(first.next?.pms?.conflict).toBe('DATES_OVERLAP');
     expect(first.raiseConflictAlert).toBe(true);
     expect(again.outcome).toBe('CONFLICT');
@@ -162,7 +193,7 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
   it('test_sourceMissingInCloudbeds_keepsTheStoredOrigin', () => {
     const origin = { channel: 'WEBSITE' as const, label: 'kachavalux.com' };
     const synced = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false }).next as StayAggregate;
-    synced.pms = { ...LINK, origin };
+    synced.pms = { ...synced.pms!, origin };
 
     const plan = planStaySync(synced, reservation(), { at: AT, datesOverlap: false });
 

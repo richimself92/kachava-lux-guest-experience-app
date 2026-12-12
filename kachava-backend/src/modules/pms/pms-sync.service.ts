@@ -4,7 +4,7 @@ import { OperationalAlert, StayAggregate } from '../../domain/models/domain.mode
 import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
 import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
-import { planStaySync, StaySyncOutcome } from '../../domain/pms/pms-stay-sync';
+import { planStaySync, StaySyncOutcome, StaySyncPlan } from '../../domain/pms/pms-stay-sync';
 import { nightsBetween } from '../../domain/stays/stay-dates';
 import { StayPackageService } from '../admin/stay-package.service';
 import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeVpoRule } from '../../domain/pms/pms.models';
@@ -152,7 +152,7 @@ export class PmsSyncService {
     const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap, packageEntitlements });
     if (!plan.next) return plan.outcome;
     const next = plan.next;
-    const alertOf = plan.raiseConflictAlert ? () => conflictAlert(next, reservation, run.at) : undefined;
+    const alertOf = alertFor(plan, next, reservation, run.at);
     await this.stays.updateStay(stay.stayId, () => next, alertOf);
     if (plan.outcome !== 'UNCHANGED') run.changes.push({ scope: 'stay', stayId: stay.stayId, topic: 'stay' });
     if (alertOf) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
@@ -190,6 +190,22 @@ function countInbox(run: SyncRun, previous: PmsReservation | null, next: PmsRese
 function dedupe(changes: RealtimeChange[]): RealtimeChange[] {
   const byKey = new Map(changes.map((c) => [`${c.scope}:${c.stayId ?? ''}:${c.topic}`, c]));
   return [...byKey.values()];
+}
+
+/** One alert per write: a dates conflict outranks children waiting for their ages. */
+function alertFor(plan: StaySyncPlan, stay: StayAggregate, reservation: PmsReservation, at: string) {
+  if (plan.raiseConflictAlert) return () => conflictAlert(stay, reservation, at);
+  if (plan.raisePartyAlert) return () => childrenToConfirmAlert(stay, reservation, at);
+  return undefined;
+}
+
+function childrenToConfirmAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {
+  return {
+    ...conflictAlert(stay, reservation, at),
+    severity: 'NORMAL',
+    title: `${stay.villaName}: confirm the children's ages`,
+    summary: `Cloudbeds #${reservation.reservationId} has ${reservation.children} children without ages; only under-3s are free`,
+  };
 }
 
 function conflictAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {

@@ -23,7 +23,10 @@ ResortSettings.pms: { autoSync:boolean (default false), intervalMinutes: 15|30|6
 ## Sync rules
 Window: modifiedFrom = lastSyncAt - 10 min; first run: checkOutFrom = resort today. Upsert each into pms_reservations.
 Linked stay (stay.pms.reservationId): canceled -> stay CANCELLED reason "Cancelled in Cloudbeds"; else apply guest name/
-email/phone, guestsCount = adults+children (min 1), dates. If new dates overlap another open stay in that villa (existing
+email/phone, rate plan (Cloudbeds wins; VPO = rate plan name or promo code listed in settings.pms.vpoRule; a new plan or
+night count rebuilds entitlements keeping usage), dates, and party: adults as sent; Cloudbeds children have no ages, so
+they go to pms.childrenToConfirm (alert once) until the Resort Host sets the split; the same Cloudbeds party keeps that
+split. If new dates overlap another open stay in that villa (existing
 stayBlocksRange rules) -> do NOT apply dates, set pms.conflict = "DATES_OVERLAP" + operational alert; cleared when ok.
 checked_in/checked_out don't change Kachava status. Stays in CHECKED_OUT/EXPIRED/CANCELLED are not modified.
 Publish realtime signals (stays + alerts topics) after any sync that changed data.

@@ -58,7 +58,8 @@ export class PmsInboxService {
     const created = await this.admin.createReservation(
       {
         guestName: reservation.guestName, villaId, checkIn: reservation.checkIn, checkOut: reservation.checkOut,
-        adultsCount: Math.max(1, reservation.adults), childrenUnder3Count: reservation.children,
+        // Cloudbeds sends no ages: children wait for the Resort Host (`pms.childrenToConfirm`).
+        adultsCount: Math.max(1, reservation.adults), childrenUnder3Count: 0,
         ratePlan: reservation.ratePlan ?? 'STANDARD', reservationCode: reservationId,
         email: reservation.email ?? undefined, phone: reservation.phone ?? undefined,
       },
@@ -67,6 +68,7 @@ export class PmsInboxService {
         pms: {
           provider: PMS_PROVIDER, reservationId, syncedAt: this.clock.now().toISOString(), conflict: null,
           origin: reservation.origin ?? null,
+          party: { adults: reservation.adults, children: reservation.children }, childrenToConfirm: reservation.children,
         },
       },
     );

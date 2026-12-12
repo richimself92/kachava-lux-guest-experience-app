@@ -64,6 +64,16 @@ describe('check-in party guests', () => {
     expect(() => normalizePartyGuests(stay(6), [...six, lead], rules)).toThrow(/6 guests/);
   });
 
+  it('test_childrenStillToConfirm_canBeRegisteredAtCheckIn', () => {
+    const linked = stayFixture({
+      stayId: 'stay-1', status: 'PRE_ARRIVAL', guestsCount: 2,
+      pms: { provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: TODAY, conflict: null, childrenToConfirm: 1 },
+    });
+    const three = Array.from({ length: 3 }, (_, i) => ({ ...lead, fullName: `Guest ${i + 1}`, passportPhotoPath: photo(`c${i}`) }));
+
+    expect(normalizePartyGuests(linked, three, rules)).toHaveLength(3);
+  });
+
   it('test_dateOfBirth_mustBeARealPastDay', () => {
     for (const dateOfBirth of ['12/04/1990', '1990-02-30', '2026-11-21']) {
       expect(() => normalizePartyGuests(stay(), [{ ...lead, dateOfBirth }], rules)).toThrow(/date of birth/);

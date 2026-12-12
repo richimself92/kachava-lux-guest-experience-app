@@ -112,6 +112,13 @@ export interface StayPmsLink {
   conflict: string | null;
   /** Where the reservation came from; Cloudbeds wins on every sync. Absent until synced. */
   origin?: BookingOrigin<PmsBookingChannel> | null;
+  /** The party Cloudbeds last sent; while it stays the same, the split staff confirmed stands. */
+  party?: { adults: number; children: number };
+  /**
+   * Cloudbeds children whose ages the Resort Host still has to confirm (Cloudbeds sends no ages;
+   * only under-3s are free, older children count as adults). Cleared when staff edit the party.
+   */
+  childrenToConfirm?: number;
 }
 
 export interface PmsSyncSummary {

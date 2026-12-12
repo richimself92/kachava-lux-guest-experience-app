@@ -15,6 +15,8 @@ export interface StaySyncPlan {
   outcome: StaySyncOutcome;
   next: StayAggregate | null;
   raiseConflictAlert: boolean;
+  /** Cloudbeds children newly wait for the Resort Host to confirm their ages. */
+  raisePartyAlert?: boolean;
 }
 
 export interface StaySyncContext {
@@ -27,7 +29,7 @@ export interface StaySyncContext {
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size, booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
+ * email, phone, party size (children wait for staff to confirm ages), booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -45,9 +47,10 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   withOrigin(next, reservation);
   if (next.pms) next.pms.conflict = conflict;
   const raiseConflictAlert = !!conflict && !stay.pms?.conflict;
+  const raisePartyAlert = (next.pms?.childrenToConfirm ?? 0) > 0 && !(stay.pms?.childrenToConfirm ?? 0);
   if (hasSyncedChanges(stay, next)) next.updatedAt = ctx.at;
-  else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert };
-  return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert };
+  else if (!conflict) return { outcome: 'UNCHANGED', next, raiseConflictAlert, raisePartyAlert };
+  return { outcome: conflict ? 'CONFLICT' : 'UPDATED', next, raiseConflictAlert, raisePartyAlert };
 }
 
 /** The origin is still recorded: a cancelled booking keeps showing where it came from. */
@@ -88,9 +91,24 @@ function applyGuestData(stay: StayAggregate, reservation: PmsReservation): void 
     email: reservation.email ?? stay.guestProfile.email,
     phone: reservation.phone ?? stay.guestProfile.phone,
   };
+  applyParty(stay, reservation);
+}
+
+/**
+ * A new Cloudbeds party replaces the stay's: adults as sent, children waiting for the Resort Host
+ * (never assumed under 3). The same party keeps whatever split staff confirmed.
+ */
+function applyParty(stay: StayAggregate, reservation: PmsReservation): void {
+  const seen = stay.pms?.party;
+  if (seen && seen.adults === reservation.adults && seen.children === reservation.children) return;
   stay.adultsCount = Math.max(1, reservation.adults);
-  stay.childrenUnder3Count = reservation.children;
-  stay.guestsCount = stay.adultsCount + stay.childrenUnder3Count;
+  stay.childrenUnder3Count = 0;
+  stay.guestsCount = stay.adultsCount;
+  if (stay.pms) {
+    stay.pms = {
+      ...stay.pms, party: { adults: reservation.adults, children: reservation.children }, childrenToConfirm: reservation.children,
+    };
+  }
 }
 
 /** Every synced field except `pms.syncedAt`, `updatedAt` (bookkeeping). */
@@ -98,7 +116,7 @@ function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
     name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null, stay.ratePlan ?? 'STANDARD',
-    stay.pms?.origin ?? null,
+    stay.pms?.origin ?? null, stay.pms?.party ?? null, stay.pms?.childrenToConfirm ?? 0,
   ]);
 }
 

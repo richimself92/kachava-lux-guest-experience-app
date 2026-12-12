@@ -174,10 +174,13 @@ describe('Cloudbeds reservation sync', () => {
       expect(res.status).toBe(201);
       expect(res.body.data.magicLinkUrl).toMatch(/\?guestId=/);
       expect(res.body.data.stay).toMatchObject({
-        villaId, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', guestsCount: 3, status: 'PRE_ARRIVAL',
+        villaId, checkInDate: '2026-12-10', checkOutDate: '2026-12-14', guestsCount: 2, status: 'PRE_ARRIVAL',
         guestProfile: { name: 'Lucia Ferrer', email: 'lucia@example.com', phone: '+34 600 000 000' },
-        pms: { provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: NOW, conflict: null },
-        ratePlan: 'STANDARD', adultsCount: 2, childrenUnder3Count: 1, reservationCode: 'CB-1',
+        pms: {
+          provider: 'CLOUDBEDS', reservationId: 'CB-1', syncedAt: NOW, conflict: null,
+          party: { adults: 2, children: 1 }, childrenToConfirm: 1,
+        },
+        ratePlan: 'STANDARD', adultsCount: 2, childrenUnder3Count: 0, reservationCode: 'CB-1',
       });
       const stayId = res.body.data.stay.stayId;
       expect(t.fake.store(PMS_RESERVATIONS_COLLECTION).get('CB-1')).toMatchObject({ inboxStatus: 'LINKED', stayId });
@@ -337,6 +340,28 @@ describe('Cloudbeds reservation sync', () => {
       const alerts = [...t.fake.store(ALERTS_COLLECTION).values()].filter((a) => a.stayId === stayId && a.severity === 'HIGH');
       expect(alerts).toHaveLength(1);
       expect(signals.batches.map((b) => b.topic)).toEqual(expect.arrayContaining(['stay', 'notifications']));
+    });
+
+    it('test_resortHostConfirmsTheChildren_andTheSameCloudbedsPartyKeepsTheirSplit', async () => {
+      expect((await stayDetail(stayId)).pms.childrenToConfirm).toBe(1);
+
+      const patched = await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ adultsCount: 3, childrenUnder3Count: 0 });
+      await sync();
+
+      expect(patched.status).toBe(200);
+      expect(await stayDetail(stayId)).toMatchObject({ adultsCount: 3, childrenUnder3Count: 0, guestsCount: 3, pms: { childrenToConfirm: 0 } });
+    });
+
+    it('test_sync_newChildrenInCloudbeds_waitForTheResortHost_andAlertOnce', async () => {
+      await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ adultsCount: 2, childrenUnder3Count: 1 });
+      pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', adults: '2', children: '2' })];
+
+      await sync();
+      await sync();
+
+      expect(await stayDetail(stayId)).toMatchObject({ adultsCount: 2, childrenUnder3Count: 0, pms: { childrenToConfirm: 2 } });
+      const alerts = [...t.fake.store(ALERTS_COLLECTION).values()].filter((a) => a.stayId === stayId && /ages/.test(String(a.title)));
+      expect(alerts).toHaveLength(1);
     });
 
     it('test_sync_canceledInCloudbeds_cancelsTheStay', async () => {
