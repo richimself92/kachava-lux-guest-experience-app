@@ -69,6 +69,10 @@ abstract interface class GuestApi {
   Future<ApiResult<void>> savePreferences(String guestUuid,
       {required String dietary, required List<String> allergies});
 
+  /// `PATCH /stays/:uuid/personalization` with one block (celebration or
+  /// pets).
+  Future<ApiResult<void>> savePersonalization(String guestUuid, Json body);
+
   /// `POST /stays/:uuid/midstay-checkin` (Rate stay).
   Future<ApiResult<void>> sendRating(String guestUuid, int rating, String note);
 

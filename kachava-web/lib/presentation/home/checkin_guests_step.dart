@@ -8,7 +8,7 @@ import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 
 /// Check-in "Guests" step: one card per person on the reservation, the lead
-/// guest first (required), each with name, nationality, date of birth,
+/// guest first, all required, each with name, nationality, date of birth,
 /// passport number and (when the resort asks for it) a passport photo.
 class CheckInGuestsStep extends StatefulWidget {
   const CheckInGuestsStep({

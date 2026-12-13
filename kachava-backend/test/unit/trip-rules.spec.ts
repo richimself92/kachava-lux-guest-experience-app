@@ -2,6 +2,7 @@ import { BusinessRuleError, SettingsRequiredError } from '../../src/domain/domai
 import { ResortSettings, unconfiguredSettings } from '../../src/domain/models/resort-config.models';
 import {
   assertGuestLeadTime,
+  assertGuestPickupChoice,
   assertServiceServesAirport,
   capacityProblems,
   flightChanged,
@@ -11,7 +12,7 @@ import {
   suggestedPickupAt,
   tripShapeProblems,
 } from '../../src/domain/trips/trip-rules';
-import { toAdminTripView, toGuestTripView } from '../../src/domain/trips/trip-views';
+import { toAdminTripView, toGuestTransferOptions, toGuestTripView } from '../../src/domain/trips/trip-views';
 import { TripServiceSnapshot } from '../../src/domain/trips/trip.models';
 import { serviceFixture } from '../support/catalog-fixtures';
 import { tripFixture } from '../support/trip-fixtures';
@@ -73,6 +74,38 @@ describe('suggestedPickupAt', () => {
 
   it('test_arrival_isTheLandingTime', () => {
     expect(suggestedPickupAt('ARRIVAL', '2026-12-05T18:00:00.000Z', airport)).toBe('2026-12-05T18:00:00.000Z');
+  });
+
+  it('test_domesticDeparture_leavesOneHourLater', () => {
+    expect(suggestedPickupAt('DEPARTURE', '2026-12-05T18:00:00.000Z', airport, true)).toBe('2026-12-05T16:30:00.000Z');
+  });
+});
+
+describe('assertGuestPickupChoice', () => {
+  const zone = 'America/Cancun';
+  // 2026-12-05 14:00 in Cancun (UTC-5) is 19:00Z.
+  const suggested = '2026-12-05T14:00:00.000Z';
+
+  it('test_departureAtOrBeforeTheSuggestedPickup_isAccepted', () => {
+    expect(() => assertGuestPickupChoice('DEPARTURE', '2026-12-05T14:00:00.000Z', suggested, zone)).not.toThrow();
+    expect(() => assertGuestPickupChoice('DEPARTURE', '2026-12-05T13:00:00.000Z', suggested, zone)).not.toThrow();
+  });
+
+  it('test_departureLaterThanTheSuggestedPickup_isRejected', () => {
+    expect(() => assertGuestPickupChoice('DEPARTURE', '2026-12-05T14:30:00.000Z', suggested, zone))
+      .toThrow('The pickup cannot be later than');
+  });
+
+  it('test_pickupOutsideTheServiceHours_isRejected', () => {
+    // 03:30 and 22:30 resort time.
+    expect(() => assertGuestPickupChoice('LOCAL', '2026-12-05T08:30:00.000Z', null, zone)).toThrow('between 04:00 and 22:00');
+    expect(() => assertGuestPickupChoice('LOCAL', '2026-12-06T03:30:00.000Z', null, zone)).toThrow('between 04:00 and 22:00');
+    expect(() => assertGuestPickupChoice('LOCAL', '2026-12-05T09:00:00.000Z', null, zone)).not.toThrow();
+    expect(() => assertGuestPickupChoice('LOCAL', '2026-12-06T03:00:00.000Z', null, zone)).not.toThrow();
+  });
+
+  it('test_arrival_isNotLimitedByServiceHours', () => {
+    expect(() => assertGuestPickupChoice('ARRIVAL', '2026-12-06T05:00:00.000Z', null, zone)).not.toThrow();
   });
 });
 
@@ -225,5 +258,23 @@ describe('trip projections', () => {
     const view = toAdminTripView(tripFixture({ pickupAt: '2026-12-01T13:00:00.000Z' }), NOW, 12);
 
     expect(view).toMatchObject({ id: 'trip-1', tripId: 'trip-1', unconfirmedDue: true, notes: '' });
+  });
+});
+
+describe('toGuestTransferOptions', () => {
+  it('test_listsActiveAirportsWithBuffers_andTheGuestPickupRules', () => {
+    const settings: ResortSettings = {
+      ...unconfiguredSettings(),
+      airports: [
+        { code: 'CUN', name: 'Cancún', departureBufferHours: 5, isActive: true },
+        { code: 'TQO', name: 'Tulum', departureBufferHours: 4, isActive: false },
+      ],
+    };
+
+    expect(toGuestTransferOptions(settings)).toEqual({
+      airports: [{ code: 'CUN', name: 'Cancún', departureBufferHours: 5 }],
+      domesticSavingHours: 1,
+      pickupWindow: { start: '04:00', end: '22:00' },
+    });
   });
 });

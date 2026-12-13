@@ -12,11 +12,6 @@ extension DietL10n on L10n {
         Diet.vegan => _d('Vegan', 'Vegana'),
         Diet.pescatarian => _d('Pescatarian', 'Pescetariana'),
         Diet.flexitarian => _d('Flexitarian', 'Flexitariana'),
-        Diet.keto => _d('Keto', 'Keto'),
-        Diet.paleo => _d('Paleo', 'Paleo'),
-        Diet.mediterranean => _d('Mediterranean', 'Mediterránea'),
-        Diet.halal => _d('Halal', 'Halal'),
-        Diet.kosher => _d('Kosher', 'Kosher'),
         Diet.carnivore => _d('Carnivore', 'Carnívora'),
         Diet.other => _d('Other', 'Otra'),
       };

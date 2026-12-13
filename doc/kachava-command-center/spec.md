@@ -25,6 +25,12 @@ Inputs (read-only): client spec [`../improvements/spec.md`](../improvements/spec
   - AC-07 Available any time before arrival; steps: confirm stay → Guests → release waiver (when required).
   - AC-08 One card per reservation guest (name, nationality, date of birth, passport number, passport photo when enabled); lead guest required, others optional; server enforces the same rules.
   - AC-09 Passport data is staff-only; HOST_ADMIN opens each photo via a signed link.
+- US-13 Team feedback 2026-12-11 ([`guest-ux.md`](guest-ux.md) › Team feedback round).
+  - AC-10 Transfer times are picked from lists; departures suggest a villa pickup from the airport buffer (domestic −1 h) and accept only earlier pickups; guest pickups 04:00–22:00.
+  - AC-11 A party larger than a vehicle's capacity never sees that vehicle; the largest vehicle caps the passengers.
+  - AC-12 Services may ask configured questions (per booking or per guest, with follow-ups); options may limit their time slots; the server validates both and staff read the answers.
+  - AC-13 Check-in needs every guest's passport (exactly the reservation's guests).
+  - AC-14 Guests may share a celebration and their pets; pets respect the resort's policy.
 - US-12 Staff see where each reservation came from (OTA channel, main-site booking engine, VPO landing). Built (2026-12-10): OTA by name / kachavalux.com / Landing VPO / Direct source / Kachava manual on every reservation, inbox row and stay detail, with an origin filter (docs/cloudbeds-sync/PLAN.md, Amendment 2).
 Pending from Kachava: service copy/prices/photos, real villa names, Spanish copy approval.
 

@@ -55,6 +55,54 @@ describe('Guest trips (POST/GET /stays/:guestUuid/trips)', () => {
       expect(res.body.data.pickupAt).toBe('2026-12-04T14:00:00.000Z');
     });
 
+    it('test_guestDomesticDeparture_leavesOneHourLater', async () => {
+      const res = await post(arrivalBody(w.serviceId, {
+        type: 'DEPARTURE',
+        flight: { airline: 'Test Air', number: 'TA 9', scheduledAt: '2026-12-04T12:00:00-05:00', domestic: true },
+      }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.pickupAt).toBe('2026-12-04T15:00:00.000Z');
+    });
+
+    it('test_guestDeparture_mayChooseAnEarlierPickup', async () => {
+      const res = await post(arrivalBody(w.serviceId, {
+        type: 'DEPARTURE', pickupAt: '2026-12-04T08:00',
+        flight: { airline: 'Test Air', number: 'TA 9', scheduledAt: '2026-12-04T12:00:00-05:00' },
+      }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.pickupAt).toBe('2026-12-04T13:00:00.000Z');
+    });
+
+    it('test_guestDeparture_laterThanTheSuggestedPickup_is422', async () => {
+      const res = await post(arrivalBody(w.serviceId, {
+        type: 'DEPARTURE', pickupAt: '2026-12-04T09:30',
+        flight: { airline: 'Test Air', number: 'TA 9', scheduledAt: '2026-12-04T12:00:00-05:00' },
+      }));
+
+      expect(res.status).toBe(422);
+      expect(res.body.message).toContain('later than');
+    });
+
+    it('test_suggestedDeparturePickupOutsideServiceHours_isKept', async () => {
+      const res = await post(arrivalBody(w.serviceId, {
+        type: 'DEPARTURE', flight: { airline: 'Test Air', number: 'TA 1', scheduledAt: '2026-12-04T06:00' },
+      }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.pickupAt).toBe('2026-12-04T08:00:00.000Z');
+    });
+
+    it('test_guestLocalTrip_outsideServiceHours_is422', async () => {
+      const res = await post({
+        serviceId: w.serviceId, type: 'LOCAL', pickupAt: '2026-12-02T23:00', origin: 'Villa', destination: 'Town', passengers: 2,
+      });
+
+      expect(res.status).toBe(422);
+      expect(res.body.message).toContain('between 04:00 and 22:00');
+    });
+
     it('test_guestLocalTrip_usesItsOwnPickupInResortTime', async () => {
       const res = await post({
         serviceId: w.serviceId, type: 'LOCAL', pickupAt: '2026-12-02T19:00', origin: 'Villa', destination: 'Town',
@@ -124,7 +172,7 @@ describe('Guest trips (POST/GET /stays/:guestUuid/trips)', () => {
       expect(res.body).toMatchObject({ code: 'SETTINGS_REQUIRED', details: ['airports.MEX'] });
     });
 
-    it('test_guestPickupForAirportTrip_isRejected', async () => {
+    it('test_guestPickupForArrival_isRejected', async () => {
       const res = await post(arrivalBody(w.serviceId, { pickupAt: '2026-12-01T10:00' }));
 
       expect(res.status).toBe(422);

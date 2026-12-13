@@ -12,7 +12,7 @@ export interface PartyGuestInput {
 }
 
 export interface PartyRules {
-  /** The resort asks for a passport photo (`allowGuestIdUpload`): the lead guest must add one. */
+  /** The resort asks for passport photos (`allowGuestIdUpload`): every guest must add one. */
   photoRequired: boolean;
   /** Passport photos may be uploaded at all. */
   uploadsAllowed: boolean;
@@ -23,28 +23,38 @@ export interface PartyRules {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Everyone on the reservation, lead guest first. The lead guest's name, nationality, date of
- * birth and passport number (and photo, when the resort asks for one) are required; the others
- * are optional, so blank entries are dropped. Never more people than the reservation holds.
+ * Everyone on the reservation, lead guest first: exactly one entry per guest (a reservation for
+ * 5 needs 5 passports), each with name, nationality, date of birth and passport number, and a
+ * passport photo when the resort asks for one (owner decision, 2026-12-11).
  */
 export function normalizePartyGuests(
   stay: Pick<StayAggregate, 'stayId' | 'guestsCount' | 'pms'>,
   input: PartyGuestInput[] | undefined,
   rules: PartyRules,
 ): PartyGuest[] {
-  // Cloudbeds children whose ages staff haven't confirmed are not in guestsCount yet.
-  const max = Math.max(stay.guestsCount + (stay.pms?.childrenToConfirm ?? 0), 1);
-  if ((input?.length ?? 0) > max) throw new BusinessRuleError(`The reservation is for ${max} guests`);
-  const [first, ...others] = (input ?? []).map((guest) => toPartyGuest(stay.stayId, guest, rules));
-  assertLeadGuest(first, rules);
-  const party = [first, ...others.filter((guest) => !isBlank(guest))];
+  // Every guest of the reservation needs a passport; Cloudbeds children whose ages staff haven't
+  // confirmed are not in guestsCount yet, so their passports are accepted but not required.
+  const required = Math.max(stay.guestsCount, 1);
+  const max = required + (stay.pms?.childrenToConfirm ?? 0);
+  const sent = input?.length ?? 0;
+  if (sent < required || sent > max) {
+    throw new BusinessRuleError(`Add the passport details of all ${required} guests to check in`);
+  }
+  const party = (input ?? []).map((guest) => toPartyGuest(stay.stayId, guest, rules));
+  party.forEach((guest, index) => assertComplete(guest, index + 1, rules));
   assertOwnPhotos(party);
   return party;
 }
 
+/** Each guest uploads their own passport photo; a shared path means one photo replaced another. */
 function assertOwnPhotos(party: PartyGuest[]): void {
-  const paths = party.map((guest) => guest.passportPhotoPath).filter((path): path is string => !!path);
-  if (new Set(paths).size !== paths.length) throw new BusinessRuleError('Each guest needs their own passport photo');
+  const seen = new Set<string>();
+  party.forEach((guest, index) => {
+    const path = guest.passportPhotoPath;
+    if (!path) return;
+    if (seen.has(path)) throw new BusinessRuleError(`Add the own passport photo of guest ${index + 1} to check in`);
+    seen.add(path);
+  });
 }
 
 function toPartyGuest(stayId: string, input: PartyGuestInput, rules: PartyRules): PartyGuest {
@@ -57,14 +67,14 @@ function toPartyGuest(stayId: string, input: PartyGuestInput, rules: PartyRules)
   };
 }
 
-function assertLeadGuest(lead: PartyGuest | undefined, rules: PartyRules): asserts lead is PartyGuest {
-  if (!lead || !lead.fullName || !lead.nationality || !lead.dateOfBirth || !lead.passportNumber) {
+function assertComplete(guest: PartyGuest, number: number, rules: PartyRules): void {
+  if (!guest.fullName || !guest.nationality || !guest.dateOfBirth || !guest.passportNumber) {
     throw new BusinessRuleError(
-      "Add the lead guest's full name, nationality, date of birth and passport number to check in",
+      `Add the full name, nationality, date of birth and passport number of guest ${number} to check in`,
     );
   }
-  if (rules.photoRequired && !lead.passportPhotoPath) {
-    throw new BusinessRuleError("Add the lead guest's passport photo to check in");
+  if (rules.photoRequired && !guest.passportPhotoPath) {
+    throw new BusinessRuleError(`Add the passport photo of guest ${number} to check in`);
   }
 }
 
@@ -89,5 +99,3 @@ function photoPath(stayId: string, raw: string | undefined, rules: PartyRules): 
 
 const clean = (value: string | undefined): string => (value ?? '').trim();
 
-const isBlank = (guest: PartyGuest): boolean =>
-  !guest.fullName && !guest.nationality && !guest.dateOfBirth && !guest.passportNumber && !guest.passportPhotoPath;

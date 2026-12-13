@@ -83,6 +83,7 @@ class GuestProfile {
     required this.occasion,
     required this.requestHistory,
     required this.internalNotes,
+    this.pets = '',
   });
 
   static const List<String> _preferenceKeys = [
@@ -113,6 +114,7 @@ class GuestProfile {
           GuestRequestEntry.fromJson(r),
       ],
       internalNotes: JsonRead.text(json, 'internalNotes'),
+      pets: JsonRead.text(json, 'pets'),
     );
   }
 
@@ -132,6 +134,9 @@ class GuestProfile {
   final List<GuestPreference> preferences;
   final List<String> allergies;
   final String occasion;
+
+  /// The guest's pets from 1.2 Preferences ("1 pet: Dog Luna (12 lb)").
+  final String pets;
   final List<GuestRequestEntry> requestHistory;
   final String internalNotes;
 }

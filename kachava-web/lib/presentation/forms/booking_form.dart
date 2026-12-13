@@ -8,7 +8,9 @@ import '../../domain/catalog.dart';
 import '../../domain/forms.dart';
 import '../../domain/stay.dart';
 import '../common/widgets.dart';
+import '../../domain/service_questions.dart';
 import 'form_scaffold.dart';
+import 'question_fields.dart';
 
 /// BOOKING: [option] → date → time slot → people → configured questions
 /// → Review → "Book". Up to 4 fields share one page. With [changing] it
@@ -40,16 +42,46 @@ class _BookingFormState extends State<BookingForm> {
       paginateFields([for (var i = 0; i < _fields.length; i++) i]);
   late final bool _hasOptions =
       widget.changing == null && widget.service.items.isNotEmpty;
+
+  /// Extra questions (new bookings only): once per booking, then per guest.
+  late final List<ServiceQuestion> _bookingQs = widget.changing == null
+      ? bookingQuestions(widget.service.questions)
+      : const [];
+  late final List<ServiceQuestion> _guestQs = widget.changing == null
+      ? guestQuestions(widget.service.questions)
+      : const [];
   String? _itemId;
   int _page = 0;
   bool _busy = false;
   bool _showIssues = false;
   String? _error;
 
-  int get _pages => (_hasOptions ? 1 : 0) + _fieldPages.length + 1;
+  int get _optionPages => _hasOptions ? 1 : 0;
+  int get _questionStart => _optionPages + _fieldPages.length;
+  int get _questionPages =>
+      (_bookingQs.isEmpty ? 0 : 1) + (_guestQs.isEmpty ? 0 : _draft.guests);
+  int get _pages => _questionStart + _questionPages + 1;
   bool get _isReview => _page == _pages - 1;
   bool get _isOptions => _hasOptions && _page == 0;
-  List<int> get _pageFieldIdx => _fieldPages[_page - (_hasOptions ? 1 : 0)];
+  bool get _isQuestions => !_isReview && _page >= _questionStart;
+  List<int> get _pageFieldIdx => _fieldPages[_page - _optionPages];
+
+  /// -1 = the booking-level page, else the guest index of a per-guest page.
+  int get _questionGuest =>
+      _page - _questionStart - (_bookingQs.isEmpty ? 0 : 1);
+
+  Answers _guest(int i) {
+    while (_draft.guestAnswers.length <= i) {
+      _draft.guestAnswers.add({});
+    }
+    return _draft.guestAnswers[i];
+  }
+
+  bool get _questionsMissing => _questionGuest < 0
+      ? missingAnswers(_bookingQs, _draft.answers).isNotEmpty
+      : missingAnswers(_guestQs, _guest(_questionGuest),
+              context: _draft.answers)
+          .isNotEmpty;
 
   @override
   void initState() {
@@ -60,9 +92,11 @@ class _BookingFormState extends State<BookingForm> {
       return;
     }
     final a = widget.service.availability;
+    final guests = widget.controller.stay?.guestsCount ?? 1;
     if (_fields.any((f) => f.field == BookingField.guests)) {
-      final guests = widget.controller.stay?.guestsCount ?? 1;
       _draft.guests = guests.clamp(a.minGuests ?? 1, a.maxGuests ?? 50);
+    } else if (_guestQs.isNotEmpty) {
+      _draft.guests = guests < 1 ? 1 : guests;
     }
   }
 
@@ -77,7 +111,11 @@ class _BookingFormState extends State<BookingForm> {
       setState(() => _showIssues = true);
       return;
     }
-    if (!_isOptions && _issuesFor(_pageFieldIdx).isNotEmpty) {
+    if (_isQuestions && _questionsMissing) {
+      setState(() => _showIssues = true);
+      return;
+    }
+    if (!_isOptions && !_isQuestions && _issuesFor(_pageFieldIdx).isNotEmpty) {
       setState(() => _showIssues = true);
       return;
     }
@@ -133,7 +171,9 @@ class _BookingFormState extends State<BookingForm> {
           ? _review()
           : _isOptions
               ? _options()
-              : [for (final i in _pageFieldIdx) _field(i)],
+              : _isQuestions
+                  ? _questions()
+                  : [for (final i in _pageFieldIdx) _field(i)],
     );
   }
 
@@ -149,7 +189,11 @@ class _BookingFormState extends State<BookingForm> {
           leading: item.image == null
               ? null
               : ServicePhoto(image: item.image, l10n: l10n, radius: 8),
-          onTap: () => setState(() => _itemId = item.id),
+          onTap: () => setState(() {
+            _itemId = item.id;
+            final allowed = slotsFor(widget.service, item.id);
+            if (!allowed.any((s) => s.start == _draft.time)) _draft.time = '';
+          }),
         ),
       if (_showIssues && _itemId == null)
         Text(l10n.issue(FormIssue.required),
@@ -182,7 +226,7 @@ class _BookingFormState extends State<BookingForm> {
           ),
         );
       case BookingField.time:
-        final slots = widget.service.availability.timeSlots;
+        final slots = slotsFor(widget.service, _itemId);
         return LabeledField(
           label: l10n.timeLabel,
           issue: issue,
@@ -193,20 +237,22 @@ class _BookingFormState extends State<BookingForm> {
                   decoration: const InputDecoration(hintText: 'HH:MM'),
                   onChanged: (v) => _draft.time = v.trim(),
                 )
-              : Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final s in slots)
-                      ChoiceChip(
-                        key: Key('slot-${s.start}'),
-                        label: Text(s.start),
-                        selected: _draft.time == s.start,
-                        onSelected: (_) =>
-                            setState(() => _draft.time = s.start),
-                      ),
-                  ],
-                ),
+              : slots.length > 8
+                  ? _slotMenu(slots)
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final s in slots)
+                          ChoiceChip(
+                            key: Key('slot-${s.start}'),
+                            label: Text(s.start),
+                            selected: _draft.time == s.start,
+                            onSelected: (_) =>
+                                setState(() => _draft.time = s.start),
+                          ),
+                      ],
+                    ),
         );
       case BookingField.guests:
         final a = widget.service.availability;
@@ -251,6 +297,57 @@ class _BookingFormState extends State<BookingForm> {
           ),
         );
     }
+  }
+
+  /// Many slots (e.g. tee times every 20 minutes): one dropdown, not chips.
+  Widget _slotMenu(List<TimeSlot> slots) => DropdownButtonFormField<String>(
+        key: const Key('booking-time'),
+        initialValue:
+            slots.any((s) => s.start == _draft.time) ? _draft.time : null,
+        menuMaxHeight: 320,
+        items: [
+          for (final s in slots)
+            DropdownMenuItem(value: s.start, child: Text(s.start)),
+        ],
+        onChanged: (v) => setState(() => _draft.time = v ?? ''),
+      );
+
+  List<Widget> _questions() {
+    final l10n = widget.controller.l10n;
+    final guest = _questionGuest;
+    final bedrooms = widget.controller.stay?.villaBedrooms;
+    if (guest < 0) {
+      return [
+        Text(l10n.bookingDetails,
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        QuestionFields(
+          l10n: l10n,
+          questions: _bookingQs,
+          answers: _draft.answers,
+          bedrooms: bedrooms,
+          showIssues: _showIssues,
+          onChanged: (a) => setState(() => _draft.answers = a),
+        ),
+      ];
+    }
+    return [
+      Text(l10n.guestNumber(guest + 1, _draft.guests),
+          key: Key('booking-guest-${guest + 1}'),
+          style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 8),
+      QuestionFields(
+        key: ValueKey('guest-questions-$guest'),
+        l10n: l10n,
+        questions: _guestQs,
+        answers: _guest(guest),
+        context: _draft.answers,
+        bedrooms: bedrooms,
+        showIssues: _showIssues,
+        keyPrefix: 'g${guest + 1}',
+        onChanged: (a) => setState(() => _draft.guestAnswers[guest] = a),
+      ),
+    ];
   }
 
   List<Widget> _review() {

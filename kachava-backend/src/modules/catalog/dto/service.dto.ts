@@ -18,6 +18,8 @@ import {
 import { ListQueryDto } from '../../../common/listing/list-query';
 import { QueryBoolean } from '../../../common/listing/query-transforms';
 import { SHORT_TEXT_MAX } from '../../../common/validation/field-limits';
+
+const QUESTION_OPTIONS_MAX = 20;
 import {
   CATALOG_STATUSES,
   CatalogStatus,
@@ -32,6 +34,12 @@ import {
   USAGE_TYPES,
   UsageType,
 } from '../../../domain/catalog/catalog.models';
+import {
+  MAX_SERVICE_QUESTIONS,
+  QUESTION_ID_PATTERN,
+  QUESTION_TYPES,
+  QuestionType,
+} from '../../../domain/catalog/service-questions';
 import { CatalogImageDto, LongTextDto, notNull, ShortTextDto, TAGS_MAX } from './catalog-common.dto';
 import {
   AvailabilityDto,
@@ -54,6 +62,49 @@ const PACKAGE_QUANTITY_MAX = 30;
 const PACKAGE_CODE_MESSAGE = 'must be an UPPER_SNAKE code such as BESPOKE_CHOICE';
 
 /** One rate plan that includes the service (see `PackageInclusion`). */
+export class QuestionOptionDto {
+  @Matches(QUESTION_ID_PATTERN, { message: 'option id must be lowercase letters, digits or _' })
+  id!: string;
+
+  @ValidateNested() @Type(() => ShortTextDto)
+  label!: ShortTextDto;
+
+  @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(10)
+  minVillaBedrooms?: number | null;
+}
+
+export class QuestionConditionDto {
+  @Matches(QUESTION_ID_PATTERN, { message: 'showIf.questionId must be a question id' })
+  questionId!: string;
+
+  @IsString() @MaxLength(SHORT_TEXT_MAX)
+  equals!: string;
+}
+
+/** One extra booking question (see domain/catalog/service-questions.ts). */
+export class ServiceQuestionDto {
+  @Matches(QUESTION_ID_PATTERN, { message: 'question id must be lowercase letters, digits or _' })
+  id!: string;
+
+  @ValidateNested() @Type(() => ShortTextDto)
+  label!: ShortTextDto;
+
+  @IsIn(QUESTION_TYPES)
+  type!: QuestionType;
+
+  @IsArray() @ArrayMaxSize(QUESTION_OPTIONS_MAX) @ValidateNested({ each: true }) @Type(() => QuestionOptionDto)
+  options!: QuestionOptionDto[];
+
+  @IsBoolean()
+  perGuest!: boolean;
+
+  @IsBoolean()
+  required!: boolean;
+
+  @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => QuestionConditionDto)
+  showIf?: QuestionConditionDto | null;
+}
+
 export class PackageInclusionDto {
   @IsIn(RATE_PLANS)
   ratePlan!: RatePlan;
@@ -140,6 +191,11 @@ class ServiceFieldsDto {
   @IsOptional() @IsArray() @ArrayMaxSize(PACKAGE_INCLUSIONS_MAX)
   @ValidateNested({ each: true }) @Type(() => PackageInclusionDto)
   packageInclusions?: PackageInclusionDto[];
+
+  /** Replaces the whole list on PATCH; [] = no extra questions. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_SERVICE_QUESTIONS)
+  @ValidateNested({ each: true }) @Type(() => ServiceQuestionDto)
+  questions?: ServiceQuestionDto[];
 }
 
 export class CreateServiceDto extends ServiceFieldsDto {

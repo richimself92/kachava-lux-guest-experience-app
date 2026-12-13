@@ -38,6 +38,9 @@ export class TripFlightDto {
 
   @Matches(DATE_TIME_INPUT_PATTERN, { message: `flight.scheduledAt ${DATE_TIME_MESSAGE}` })
   scheduledAt!: string;
+
+  @IsOptional() @IsBoolean()
+  domestic?: boolean;
 }
 
 export class TripDriverDto {

@@ -127,6 +127,22 @@ class FakeGuestApi implements GuestApi {
   }
 
   @override
+  Future<ApiResult<void>> savePersonalization(
+      String guestUuid, Json body) async {
+    final r = await _write('personalization', body, null);
+    if (r is ApiOk) {
+      stayJsonValue = {
+        ...stayJsonValue,
+        'personalization': {
+          ...((stayJsonValue['personalization'] as Map?) ?? const {}),
+          ...body,
+        },
+      };
+    }
+    return r;
+  }
+
+  @override
   Future<ApiResult<void>> savePreferences(String guestUuid,
       {required String dietary, required List<String> allergies}) async {
     final r = await _write(

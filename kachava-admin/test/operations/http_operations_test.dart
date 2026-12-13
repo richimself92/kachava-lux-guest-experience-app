@@ -114,6 +114,7 @@ void main() {
       expect(detail.resortHostStaffId, 'stf_1');
       expect(detail.wifiSsid, 'Ceiba');
       expect(detail.internalNotes, 'VIP');
+      expect(detail.pets, '1 pet: Dog Luna (12 lb)');
       expect(detail.statusHistory.single.to, 'ACTIVE_STAY');
     });
 
@@ -203,6 +204,7 @@ void main() {
     expect(server.lastTarget, 'GET /guests/stay_a');
     expect(profile.allergies, ['Shellfish']);
     expect(profile.occasion, 'Anniversary');
+    expect(profile.pets, '1 pet: Dog Luna (12 lb)');
     expect(profile.preferences.map((p) => p.key),
         ['pillow', 'dietary', 'interests', 'choice']);
     expect(profile.requestHistory.single.open, isTrue);

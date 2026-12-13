@@ -11,11 +11,12 @@ import {
 } from '../../domain/ports/repository.ports';
 import { StayLimitExceededError } from '../../domain/stay-errors';
 import { MAX_GUEST_TRIPS_PER_STAY } from '../../domain/stay-limits';
+import { ResortSettings } from '../../domain/models/resort-config.models';
 import { newAlertId, tripAlert } from '../../domain/trips/trip-alerts';
-import { assertGuestLeadTime } from '../../domain/trips/trip-rules';
+import { assertGuestLeadTime, assertGuestPickupChoice, resolveAirport, suggestedPickupAt } from '../../domain/trips/trip-rules';
 import { transitionTrip } from '../../domain/trips/trip-transitions';
 import { GuestTripView, toGuestTripView } from '../../domain/trips/trip-views';
-import { isAirportTrip, Trip } from '../../domain/trips/trip.models';
+import { Trip } from '../../domain/trips/trip.models';
 import { TaskAutomation } from '../tasks/task-automation.service';
 import { TripPackageService } from './trip-package.service';
 import { TripFactory } from './trip-factory.service';
@@ -38,15 +39,17 @@ export class GuestTripsService {
   ) {}
 
   async create(stay: StayAggregate, dto: CreateGuestTripDto): Promise<GuestTripView> {
-    if (isAirportTrip(dto.type) && dto.pickupAt) {
-      throw new BusinessRuleError('Invalid trip', ['pickupAt is set by the resort for airport trips']);
+    if (dto.type === 'ARRIVAL' && dto.pickupAt) {
+      throw new BusinessRuleError('Invalid trip', ['pickupAt is set by the resort for arrivals (the landing time)']);
     }
     const existing = await this.trips.listForStay(stay.stayId);
     if (existing.length >= MAX_GUEST_TRIPS_PER_STAY) throw new StayLimitExceededError('trips', MAX_GUEST_TRIPS_PER_STAY);
     const now = this.clock.now();
+    const settings = await this.settings.get();
     const { trip, service } = await this.factory.build({
-      fields: dto, stay, settings: await this.settings.get(), createdBy: 'GUEST', actor: `guest:${stay.stayId}`, now,
+      fields: dto, stay, settings, createdBy: 'GUEST', actor: `guest:${stay.stayId}`, now,
     });
+    if (dto.pickupAt) assertGuestPickupChoice(trip.type, trip.pickupAt, suggestedPickupOf(trip, settings), settings.timeZone);
     assertGuestLeadTime(trip.pickupAt, now, service.availability.minLeadHours);
     const created = await this.tripPackage.createWith(trip, (priced) =>
       this.trips.create(priced, tripAlert(priced, 'REQUESTED', newAlertId(), now.toISOString())));
@@ -81,4 +84,10 @@ export class GuestTripsService {
     const trips = await this.trips.listForStay(stay.stayId);
     return trips.sort((a, b) => a.pickupAt.localeCompare(b.pickupAt)).map(toGuestTripView);
   }
+}
+
+/** The pickup the resort suggests for a departure (null for other trips). */
+function suggestedPickupOf(trip: Trip, settings: ResortSettings): string | null {
+  if (trip.type !== 'DEPARTURE' || !trip.flight || !trip.airportCode) return null;
+  return suggestedPickupAt(trip.type, trip.flight.scheduledAt, resolveAirport(settings, trip.airportCode), trip.flight.domestic);
 }

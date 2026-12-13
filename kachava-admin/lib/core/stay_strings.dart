@@ -135,6 +135,7 @@ class StayStrings {
   String get guests => _t('Guests', 'Huéspedes');
   String get language => _t('Language', 'Idioma');
   String get occasion => _t('Occasion', 'Ocasión');
+  String get pets => _t('Pets', 'Mascotas');
   String get email => 'Email';
   String get phone => _t('Phone', 'Teléfono');
   String get guestData => _t('Guest data', 'Datos del huésped');

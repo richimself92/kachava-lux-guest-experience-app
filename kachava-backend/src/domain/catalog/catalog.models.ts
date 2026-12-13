@@ -1,3 +1,4 @@
+import type { ServiceQuestion } from './service-questions';
 import { Department } from '../models/stay.models';
 
 /**
@@ -235,6 +236,8 @@ export interface CatalogService extends ServiceKindDetails, AuditTrail {
   status: CatalogStatus;
   /** Rate plans that include this service (absent on older services = none). */
   packageInclusions?: PackageInclusion[];
+  /** Extra questions asked when booking (absent on older services = none). See service-questions.ts. */
+  questions?: ServiceQuestion[];
 }
 
 export interface VehicleCapacity {
@@ -259,6 +262,8 @@ export interface CatalogItem extends AuditTrail {
   unit: string | null;
   storage: string | null;
   capacity: VehicleCapacity | null;
+  /** Bookable only at time slots starting inside this window (absent/null = any slot). */
+  timeWindow?: TimeSlot | null;
   order: number;
   status: CatalogStatus;
   /** Admin-only supplier code, unique within the service. */

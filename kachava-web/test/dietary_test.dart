@@ -26,6 +26,19 @@ void main() {
       expect(a.toStored(), 'Low FODMAP');
     });
 
+    test('offers only the diets the resort serves', () {
+      expect(Diet.values.map((d) => d.stored), [
+        'None', 'Vegetarian', 'Vegan', 'Pescatarian', 'Flexitarian',
+        'Carnivore', '',
+      ]);
+    });
+
+    test('a retired diet saved earlier is kept as Other', () {
+      final a = DietAnswer.fromStored('Keto');
+      expect(a.diet, Diet.other);
+      expect(a.toStored(), 'Keto');
+    });
+
     test('stores the canonical English name staff read', () {
       expect(const DietAnswer(Diet.vegetarian).toStored(), 'Vegetarian');
       expect(const DietAnswer(Diet.carnivore).toStored(), 'Carnivore');
@@ -35,7 +48,7 @@ void main() {
       expect(const DietAnswer(Diet.other).isComplete, isFalse);
       expect(const DietAnswer(Diet.other, other: ' Raw ').toStored(), 'Raw');
       expect(const DietAnswer(null).isComplete, isFalse);
-      expect(const DietAnswer(Diet.keto).isComplete, isTrue);
+      expect(const DietAnswer(Diet.vegan).isComplete, isTrue);
     });
   });
 

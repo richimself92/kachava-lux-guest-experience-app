@@ -5,9 +5,12 @@ import {
   StayAggregate,
 } from '../../domain/models/domain.models';
 import {
+  SETTINGS_REPOSITORY_PORT,
+  SettingsRepositoryPort,
   STAY_REPOSITORY_PORT,
   StayRepositoryPort,
 } from '../../domain/ports/repository.ports';
+import { assertPetsFitPolicy, normalizeCelebration, normalizePets } from '../../domain/stays/guest-extras';
 import {
   CreateBookingDto,
   CreateConciergeMessageDto,
@@ -27,10 +30,23 @@ export class GuestService {
   constructor(
     @Inject(STAY_REPOSITORY_PORT)
     private readonly stayRepo: StayRepositoryPort,
+    @Inject(SETTINGS_REPOSITORY_PORT)
+    private readonly settings: SettingsRepositoryPort,
     private readonly alertFolioHelper: GuestAlertFolioHelper,
     private readonly bookingService: GuestBookingService,
     private readonly conciergeService: GuestConciergeService,
   ) {}
+
+  /** Celebration and pets as normalized; pets must fit the Settings pet policy (when set). */
+  private async guestExtras(dto: UpdatePersonalizationDto) {
+    const celebration = dto.celebration ? normalizeCelebration(dto.celebration) : undefined;
+    const pets = dto.pets ? normalizePets(dto.pets) : undefined;
+    if (pets) {
+      const policy = (await this.settings.get()).stayPolicies;
+      if (policy) assertPetsFitPolicy(pets, policy);
+    }
+    return { ...(celebration ? { celebration } : {}), ...(pets ? { pets } : {}) };
+  }
 
   async updatePersonalization(
     stay: StayAggregate,
@@ -43,10 +59,12 @@ export class GuestService {
           ? [dto.allergies]
           : [];
     const allergiesLabel = (allergiesList.join(', ') || dto.allergies || '').trim();
+    const extras = await this.guestExtras(dto);
     return this.stayRepo.updatePersonalization(
       stay.stayId,
       {
-        ...dto,
+        ...withoutExtras(dto),
+        ...extras,
         pillowType: dto.pillowType || dto.pillowSelection || stay.personalization.pillowType,
         pillowSelection:
           dto.pillowSelection || dto.pillowType || stay.personalization.pillowSelection,
@@ -121,4 +139,10 @@ export class GuestService {
     return this.conciergeService.submitMidStayCheckIn(stay, dto);
   }
 
+}
+
+/** The plain personalization fields (celebration and pets are stored normalized). */
+function withoutExtras(dto: UpdatePersonalizationDto): Omit<UpdatePersonalizationDto, 'celebration' | 'pets'> {
+  const { celebration: _celebration, pets: _pets, ...rest } = dto;
+  return rest;
 }

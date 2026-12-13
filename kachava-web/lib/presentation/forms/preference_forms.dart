@@ -6,11 +6,15 @@ import '../../core/theme/kachava_colors.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
 import '../../domain/dietary.dart';
+import '../../domain/guest_extras.dart';
 import '../../domain/requests.dart';
 import '../../domain/resort_clock.dart';
+import '../../domain/service_questions.dart';
 import '../common/widgets.dart';
 import 'diet_allergy_fields.dart';
 import 'form_scaffold.dart';
+import 'guest_extras_fields.dart';
+import 'question_fields.dart';
 
 /// Items already chosen for a PREFERENCE service.
 Set<String> savedChoices(PortalController c, CatalogService s) => {
@@ -21,17 +25,22 @@ Set<String> savedChoices(PortalController c, CatalogService s) => {
           b.itemId!,
     };
 
-/// Saves new choices (one booking per chosen item, PREFERENCE usage).
+/// Saves new choices (one booking per chosen item, PREFERENCE usage), each
+/// with the answers to the service's questions (e.g. the bedroom).
 Future<ApiResult<void>> saveChoices(
-    PortalController c, CatalogService s, Set<String> selected) async {
+    PortalController c, CatalogService s, Set<String> selected,
+    {Answers answers = const {}}) async {
   final day = c.stay?.checkIn ?? c.clock.today();
   final already = savedChoices(c, s);
+  final questions = bookingQuestions(s.questions);
   ApiResult<void> last = const ApiOk(null);
   for (final itemId in selected.difference(already)) {
     last = await c.createBooking({
       'serviceId': s.id,
       'itemId': itemId,
       'scheduledDate': ResortClock.isoDay(day),
+      if (questions.isNotEmpty)
+        'metadata': {'answers': cleanAnswers(questions, answers)},
     });
     if (last is ApiFailed) return last;
   }
@@ -113,17 +122,26 @@ class PreferenceForm extends StatefulWidget {
 
 class _PreferenceFormState extends State<PreferenceForm> {
   late Set<String> _selected = savedChoices(widget.controller, widget.service);
+  late final List<ServiceQuestion> _questions =
+      bookingQuestions(widget.service.questions);
+  Answers _answers = {};
   bool _busy = false;
+  bool _showIssues = false;
   String? _error;
 
   Future<void> _save() async {
     final l10n = widget.controller.l10n;
+    if (missingAnswers(_questions, _answers).isNotEmpty) {
+      setState(() => _showIssues = true);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
-    final result =
-        await saveChoices(widget.controller, widget.service, _selected);
+    final result = await saveChoices(
+        widget.controller, widget.service, _selected,
+        answers: _answers);
     if (!mounted) return;
     if (result is ApiFailed<void>) {
       setState(() {
@@ -162,6 +180,17 @@ class _PreferenceFormState extends State<PreferenceForm> {
           selected: _selected,
           onChanged: (v) => setState(() => _selected = v),
         ),
+        if (_questions.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          QuestionFields(
+            l10n: l10n,
+            questions: _questions,
+            answers: _answers,
+            bedrooms: widget.controller.stay?.villaBedrooms,
+            showIssues: _showIssues,
+            onChanged: (a) => setState(() => _answers = a),
+          ),
+        ],
       ],
     );
   }
@@ -190,12 +219,19 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
   late DietAnswer _diet;
   late AllergyAnswer _allergies;
   late final List<Set<String>> _choices;
+  late final List<Answers> _answers = [for (final _ in widget.services) {}];
+  late final CelebrationDraft _celebration =
+      CelebrationDraft.fromJson(widget.controller.stay?.celebration);
+  late final PetsDraft _pets = PetsDraft.fromJson(widget.controller.stay?.pets);
   int _page = 0;
+
+  /// Diet & allergies, celebration and pets come before the services.
+  static const int _ownPages = 3;
   bool _busy = false;
   bool _showIssues = false;
   String? _error;
 
-  int get _pages => 1 + widget.services.length;
+  int get _pages => _ownPages + widget.services.length;
   bool get _last => _page == _pages - 1;
 
   @override
@@ -215,6 +251,19 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       setState(() => _showIssues = true);
       return;
     }
+    final incomplete = switch (_page) {
+      1 => !_celebration.isComplete,
+      2 => !_pets.isComplete,
+      0 => false,
+      _ => missingAnswers(
+              bookingQuestions(widget.services[_page - _ownPages].questions),
+              _answers[_page - _ownPages])
+          .isNotEmpty,
+    };
+    if (incomplete) {
+      setState(() => _showIssues = true);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -223,10 +272,16 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
     if (_page == 0) {
       result = await widget.controller
           .savePreferences(_diet.toStored(), _allergies.toStored());
-    } else {
-      final service = widget.services[_page - 1];
+    } else if (_page == 1) {
       result =
-          await saveChoices(widget.controller, service, _choices[_page - 1]);
+          await widget.controller.savePersonalization(_celebration.toJson());
+    } else if (_page == 2) {
+      result = await widget.controller.savePersonalization(_pets.toJson());
+    } else {
+      final i = _page - _ownPages;
+      result = await saveChoices(
+          widget.controller, widget.services[i], _choices[i],
+          answers: _answers[i]);
     }
     if (!mounted) return;
     if (result is ApiFailed<void>) {
@@ -251,7 +306,8 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
   @override
   Widget build(BuildContext context) {
     final l10n = widget.controller.l10n;
-    final service = _page == 0 ? null : widget.services[_page - 1];
+    final service =
+        _page < _ownPages ? null : widget.services[_page - _ownPages];
     final deadline =
         service == null ? null : changeDeadline(widget.controller, service);
     return FormScaffold(
@@ -263,35 +319,73 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       error: _error,
       onRetry: _savePage,
       onBack: _page == 0 ? null : () => setState(() => _page--),
-      info: _page == 0 ? l10n.dietInfo : null,
+      info: switch (_page) {
+        0 => l10n.dietInfo,
+        2 => l10n.petsInfo,
+        _ => null,
+      },
       primaryLabel: _last ? l10n.save : l10n.nextPage,
       onPrimary: _savePage,
-      children: service == null
+      children: _page == 1
           ? [
-              DietAllergyFields(
+              CelebrationFields(
                 l10n: l10n,
-                diet: _diet,
-                allergies: _allergies,
+                draft: _celebration,
+                today: widget.controller.clock.today(),
                 showIssues: _showIssues,
-                onDiet: (f) => setState(() => _diet = f(_diet)),
-                onAllergies: (f) => setState(() => _allergies = f(_allergies)),
+                update: setState,
               ),
             ]
-          : [
-              Text(l10n.text(service.name),
-                  style: Theme.of(context).textTheme.titleMedium),
-              if (deadline != null)
-                Text(deadline,
-                    style: const TextStyle(
-                        fontSize: 14, color: KachavaColors.muted)),
-              const SizedBox(height: 8),
-              PreferenceChoices(
-                l10n: l10n,
-                service: service,
-                selected: _choices[_page - 1],
-                onChanged: (v) => setState(() => _choices[_page - 1] = v),
-              ),
-            ],
+          : _page == 2
+              ? [
+                  PetsFields(
+                    l10n: l10n,
+                    draft: _pets,
+                    showIssues: _showIssues,
+                    update: setState,
+                  ),
+                ]
+              : service == null
+                  ? [
+                      DietAllergyFields(
+                        l10n: l10n,
+                        diet: _diet,
+                        allergies: _allergies,
+                        showIssues: _showIssues,
+                        onDiet: (f) => setState(() => _diet = f(_diet)),
+                        onAllergies: (f) =>
+                            setState(() => _allergies = f(_allergies)),
+                      ),
+                    ]
+                  : [
+                      Text(l10n.text(service.name),
+                          style: Theme.of(context).textTheme.titleMedium),
+                      if (deadline != null)
+                        Text(deadline,
+                            style: const TextStyle(
+                                fontSize: 14, color: KachavaColors.muted)),
+                      const SizedBox(height: 8),
+                      PreferenceChoices(
+                        l10n: l10n,
+                        service: service,
+                        selected: _choices[_page - _ownPages],
+                        onChanged: (v) =>
+                            setState(() => _choices[_page - _ownPages] = v),
+                      ),
+                      if (service.questions.any((q) => !q.perGuest)) ...[
+                        const SizedBox(height: 16),
+                        QuestionFields(
+                          key: ValueKey('pref-questions-${service.id}'),
+                          l10n: l10n,
+                          questions: bookingQuestions(service.questions),
+                          answers: _answers[_page - _ownPages],
+                          bedrooms: widget.controller.stay?.villaBedrooms,
+                          showIssues: _showIssues,
+                          onChanged: (a) =>
+                              setState(() => _answers[_page - _ownPages] = a),
+                        ),
+                      ],
+                    ],
     );
   }
 }

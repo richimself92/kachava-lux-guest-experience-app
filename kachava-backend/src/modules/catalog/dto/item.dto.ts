@@ -21,6 +21,7 @@ import { SHORT_TEXT_MAX } from '../../../common/validation/field-limits';
 import { CATALOG_STATUSES, CatalogStatus, PRICING_UNITS, PricingUnit } from '../../../domain/catalog/catalog.models';
 import { PORTION_OPTIONS_MAX, PORTION_OZ_MAX, PORTION_OZ_MIN } from '../../../domain/catalog/item-rules';
 import { CatalogImageDto, LongTextDto, notNull, ShortTextDto, TAGS_MAX } from './catalog-common.dto';
+import { TimeSlotDto } from './service-blocks.dto';
 
 export const SKU_MAX = 40;
 export const SOURCE_URL_MAX = 500;
@@ -85,6 +86,10 @@ class ItemFieldsDto {
 
   @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => VehicleCapacityDto)
   capacity?: VehicleCapacityDto | null;
+
+  /** Bookable only at time slots starting inside this window; null clears it. */
+  @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => TimeSlotDto)
+  timeWindow?: TimeSlotDto | null;
 
   @IsOptional() @IsInt() @Min(0) @Max(10_000)
   order?: number;

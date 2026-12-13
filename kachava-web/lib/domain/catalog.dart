@@ -1,4 +1,5 @@
 import 'json_read.dart';
+import 'service_questions.dart';
 
 /// Bilingual text from the admin; a missing translation stays empty.
 class LocalizedText {
@@ -247,10 +248,12 @@ class CatalogItem {
     this.pricingUnit = PricingUnit.item,
     this.portionOzOptions = const [],
     this.includedIn = const [],
+    this.timeWindow,
   });
 
   factory CatalogItem.fromJson(Json json) {
     final capacity = asJson(json['capacity']);
+    final window = asJson(json['timeWindow']);
     return CatalogItem(
       id: asString(json['itemId']).isNotEmpty
           ? asString(json['itemId'])
@@ -272,6 +275,9 @@ class CatalogItem {
           if (asInt(v) case final int oz when oz > 0) oz,
       ],
       includedIn: asStringList(json['includedIn']),
+      timeWindow: window.isEmpty
+          ? null
+          : TimeSlot(asString(window['start']), asString(window['end'])),
     );
   }
 
@@ -289,6 +295,9 @@ class CatalogItem {
 
   /// Rate plans (`STANDARD`, `VPO`) whose package includes this very item.
   final List<String> includedIn;
+
+  /// Bookable only at time slots starting inside this window (null = any).
+  final TimeSlot? timeWindow;
 
   /// Offered only through a package (no price of its own), e.g. the VPO vehicle.
   bool get packageOnly => includedIn.isNotEmpty && priceUSD == null;
@@ -328,6 +337,7 @@ class CatalogService {
     this.airportCodes = const [],
     this.meetingPoint = LocalizedText.empty,
     this.healthQuestions = const [],
+    this.questions = const [],
   });
 
   factory CatalogService.fromJson(Json json) {
@@ -371,6 +381,10 @@ class CatalogService {
           .map(LocalizedText.fromJson)
           .where((q) => !q.isEmpty)
           .toList(),
+      questions: asJsonList(json['questions'])
+          .map(ServiceQuestion.fromJson)
+          .where((q) => q.id.isNotEmpty)
+          .toList(),
     );
   }
 
@@ -391,6 +405,9 @@ class CatalogService {
   final ServiceGuestForm guestForm;
   final List<CatalogItem> items;
   final bool ageConfirmationRequired;
+
+  /// Extra booking questions (Command Center), asked after the form fields.
+  final List<ServiceQuestion> questions;
 
   /// VILLA_STOCKING: the guest must say whether substitutes are allowed.
   final bool askSubstitutions;
@@ -463,6 +480,7 @@ class CatalogService {
         airportCodes: airportCodes,
         meetingPoint: meetingPoint,
         healthQuestions: healthQuestions,
+        questions: questions,
       );
 
   /// Cover first, then the gallery (max 8).

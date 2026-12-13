@@ -8,6 +8,7 @@ import {
 import { CatalogItem, CatalogService, ServiceSnapshot } from '../../domain/catalog/catalog.models';
 import { OrderConsent, OrderConsentAnswers, resolveOrderConsent } from '../../domain/catalog/order-consent';
 import { BusinessRuleError, EntityNotFoundError } from '../../domain/domain-errors';
+import { answerProblems, answerSummary, AnswerMap, itemTimeProblem } from '../../domain/catalog/service-questions';
 import { orderRefId } from '../../domain/stays/open-requests';
 import {
   ExperienceBooking,
@@ -102,9 +103,12 @@ export class GuestBookingService {
     const lines: ResolvedLine[] = dto.itemId
       ? resolveOrderLines(service, items, [{ itemId: dto.itemId, quantity: 1 }])
       : (resolveOrderLines(service, items, []), [{ item: null, quantity: 1 }]);
+    const timeProblem = lines[0].item && dto.scheduledTimeSlot ? itemTimeProblem(lines[0].item, dto.scheduledTimeSlot) : null;
+    if (timeProblem) throw new BusinessRuleError(timeProblem);
+    const metadata = withAnswerSummary(service, partySize, dto.metadata ?? {});
     const now = new Date().toISOString();
     const snapshot = buildServiceSnapshot(service, lines, partySize, now);
-    const booking = this.toBooking(stay, service, dto, partySize, snapshot, now);
+    const booking = this.toBooking(stay, service, { ...dto, metadata }, partySize, snapshot, now);
     const created = await this.stayRepo.createBooking(stay.stayId, booking, () => ({
       ...this.alerts.buildAlert(stay, {
         category: 'BOOKING',
@@ -227,4 +231,21 @@ export class GuestBookingService {
       updatedAt: now,
     };
   }
+}
+
+const asAnswerMap = (value: unknown): AnswerMap =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as AnswerMap) : {};
+
+/**
+ * Checks the guest's answers to the service questions (422 with every problem) and stores a
+ * staff-readable `answerSummary` next to them. Services without questions keep metadata as sent.
+ */
+function withAnswerSummary(service: CatalogService, partySize: number, metadata: Record<string, unknown>) {
+  const questions = service.questions ?? [];
+  if (questions.length === 0) return metadata;
+  const answers = asAnswerMap(metadata.answers);
+  const guestAnswers = Array.isArray(metadata.guestAnswers) ? metadata.guestAnswers.map(asAnswerMap) : [];
+  const problems = answerProblems(questions, partySize, answers, guestAnswers);
+  if (problems.length > 0) throw new BusinessRuleError('Invalid answers', problems);
+  return { ...metadata, answers, guestAnswers, answerSummary: answerSummary(questions, answers, guestAnswers) };
 }

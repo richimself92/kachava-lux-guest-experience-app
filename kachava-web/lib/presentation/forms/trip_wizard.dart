@@ -5,6 +5,7 @@ import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
 import '../../domain/forms.dart';
 import '../../domain/journey.dart';
+import '../../domain/transfer_times.dart';
 import '../../domain/trip.dart';
 import '../common/widgets.dart';
 import 'form_scaffold.dart';
@@ -43,8 +44,7 @@ class _TripWizardState extends State<TripWizard> {
   bool _busy = false;
   bool _showIssues = false;
   String? _error;
-  late final TextEditingController _time,
-      _airline,
+  late final TextEditingController _airline,
       _flight,
       _terminal,
       _origin,
@@ -52,6 +52,30 @@ class _TripWizardState extends State<TripWizard> {
 
   String get _draftKey => widget.core?.id ?? 'section:${_service.section}';
   bool get _airportService => _service.airportCodes.isNotEmpty;
+  TransferOptions get _options =>
+      widget.controller.stay?.transferOptions ?? const TransferOptions();
+
+  /// Times offered on page 1: landing / flight times for airport trips,
+  /// guest pickup hours for local trips (every 15 min when none are set).
+  List<String> get _timeChoices {
+    final pickups = pickupTimes(_options);
+    return _d.type.isAirport || pickups.isEmpty ? flightTimes() : pickups;
+  }
+
+  /// The departure pickup shown in Review: chosen, else the first choice.
+  DateTime? get _reviewPickup {
+    final suggested = suggestedDeparturePickup(_d, _options);
+    if (suggested == null) return null;
+    final choices = departurePickupChoices(suggested, _options);
+    if (choices.isEmpty) return null;
+    return choices.contains(_d.pickupAt) ? _d.pickupAt : choices.first;
+  }
+
+  /// A change to the flight drops the chosen pickup (the suggestion moves).
+  void _flightChanged(VoidCallback change) => setState(() {
+        change();
+        _d.pickupAt = null;
+      });
 
   @override
   void initState() {
@@ -66,7 +90,6 @@ class _TripWizardState extends State<TripWizard> {
     if (saved == null) {
       _d.passengers = (widget.controller.stay?.guestsCount ?? 1).clamp(1, 100);
     }
-    _time = TextEditingController(text: _d.time);
     _airline = TextEditingController(text: _d.airline);
     _flight = TextEditingController(text: _d.flightNumber);
     _terminal = TextEditingController(text: _d.terminal);
@@ -76,14 +99,7 @@ class _TripWizardState extends State<TripWizard> {
 
   @override
   void dispose() {
-    for (final c in [
-      _time,
-      _airline,
-      _flight,
-      _terminal,
-      _origin,
-      _destination
-    ]) {
+    for (final c in [_airline, _flight, _terminal, _origin, _destination]) {
       c.dispose();
     }
     super.dispose();
@@ -91,7 +107,6 @@ class _TripWizardState extends State<TripWizard> {
 
   void _sync() {
     _d
-      ..time = _time.text.trim()
       ..airline = _airline.text
       ..flightNumber = _flight.text
       ..terminal = _terminal.text
@@ -162,6 +177,7 @@ class _TripWizardState extends State<TripWizard> {
       _busy = true;
       _error = null;
     });
+    if (_d.type == TripType.departure) _d.pickupAt = _reviewPickup;
     final result =
         await widget.controller.createTrip(tripPayload(_d, _service));
     if (!mounted) return;
@@ -220,6 +236,7 @@ class _TripWizardState extends State<TripWizard> {
               draft: _d,
               service: _service,
               onEdit: () => setState(() => _page = 0),
+              pickup: _reviewPickup,
             ),
           ],
       },
@@ -277,13 +294,21 @@ class _TripWizardState extends State<TripWizard> {
         ),
       ),
       LabeledField(
-        label: l10n.timeLabel,
+        label: switch (_d.type) {
+          TripType.arrival => l10n.landingTime,
+          TripType.departure => l10n.flightTime,
+          TripType.local => l10n.pickupTime,
+        },
         issue: _issue('time'),
-        child: TextField(
+        child: DropdownButtonFormField<String>(
           key: const Key('trip-time'),
-          controller: _time,
-          keyboardType: TextInputType.datetime,
-          decoration: const InputDecoration(hintText: 'HH:MM'),
+          initialValue: _timeChoices.contains(_d.time) ? _d.time : null,
+          menuMaxHeight: 320,
+          items: [
+            for (final t in _timeChoices)
+              DropdownMenuItem(value: t, child: Text(t)),
+          ],
+          onChanged: (v) => _flightChanged(() => _d.time = v ?? ''),
         ),
       ),
       if (widget.core != null)
@@ -308,9 +333,24 @@ class _TripWizardState extends State<TripWizard> {
             for (final code in _service.airportCodes)
               DropdownMenuItem(value: code, child: Text(code)),
           ],
-          onChanged: (v) => setState(() => _d.airport = v),
+          onChanged: (v) => _flightChanged(() => _d.airport = v),
         ),
       ),
+      if (_d.type == TripType.departure)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: SegmentedButton<bool>(
+            key: const Key('trip-flight-kind'),
+            segments: [
+              ButtonSegment(
+                  value: false, label: Text(l10n.internationalFlight)),
+              ButtonSegment(value: true, label: Text(l10n.domesticFlight)),
+            ],
+            selected: {_d.domestic},
+            onSelectionChanged: (s) =>
+                _flightChanged(() => _d.domestic = s.first),
+          ),
+        ),
       LabeledField(
         label: l10n.airline,
         issue: _issue('airline'),
@@ -329,6 +369,40 @@ class _TripWizardState extends State<TripWizard> {
         label: l10n.terminalOpt,
         child:
             TextField(key: const Key('trip-terminal'), controller: _terminal),
+      ),
+      if (_d.type == TripType.departure) ..._villaPickup(),
+    ];
+  }
+
+  /// Departure: the suggested villa pickup or up to 3 hours earlier.
+  List<Widget> _villaPickup() {
+    final l10n = widget.controller.l10n;
+    final suggested = suggestedDeparturePickup(_d, _options);
+    final choices = suggested == null
+        ? const <DateTime>[]
+        : departurePickupChoices(suggested, _options);
+    if (choices.isEmpty) {
+      return [
+        Text(l10n.pickupByResort,
+            key: const Key('trip-pickup-by-resort'),
+            style: const TextStyle(fontSize: 14)),
+      ];
+    }
+    final value = choices.contains(_d.pickupAt) ? _d.pickupAt! : choices.first;
+    return [
+      LabeledField(
+        label: l10n.villaPickup,
+        info: l10n.villaPickupInfo,
+        child: DropdownButtonFormField<DateTime>(
+          key: const Key('trip-pickup'),
+          initialValue: value,
+          items: [
+            for (final t in choices)
+              DropdownMenuItem(
+                  value: t, child: Text(l10n.pickupLabel(t, _d.day))),
+          ],
+          onChanged: (v) => setState(() => _d.pickupAt = v),
+        ),
       ),
     ];
   }

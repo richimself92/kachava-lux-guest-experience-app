@@ -26,9 +26,10 @@ export function requestRank(status: RequestStatus): RequestRank {
   return isOpenRequestStatus(status) ? 1 : 2;
 }
 
+/** The guest's notes, then the summary of their answers to the service questions. */
 function noteOf(metadata: Record<string, unknown> | undefined): string {
-  const notes = metadata?.notes;
-  return typeof notes === 'string' ? notes.trim() : '';
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  return [text(metadata?.notes), text(metadata?.answerSummary)].filter(Boolean).join('\n');
 }
 
 export interface ServiceRequestLine {

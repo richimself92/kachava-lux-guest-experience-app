@@ -2,11 +2,13 @@ import 'catalog_values.dart';
 import 'json_read.dart';
 import 'service_catalog_enums.dart';
 import 'service_parts.dart';
+import 'service_questions.dart';
 import 'stay_package.dart';
 
 export 'service_catalog_enums.dart';
 export 'service_item.dart';
 export 'service_parts.dart';
+export 'service_questions.dart';
 export 'stay_package.dart';
 
 /// One catalog service (`/admin/services`, backend `AdminServiceView`).
@@ -35,6 +37,7 @@ class AdminService {
     this.details = const {},
     this.status = CatalogStatus.disabled,
     this.packageInclusions = const [],
+    this.questions = const [],
     this.audit = const AuditInfo(),
   });
 
@@ -72,6 +75,7 @@ class AdminService {
       details: JsonRead.object(json, kind.detailField),
       status: CatalogStatus.parse(json['status']),
       packageInclusions: PackageInclusion.listFrom(json),
+      questions: JsonRead.objects(json, 'questions'),
       audit: AuditInfo.fromJson(json),
     );
   }
@@ -117,6 +121,9 @@ class AdminService {
 
   /// Rate plans that include this service (STANDARD / VPO package).
   final List<PackageInclusion> packageInclusions;
+
+  /// Extra booking questions as edited (see [ServiceQuestionRules]).
+  final List<Map<String, dynamic>> questions;
   final AuditInfo audit;
 
   /// Activation needs a cover and EN+ES name and short description.
@@ -150,6 +157,7 @@ class AdminService {
         kind.detailField: details,
         'status': status.wire,
         'packageInclusions': [for (final p in packageInclusions) p.toJson()],
+        'questions': [for (final q in questions) ServiceQuestionRules.wire(q)],
       };
 
   /// Editable JSON for the form (keeps image URLs for previews).

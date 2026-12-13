@@ -30,9 +30,11 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
   }
 
   const LEAD = { fullName: 'Ana Check', nationality: 'Mexico', dateOfBirth: '1990-04-12', passportNumber: 'G123' };
+  const SECOND = { fullName: 'Leo Check', nationality: 'Mexico', dateOfBirth: '2015-06-01', passportNumber: 'G456' };
+  /** The test stays are for 2 guests: both passports are required. */
   const checkIn = (body: object = {}) =>
     request(t.server()).post(`${guest}/digital-checkin`)
-      .send({ guestConfirmedDetails: true, partyGuests: [LEAD], ...body });
+      .send({ guestConfirmedDetails: true, partyGuests: [LEAD, SECOND], ...body });
   const idPhoto = (name: string) => `/private/stays/${stayId}/concierge/identity-document/${name}`;
 
   beforeEach(async () => {
@@ -82,15 +84,16 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     expect((await checkIn()).status).toBe(201);
   });
 
-  it('test_withoutTheLeadGuestsDetails_is422_andStoresNothing', async () => {
+  it('test_withoutEveryGuestsPassport_is422_andStoresNothing', async () => {
     expect((await checkIn({ partyGuests: [] })).status).toBe(422);
-    expect((await checkIn({ partyGuests: [{ ...LEAD, passportNumber: '' }] })).status).toBe(422);
-    expect((await checkIn({ partyGuests: [LEAD, LEAD, LEAD] })).status).toBe(422);
+    expect((await checkIn({ partyGuests: [LEAD] })).status).toBe(422);
+    expect((await checkIn({ partyGuests: [LEAD, { ...SECOND, passportNumber: '' }] })).status).toBe(422);
+    expect((await checkIn({ partyGuests: [LEAD, SECOND, LEAD] })).status).toBe(422);
     expect(storedAlerts(t.fake, 'CHECKIN')).toHaveLength(0);
   });
 
   it('test_party_staffSeeEveryone_theGuestOnlyTheCount', async () => {
-    const res = await checkIn({ partyGuests: [LEAD, { fullName: 'Leo Check' }] });
+    const res = await checkIn();
     expect(res.status).toBe(201);
     expect(res.body.data.digitalCheckIn).toEqual({
       status: 'COMPLETED', completedAt: expect.any(String), outcome: 'AWAITING_ARRIVAL',
@@ -100,7 +103,7 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     const detail = (await request(t.server()).get(`${ADMIN}/stays/${stayId}`).set(await admin())).body.data;
     expect(detail.digitalCheckIn.partyGuests).toEqual([
       { ...LEAD, hasPassportPhoto: false },
-      { fullName: 'Leo Check', nationality: '', dateOfBirth: null, passportNumber: '', hasPassportPhoto: false },
+      { ...SECOND, hasPassportPhoto: false },
     ]);
   });
 
@@ -189,9 +192,11 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
       const signed = (await uploadUrl()).body.data;
       expect(signed.storagePath).toMatch(new RegExp(`^/private/stays/${stayId}/concierge/identity-document/`));
       const foreign = '/private/stays/other/concierge/identity-document/p.jpg';
-      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: foreign }] })).status).toBe(422);
-      expect((await checkIn()).status).toBe(422); // the resort asks for the lead guest's passport photo
-      const kid = { fullName: 'Leo Check', passportPhotoPath: idPhoto('leo.jpg') };
+      const kid = { ...SECOND, passportPhotoPath: idPhoto('leo.jpg') };
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: foreign }, kid] })).status).toBe(422);
+      expect((await checkIn()).status).toBe(422); // the resort asks for every guest's passport photo
+      expect((await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: signed.storagePath }, SECOND] })).status)
+        .toBe(422);
       const res = await checkIn({ partyGuests: [{ ...LEAD, passportPhotoPath: signed.storagePath }, kid] });
       expect(res.body.data.digitalCheckIn).toMatchObject({ idDocumentUploaded: true });
       expect(JSON.stringify(res.body.data)).not.toContain('identity-document');
