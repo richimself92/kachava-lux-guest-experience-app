@@ -41,6 +41,22 @@ Future<void> _fillLead(WidgetTester tester, {bool photo = true}) async {
   if (photo) await _tap(tester, 'checkin-guest-0-photo');
 }
 
+/// Guest 2 of the reservation: every field and, unless [photo] is false,
+/// the passport photo.
+Future<void> _fillSecond(WidgetTester tester, {bool photo = true}) async {
+  await tester.enterText(
+      find.byKey(const Key('checkin-guest-1-name')), 'Leo Ruiz');
+  await tester.enterText(
+      find.byKey(const Key('checkin-guest-1-nationality')), 'Mexico');
+  await tester.enterText(
+      find.byKey(const Key('checkin-guest-1-passport')), 'g456');
+  await _tap(tester, 'checkin-guest-1-dob');
+  await tester.enterText(find.byType(TextField).last, '06/01/2015');
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  if (photo) await _tap(tester, 'checkin-guest-1-photo');
+}
+
 void main() {
   testWidgets('hero: configured welcome over the villa photo', (tester) async {
     await pumpPortal(tester, api: _api());
@@ -118,9 +134,7 @@ void main() {
     expect(find.byKey(const Key('checkin-guest-1')), findsOneWidget);
     expect(find.byKey(const Key('checkin-guest-2')), findsNothing);
     await _fillLead(tester);
-    await tester.enterText(
-        find.byKey(const Key('checkin-guest-1-name')), 'Leo Ruiz');
-    await _tap(tester, 'checkin-guest-1-photo');
+    await _fillSecond(tester);
     await _tap(tester, 'checkin-next');
     expect(find.text('I release the resort'), findsOneWidget);
     await tester.enterText(
@@ -141,9 +155,9 @@ void main() {
         },
         {
           'fullName': 'Leo Ruiz',
-          'nationality': '',
-          'dateOfBirth': '',
-          'passportNumber': '',
+          'nationality': 'Mexico',
+          'dateOfBirth': '2015-06-01',
+          'passportNumber': 'G456',
           'passportPhotoPath': photo,
         },
       ]
@@ -153,7 +167,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the lead guest is required; the other guests are optional',
+  testWidgets('every guest on the reservation needs their passport',
       (tester) async {
     final api = await pumpPortal(tester,
         api: _api(), picker: FakePhotoPicker(samplePhoto));
@@ -167,7 +181,11 @@ void main() {
     await _fillLead(tester, photo: false);
     expect(next().onPressed, isNull, reason: 'the resort asks for a passport');
     await _tap(tester, 'checkin-guest-0-photo');
-    expect(next().onPressed, isNotNull, reason: 'guest 2 is optional');
+    expect(next().onPressed, isNull, reason: 'guest 2 is still empty');
+    await _fillSecond(tester, photo: false);
+    expect(next().onPressed, isNull, reason: "guest 2's passport photo");
+    await _tap(tester, 'checkin-guest-1-photo');
+    expect(next().onPressed, isNotNull, reason: 'both passports are in');
     await _tap(tester, 'checkin-next');
     final submit =
         tester.widget<FilledButton>(find.byKey(const Key('checkin-submit')));
@@ -184,6 +202,7 @@ void main() {
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');
     await _fillLead(tester);
+    await _fillSecond(tester);
     await _tap(tester, 'checkin-next');
     await tester.enterText(
         find.byKey(const Key('checkin-waiver-name')), 'Ana Ruiz');

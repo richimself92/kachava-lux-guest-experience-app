@@ -42,7 +42,7 @@ const TRANSFER_KEYS = [
 const PERSONALIZATION_KEYS = [
   'currentStep', 'tripPurpose', 'occasionDetails', 'selectedInterests', 'dietary',
   'dietaryAllergies', 'allergies', 'villaScent', 'scentProfile', 'pillowType', 'pillowSelection',
-  'temperatureCurve', 'lightingRhythm', 'housekeepingCadence', 'commChannel',
+  'temperatureCurve', 'lightingRhythm', 'housekeepingCadence', 'commChannel', 'celebration', 'pets',
 ] as const satisfies ReadonlyArray<keyof Personalization>;
 const LARDER_KEYS = [
   'orderItemId', 'serviceId', 'catalogItemId', 'name', 'itemName', 'category', 'unitPriceUSD', 'quantity', 'lineTotalUSD',

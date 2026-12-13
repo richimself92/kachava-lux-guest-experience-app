@@ -57,6 +57,17 @@ Future<void> _primary(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Picks [value] from a dropdown, scrolling its menu when needed.
+Future<void> _pickFromMenu(WidgetTester tester, Key field, String value) async {
+  await tester.tap(find.byKey(field));
+  await tester.pumpAndSettle();
+  final item = find.text(value);
+  await tester.scrollUntilVisible(item, 200,
+      scrollable: find.byType(Scrollable).last);
+  await tester.tap(item.last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
   await tester.tap(find.byKey(field));
   await tester.pumpAndSettle();
@@ -169,6 +180,155 @@ void main() {
     });
   });
 
+  group('service questions', () {
+    testWidgets('golf: afternoon 18 holes, tee time menu, answers per player',
+        (tester) async {
+      final catalog = fullCatalog();
+      final spa = catalog.firstWhere((s) => s['serviceId'] == 'spa');
+      spa
+        ..['availability'] = {
+          ...spa['availability'] as Map,
+          'timeSlots': [
+            for (final t in [
+              '07:00',
+              '07:20',
+              '07:40',
+              '08:00',
+              '14:00',
+              '14:20',
+              '15:40',
+              '16:00',
+              '16:20',
+              '18:20'
+            ])
+              {'start': t, 'end': t}
+          ],
+        }
+        ..['items'] = [
+          {
+            ...itemJson('pm18', nameEn: '18 holes · Afternoon', price: 209),
+            'timeWindow': {'start': '14:00', 'end': '16:00'},
+          },
+        ]
+        ..['questions'] = [
+          {
+            'id': 'club_rental',
+            'label': {'en': 'Club rental', 'es': 'Renta'},
+            'type': 'YES_NO',
+            'perGuest': true,
+            'required': true
+          },
+          {
+            'id': 'hand',
+            'label': {'en': 'Hand', 'es': 'Mano'},
+            'type': 'CHOICE',
+            'perGuest': true,
+            'required': true,
+            'options': [
+              {
+                'id': 'right',
+                'label': {'en': 'Right-handed', 'es': 'Diestro'}
+              },
+              {
+                'id': 'left',
+                'label': {'en': 'Left-handed', 'es': 'Zurdo'}
+              },
+            ],
+            'showIf': {'questionId': 'club_rental', 'equals': 'true'},
+          },
+        ];
+      final api = FakeGuestApi(catalog: catalog);
+      final c = await _controller(api);
+      await _open(tester,
+          BookingForm(controller: c, service: _svc(c, 'spa'), title: 'Golf'));
+      await tester.tap(find.byKey(const Key('option-pm18')));
+      await tester.pump();
+      await _primary(tester);
+      await _pickDay(tester, const Key('booking-date'), '3');
+      expect(find.byKey(const Key('slot-07:00')), findsNothing,
+          reason: 'morning tee times are not the afternoon option');
+      expect(find.byKey(const Key('slot-16:20')), findsNothing,
+          reason: 'after 4:00 PM');
+      await tester.tap(find.byKey(const Key('slot-16:00')));
+      await tester.pumpAndSettle();
+      while (find.byKey(const Key('booking-guest-1')).evaluate().isEmpty) {
+        await _primary(tester);
+      }
+      expect(find.text('Guest 1 of 2'), findsOneWidget);
+      await _primary(tester);
+      expect(find.text('Required'), findsOneWidget, reason: 'club rental');
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('g1-hand-left')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.text('Guest 2 of 2'), findsOneWidget);
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('g2-hand')), findsNothing);
+      await _primary(tester);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['scheduledTimeSlot'], '16:00');
+      expect((body['metadata'] as Map)['guestAnswers'], [
+        {'club_rental': true, 'hand': 'left'},
+        {'club_rental': false},
+      ]);
+    });
+
+    testWidgets('pillow: the bedroom, limited to the villa size',
+        (tester) async {
+      final catalog = fullCatalog();
+      catalog.firstWhere((s) => s['serviceId'] == 'pillow')['questions'] = [
+        {
+          'id': 'bedrooms',
+          'label': {'en': 'Bedroom', 'es': 'Recámara'},
+          'type': 'MULTI_CHOICE',
+          'perGuest': false,
+          'required': true,
+          'options': [
+            {
+              'id': 'master_king',
+              'label': {'en': 'Master King', 'es': 'Master King'}
+            },
+            {
+              'id': 'queen_suite_1',
+              'label': {'en': 'Queen Suite 1', 'es': 'Queen Suite 1'},
+              'minVillaBedrooms': 2
+            },
+            {
+              'id': 'queen_suite_2',
+              'label': {'en': 'Queen Suite 2', 'es': 'Queen Suite 2'},
+              'minVillaBedrooms': 3
+            },
+          ],
+        },
+      ];
+      final api = FakeGuestApi(stay: {
+        ...stayJson(checkIn: '2026-11-03'),
+        'villa': {'bedrooms': 2},
+      }, catalog: catalog);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          PreferenceForm(
+              controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
+      expect(find.text('Queen Suite 2'), findsNothing, reason: '2 bedrooms');
+      await tester.tap(find.byKey(const Key('choice-firm')));
+      await tester.pump();
+      await _primary(tester);
+      expect(api.writes, isEmpty, reason: 'the bedroom is required');
+      await tester.tap(find.byKey(const Key('q-bedrooms-queen_suite_1')));
+      await tester.pump();
+      await _primary(tester);
+      expect((api.writes.single.$2! as Map)['metadata'], {
+        'answers': {
+          'bedrooms': ['queen_suite_1']
+        }
+      });
+    });
+  });
+
   group('PREFERENCE', () {
     testWidgets('choice cards → Save sends one booking per choice',
         (tester) async {
@@ -245,17 +405,56 @@ void main() {
     });
 
     testWidgets(
-        '1.2 wizard: diet required, No restrictions, then one page per service',
+        '1.2 wizard: diet, celebration, pets, then one page per service',
         (tester) async {
       final api = await openPreferences(tester);
-      expect(find.text('Step 1 of 2'), findsOneWidget);
+      expect(find.text('Step 1 of 4'), findsOneWidget);
       await _primary(tester);
       expect(find.text('Required'), findsOneWidget);
       await chooseDiet(tester, 'No restrictions');
       await _primary(tester);
       expect(api.writes.first.$1, 'preferences');
       expect(api.writes.first.$2, {'dietary': 'None', 'allergies': <String>[]});
-      expect(find.text('Step 2 of 2'), findsOneWidget);
+
+      expect(find.text('Step 2 of 4'), findsOneWidget);
+      expect(find.text('Celebrating something?'), findsOneWidget);
+      await _primary(tester);
+      expect(find.text('Required'), findsOneWidget, reason: 'pick one');
+      await tester.tap(find.byKey(const Key('celebration-BIRTHDAY')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const Key('celebration-honoree')), 'Ana');
+      await _primary(tester);
+      expect(api.writes.last.$2, {
+        'celebration': {
+          'type': 'BIRTHDAY',
+          'date': null,
+          'honoree': 'Ana',
+          'note': ''
+        }
+      });
+
+      expect(find.text('Step 3 of 4'), findsOneWidget);
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      await _primary(tester);
+      expect(find.text('Step 3 of 4'), findsOneWidget,
+          reason: 'the pet needs a name and weight');
+      await tester.enterText(find.byKey(const Key('pet-0-name')), 'Luna');
+      await tester.enterText(find.byKey(const Key('pet-0-weight')), '12');
+      await tester.pump();
+      await _primary(tester);
+      expect(api.writes.last.$2, {
+        'pets': {
+          'travelling': true,
+          'pets': [
+            {'species': 'DOG', 'name': 'Luna', 'weightLbs': 12.0}
+          ],
+          'note': '',
+        }
+      });
+
+      expect(find.text('Step 4 of 4'), findsOneWidget);
       await tester.tap(find.byKey(const Key('choice-soft')));
       await tester.pump();
       await _primary(tester);
@@ -305,7 +504,7 @@ void main() {
               presetType: TripType.arrival,
               core: CoreTask.flight));
       await _pickDay(tester, const Key('trip-date'), '3');
-      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
       await _primary(tester);
       await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
       await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1482');
@@ -322,7 +521,7 @@ void main() {
       expect(find.byKey(const Key('trip-hero')), findsOneWidget);
       expect(find.bySemanticsLabel('Photo trip1'), findsOneWidget);
       await _pickDay(tester, const Key('trip-date'), '3');
-      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
       await _primary(tester);
       expect(find.text('Step 2 of 4'), findsOneWidget);
       expect(find.byKey(const Key('trip-hero')), findsNothing);
@@ -334,7 +533,7 @@ void main() {
       await _primary(tester);
       expect(find.text('Required'), findsNWidgets(2));
       await _pickDay(tester, const Key('trip-date'), '3');
-      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
       await _primary(tester);
       expect(find.text('Step 2 of 4'), findsOneWidget);
       expect(find.text('CUN'), findsOneWidget,
@@ -365,23 +564,69 @@ void main() {
       expect(find.text('Trip sent'), findsOneWidget);
     });
 
-    testWidgets('vehicle capacity is enforced', (tester) async {
+    testWidgets('passengers stop at the largest vehicle; Host for more',
+        (tester) async {
       await openTrip(tester);
       await _pickDay(tester, const Key('trip-date'), '3');
-      await tester.enterText(find.byKey(const Key('trip-time')), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
       await _primary(tester);
       await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
       await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1');
       await _primary(tester);
-      await tester.tap(find.byKey(const Key('vehicle-suv')));
-      await tester.pump();
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < 10; i++) {
         await tester.tap(find.byTooltip('+ Passengers'));
         await tester.pump();
       }
+      expect(find.text('6'), findsOneWidget, reason: 'the SUV seats 6');
+      final plus = tester.widget<IconButton>(find
+          .ancestor(
+              of: find.byTooltip('+ Passengers'),
+              matching: find.byType(IconButton))
+          .first);
+      expect(plus.onPressed, isNull);
+      expect(find.byKey(const Key('vehicle-suv')), findsOneWidget);
+    });
+
+    testWidgets('departure: domestic flight and an earlier villa pickup',
+        (tester) async {
+      final api = FakeGuestApi(stay: {
+        ...stayJson(),
+        'transferOptions': {
+          'airports': [
+            {'code': 'CUN', 'name': 'Cancún', 'departureBufferHours': 5}
+          ],
+          'domesticSavingHours': 1,
+          'pickupWindow': {'start': '04:00', 'end': '22:00'},
+        },
+      }, catalog: fullCatalog());
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              title: '3.1 Departure transfer',
+              presetType: TripType.departure));
+      expect(find.text('FLIGHT TIME'), findsOneWidget);
+      await _pickDay(tester, const Key('trip-date'), '8');
+      await _pickFromMenu(tester, const Key('trip-time'), '14:00');
       await _primary(tester);
-      expect(find.text('Too many for vehicle'), findsOneWidget);
-      expect(find.text('Step 3 of 4'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 2');
+      expect(find.text('09:00'), findsOneWidget, reason: 'CUN: flight − 5 h');
+      await tester.tap(find.text('Domestic'));
+      await tester.pumpAndSettle();
+      expect(find.text('10:00'), findsOneWidget, reason: 'domestic: − 4 h');
+      await _pickFromMenu(tester, const Key('trip-pickup'), '09:30');
+      await _primary(tester);
+      await tester.tap(find.byKey(const Key('vehicle-suv')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.text('Pickup at your villa · 09:30'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['pickupAt'], '2026-11-08T09:30');
+      expect((body['flight'] as Map)['domestic'], isTrue);
     });
 
     testWidgets('"I arrange my own" completes 1.1 on the stay, without a trip',

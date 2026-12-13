@@ -3,6 +3,7 @@ import 'json_read.dart';
 import 'portal_content.dart';
 import 'realtime_channels.dart';
 import 'stay_checkin.dart';
+import 'transfer_times.dart';
 
 export 'portal_content.dart';
 export 'stay_checkin.dart';
@@ -305,6 +306,10 @@ class GuestStay {
     this.reservationCode = '',
     this.portal = const PortalContent(),
     this.checkInFlow = const StayCheckIn(),
+    this.transferOptions = const TransferOptions(),
+    this.villaBedrooms,
+    this.celebration = const {},
+    this.pets = const {},
   });
 
   factory GuestStay.fromJson(String guestUuid, Json json) {
@@ -356,6 +361,10 @@ class GuestStay {
       reservationCode: asString(json['reservationCode']),
       portal: PortalContent.fromJson(json['portal']),
       checkInFlow: StayCheckIn.fromJson(json),
+      transferOptions: TransferOptions.fromJson(json['transferOptions']),
+      villaBedrooms: asInt(asJson(json['villa'])['bedrooms']),
+      celebration: asJson(personalization['celebration']),
+      pets: asJson(personalization['pets']),
     );
   }
 
@@ -432,6 +441,16 @@ class GuestStay {
 
   /// Digital check-in, release waiver and express check-out state.
   final StayCheckIn checkInFlow;
+
+  /// Airport buffers and guest pickup hours for the trip wizard.
+  final TransferOptions transferOptions;
+
+  /// Bedrooms of the villa (null = unknown); limits bedroom choices.
+  final int? villaBedrooms;
+
+  /// The guest's saved celebration and pets (1.2 Preferences), as JSON.
+  final Json celebration;
+  final Json pets;
 
   bool get isVpo => ratePlan == 'VPO';
 

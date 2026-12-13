@@ -1,3 +1,4 @@
+import type { GuestCelebration, GuestPets } from '../stays/guest-extras';
 import { RatePlan } from '../catalog/catalog.models';
 import { StayPmsLink } from '../pms/pms.models';
 import { PackageEntitlement } from '../stays/package-entitlements';
@@ -128,6 +129,10 @@ export interface Personalization {
   lightingRhythm?: string;
   housekeepingCadence?: string;
   commChannel: string;
+  /** The guest's celebration, from 1.2 Preferences (absent = not answered). */
+  celebration?: GuestCelebration | null;
+  /** Whether the guest travels with pets, and which (absent = not answered). */
+  pets?: GuestPets | null;
   updatedAt: string;
 }
 

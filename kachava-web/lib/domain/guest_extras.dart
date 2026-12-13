@@ -1,0 +1,117 @@
+import 'json_read.dart';
+import 'resort_clock.dart';
+
+/// 1.2 Preferences: what the guest is celebrating and whether they travel
+/// with pets (`PATCH /stays/:uuid/personalization`). The server enforces the
+/// resort's pet policy.
+enum CelebrationType {
+  none('NONE'),
+  birthday('BIRTHDAY'),
+  anniversary('ANNIVERSARY'),
+  honeymoon('HONEYMOON'),
+  proposal('PROPOSAL'),
+  other('OTHER');
+
+  const CelebrationType(this.wire);
+  final String wire;
+
+  static CelebrationType? parse(Object? raw) =>
+      values.where((t) => t.wire == raw).firstOrNull;
+}
+
+class CelebrationDraft {
+  CelebrationType? type;
+  DateTime? date;
+  String honoree = '';
+  String note = '';
+
+  bool get isComplete => type != null;
+
+  static CelebrationDraft fromJson(Object? raw) {
+    final json = asJson(raw);
+    final date = DateTime.tryParse(asString(json['date']));
+    return CelebrationDraft()
+      ..type = CelebrationType.parse(json['type'])
+      ..date =
+          date == null ? null : DateTime.utc(date.year, date.month, date.day)
+      ..honoree = asString(json['honoree'])
+      ..note = asString(json['note']);
+  }
+
+  Json toJson() => {
+        'celebration': {
+          'type': type!.wire,
+          if (type != CelebrationType.none) ...{
+            'date': date == null ? null : ResortClock.isoDay(date!),
+            'honoree': honoree.trim(),
+            'note': note.trim(),
+          },
+        }
+      };
+}
+
+enum PetSpecies {
+  dog('DOG'),
+  cat('CAT'),
+  other('OTHER');
+
+  const PetSpecies(this.wire);
+  final String wire;
+
+  static PetSpecies parse(Object? raw) =>
+      values.firstWhere((s) => s.wire == raw, orElse: () => dog);
+}
+
+class PetDraft {
+  PetSpecies species = PetSpecies.dog;
+  String name = '';
+  double? weightLbs;
+
+  bool get isComplete =>
+      name.trim().isNotEmpty && weightLbs != null && weightLbs! > 0;
+}
+
+class PetsDraft {
+  /// null until the guest answers "Traveling with pets?".
+  bool? travelling;
+  List<PetDraft> pets = [];
+  String note = '';
+
+  bool get isComplete =>
+      travelling == false ||
+      (travelling == true &&
+          pets.isNotEmpty &&
+          pets.every((p) => p.isComplete));
+
+  static PetsDraft fromJson(Object? raw) {
+    final json = asJson(raw);
+    return PetsDraft()
+      ..travelling =
+          json['travelling'] is bool ? json['travelling'] as bool : null
+      ..pets = [
+        for (final p in asJsonList(json['pets']))
+          PetDraft()
+            ..species = PetSpecies.parse(p['species'])
+            ..name = asString(p['name'])
+            ..weightLbs = (p['weightLbs'] as num?)?.toDouble()
+      ]
+      ..note = asString(json['note']);
+  }
+
+  Json toJson() => {
+        'pets': {
+          'travelling': travelling == true,
+          if (travelling == true) ...{
+            'pets': [
+              for (final p in pets)
+                {
+                  'species': p.species.wire,
+                  'name': p.name.trim(),
+                  'weightLbs': p.weightLbs,
+                }
+            ],
+            'note': note.trim(),
+          },
+        }
+      };
+}

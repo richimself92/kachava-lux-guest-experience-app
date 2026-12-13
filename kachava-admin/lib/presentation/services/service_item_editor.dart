@@ -186,6 +186,12 @@ class _ServiceItemEditorState extends State<ServiceItemEditor> {
                 label: _s.order,
                 isEs: isEs,
                 max: 10000),
+            DraftTimeWindowField(
+                draft: _draft,
+                path: 'timeWindow',
+                label: _s.timeWindow,
+                tip: _s.timeWindowTip,
+                isEs: isEs),
           ]),
     ];
   }

@@ -140,6 +140,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
         FactRow(label: _s.language, value: _s.languageLabel(_d.language)),
         if (_d.occasion.isNotEmpty)
           FactRow(label: _s.occasion, value: _d.occasion),
+        if (_d.pets.isNotEmpty) FactRow(label: _s.pets, value: _d.pets),
         if (_d.cancellationReason case final reason?)
           FactRow(label: _s.reason, value: reason),
         const SizedBox(height: KachavaTokens.space2),

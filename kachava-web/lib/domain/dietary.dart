@@ -6,11 +6,6 @@ enum Diet {
   vegan('Vegan'),
   pescatarian('Pescatarian'),
   flexitarian('Flexitarian'),
-  keto('Keto'),
-  paleo('Paleo'),
-  mediterranean('Mediterranean'),
-  halal('Halal'),
-  kosher('Kosher'),
   carnivore('Carnivore'),
   other('');
 

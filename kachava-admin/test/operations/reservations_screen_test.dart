@@ -165,6 +165,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('guest-allergies')), findsOneWidget);
     expect(find.text('Goose down'), findsOneWidget);
+    expect(find.text('1 pet: Dog Luna (12 lb)'), findsOneWidget);
 
     await tester.tap(find.text('Trips'));
     await tester.pumpAndSettle();

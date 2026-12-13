@@ -6,7 +6,15 @@
 - Exit Code: 0 for Playwright (final full run), admin/web analyze+test, backend typecheck+test.
 - Date: 2026-11-03. Legacy `admin-dashboard.e2e.spec.ts` (old Command Center screens) deleted; `guest-explore.e2e.spec.ts` added.
 
-### Latest run — 2026-12-10 (unit/widget; Playwright not re-run)
+### Latest run — 2026-12-13, `main` after merging the feedback round with the Cloudbeds work (unit/widget; Playwright not re-run)
+- Backend `npm test` 1334 passed (85 suites, typecheck clean); admin `flutter test` 605; web `flutter test` 314; both `dart analyze` 0 errors/warnings.
+- Merge conflicts resolved: upload object names keep main's UUID naming (both sides fixed the iPhone `image.jpg` overwrite); check-in party rule combines "every reservation guest" with Cloudbeds children awaiting confirmation (accepted, not required); the per-guest own-photo message is kept.
+
+### Run — 2026-12-11 (unit/widget; Playwright not re-run)
+- Backend `npm test` 1276 passed + 1 todo (82 suites, typecheck clean); admin `flutter test` 567; web `flutter test` 312; both `dart analyze` 0 errors/warnings.
+- New: `trip-rules.spec.ts` (domestic buffer, guest pickup choice), `trips-guest.e2e.spec.ts` (+5), `service-questions.spec.ts` / `.e2e.spec.ts`, `guest-extras.spec.ts`, `command-center.e2e.spec.ts` (celebration & pets), `check-in-party.spec.ts` (every guest); web `transfer_times_test.dart`, `service_questions_test.dart`, `forms_widget_test.dart` (departure pickup, golf, pillow, 1.2 wizard); admin `service_questions_test.dart`.
+
+### Run — 2026-12-10 (unit/widget; Playwright not re-run)
 - Backend `npm test` 1239 passed + 1 todo (79 suites, typecheck clean); admin `flutter test` 563; web `flutter test` 286; both `dart analyze` 0 errors/warnings.
 - Deployed to production (backend Cloud Build `8eaa1b05`, both Hosting sites) and smoke-checked on the live guest site as an iPhone: check-in opens with confirm → Guests.
 
@@ -46,7 +54,7 @@
 
 - 2026-12-03 (fixed, tested): release waiver could be re-signed and overwrite the legal signature (now 422, first kept); e2e suites expired with the calendar (default pinned test clock); admin entitlements could show a negative remaining; provisioner crashed on a folder named like a photo; welcome eyebrow overflowed in Spanish on narrow phones; "Today's activity" rows were not announced as buttons (screen readers / e2e).
 - Known (pre-existing): the local check-in summary can show a stale dates label (`stayDatesLabel`) instead of the stay's dates.
-- Pending (owner: Cloudbeds integration): booking origin (OTA / main site / VPO) on every reservation; today it shows only in Reservations › To assign.
+- Done (Juan, 2026-12-10): booking origin (OTA / kachavalux.com / Landing VPO / direct / manual) on every reservation with an origin filter; see spec US-12.
 - Cloudbeds night-count changes rebuild per-night package entitlements, keeping usage (`pms-stay-sync.spec.ts`, `pms-sync.e2e.spec.ts`).
 
 ## 4. Remaining

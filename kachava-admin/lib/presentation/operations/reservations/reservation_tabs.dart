@@ -127,6 +127,7 @@ class GuestPreferencesView extends StatelessWidget {
       ],
       if (profile.occasion.isNotEmpty)
         FactRow(label: s.occasion, value: profile.occasion),
+      if (profile.pets.isNotEmpty) FactRow(label: s.pets, value: profile.pets),
       if (profile.preferences.isEmpty && profile.allergies.isEmpty)
         AdminStateLine(message: s.noPreferences),
       for (final p in profile.preferences)

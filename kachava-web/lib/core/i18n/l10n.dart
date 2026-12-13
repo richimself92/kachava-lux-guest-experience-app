@@ -1,5 +1,6 @@
 import '../../domain/catalog.dart';
 import '../../domain/forms.dart';
+import '../../domain/guest_extras.dart';
 import '../../domain/requests.dart';
 
 enum Lang { en, es }
@@ -178,6 +179,35 @@ class L10n {
   String get dateLabel => _t('Date', 'Fecha');
   String get timeLabel => _t('Time', 'Hora');
   String get people => _t('People', 'Personas');
+  String get yes => _t('Yes', 'Sí');
+  String get celebrationQuestion =>
+      _t('Celebrating something?', '¿Celebran algo?');
+  String celebrationType(CelebrationType t) => switch (t) {
+        CelebrationType.none => _t('Nothing this time', 'Nada esta vez'),
+        CelebrationType.birthday => _t('Birthday', 'Cumpleaños'),
+        CelebrationType.anniversary => _t('Anniversary', 'Aniversario'),
+        CelebrationType.honeymoon => _t('Honeymoon', 'Luna de miel'),
+        CelebrationType.proposal => _t('Proposal', 'Propuesta'),
+        CelebrationType.other => _t('Other', 'Otro'),
+      };
+  String get celebrationFor => _t('For whom', 'Para quién');
+  String get petsQuestion => _t('Traveling with pets?', '¿Viajas con mascota?');
+  String petNumber(int n) => _t('Pet $n', 'Mascota $n');
+  String petSpecies(PetSpecies s) => switch (s) {
+        PetSpecies.dog => _t('Dog', 'Perro'),
+        PetSpecies.cat => _t('Cat', 'Gato'),
+        PetSpecies.other => _t('Other', 'Otro'),
+      };
+  String get petName => _t('Name', 'Nombre');
+  String get remove => _t('Remove', 'Quitar');
+  String get petWeight => _t('Weight (lb)', 'Peso (lb)');
+  String get addPet => _t('Add pet', 'Agregar mascota');
+  String get petsInfo => _t('House pet rules apply; your Resort Host confirms.',
+      'Aplican las reglas de mascotas; tu Resort Host confirma.');
+  String get no => _t('No', 'No');
+  String get bookingDetails => _t('Details', 'Detalles');
+  String guestNumber(int n, int of) =>
+      _t('Guest $n of $of', 'Huésped $n de $of');
   String get notes => _t('Notes', 'Notas');
   String get diet => _t('Diet', 'Dieta');
   String get allergies => _t('Allergies', 'Alergias');
@@ -231,8 +261,8 @@ class L10n {
   String get bags => _t('Bags', 'Maletas');
   String get vehicle => _t('Vehicle', 'Vehículo');
   String get pickupInfo => _t(
-      'The resort sets the pickup time from your flight.',
-      'El resort fija la hora de recogida según tu vuelo.');
+      'Your driver meets you from your landing time; we follow your flight.',
+      'Tu chofer te espera desde tu hora de aterrizaje; seguimos tu vuelo.');
   String get dietInfo => _t('Choose "No restrictions" if nothing applies.',
       'Elige "Sin restricciones" si no aplica.');
   String get rating => _t('Rating', 'Calificación');
@@ -241,6 +271,23 @@ class L10n {
       'Opcional. Solo la ve tu Resort Host.');
   String seats(int n) => _t('$n seats', '$n plazas');
   String get pickupAt => _t('Pickup', 'Recogida');
+  String get landingTime => _t('Landing time', 'Hora de aterrizaje');
+  String get flightTime => _t('Flight time', 'Hora del vuelo');
+  String get pickupTime => _t('Pickup time', 'Hora de recogida');
+  String get villaPickup => _t('Pickup at your villa', 'Recogida en tu villa');
+  String get internationalFlight => _t('International', 'Internacional');
+  String get domesticFlight => _t('Domestic', 'Nacional');
+  String get villaPickupInfo => _t(
+      'Suggested from your flight: drive time plus 3 h at the airport (2 h domestic). You may leave earlier.',
+      'Sugerida según tu vuelo: el trayecto más 3 h en el aeropuerto (2 h si es nacional). Puedes salir antes.');
+  String get pickupByResort => _t(
+      'Your Resort Host will confirm the pickup time.',
+      'Tu Resort Host confirmará la hora de recogida.');
+  String largeGroupInfo(int max) => _t(
+      'More than $max travelers? Message your Resort Host.',
+      '¿Más de $max pasajeros? Escribe a tu Resort Host.');
+  String get vehicleOnRequest =>
+      _t('Price on request', 'Precio bajo solicitud');
 
   String issue(FormIssue i) => switch (i) {
         FormIssue.required => _t('Required', 'Obligatorio'),
@@ -371,4 +418,10 @@ class L10n {
   /// "7 PM" / "19:00" style is kept as 24h HH:mm in both languages.
   String clock(DateTime wall) =>
       '${wall.hour.toString().padLeft(2, '0')}:${wall.minute.toString().padLeft(2, '0')}';
+
+  /// A pickup time, with its day when it is not the flight's day ("22:00 · Dec 3").
+  String pickupLabel(DateTime wall, DateTime? flightDay) =>
+      flightDay == null || wall.day == flightDay.day
+          ? clock(wall)
+          : '${clock(wall)} · ${date(wall)}';
 }

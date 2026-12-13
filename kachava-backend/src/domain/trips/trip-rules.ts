@@ -1,6 +1,7 @@
 import { CatalogService } from '../catalog/catalog.models';
 import { BusinessRuleError, SettingsRequiredError } from '../domain-errors';
 import { AirportSetting, ResortSettings } from '../models/resort-config.models';
+import { resortWallTime } from '../time/zoned-time';
 import { isAirportTrip, Trip, TripFlight, TripType, UNCONFIRMED_TRIP_STATUSES } from './trip.models';
 
 const MS_PER_HOUR = 3_600_000;
@@ -31,10 +32,37 @@ export function requireLeadHours(settings: ResortSettings): number {
   return settings.transportAlertLeadHours;
 }
 
-/** Arrivals are picked up at landing; departures leave the airport buffer before the flight. */
-export function suggestedPickupAt(type: TripType, flightAtIso: string, airport: AirportSetting): string {
+/** A domestic flight needs this much less time at the airport than an international one. */
+export const DOMESTIC_FLIGHT_SAVING_HOURS = 1;
+
+/** Resort wall times guests may be picked up (inclusive); arrivals follow the landing time instead. */
+export const GUEST_PICKUP_WINDOW = { start: '04:00', end: '22:00' } as const;
+
+/**
+ * Arrivals are picked up at landing; departures leave the airport buffer (drive + international
+ * check-in) before the flight, one hour less for a domestic flight.
+ */
+export function suggestedPickupAt(type: TripType, flightAtIso: string, airport: AirportSetting, domestic = false): string {
   if (type !== 'DEPARTURE') return flightAtIso;
-  return new Date(Date.parse(flightAtIso) - airport.departureBufferHours * MS_PER_HOUR).toISOString();
+  const hours = airport.departureBufferHours - (domestic ? DOMESTIC_FLIGHT_SAVING_HOURS : 0);
+  return new Date(Date.parse(flightAtIso) - hours * MS_PER_HOUR).toISOString();
+}
+
+/**
+ * A guest-chosen pickup: a departure never after the suggested one (the guest may leave earlier),
+ * and any guest pickup but an arrival inside GUEST_PICKUP_WINDOW (resort time).
+ */
+export function assertGuestPickupChoice(
+  type: TripType, pickupAtIso: string, suggestedIso: string | null, timeZone: string | null,
+): void {
+  if (type === 'ARRIVAL') return;
+  if (type === 'DEPARTURE' && suggestedIso && Date.parse(pickupAtIso) > Date.parse(suggestedIso)) {
+    throw new BusinessRuleError(`The pickup cannot be later than ${resortWallTime(new Date(suggestedIso), timeZone)}`);
+  }
+  const clock = resortWallTime(new Date(pickupAtIso), timeZone).slice(11, 16);
+  if (clock < GUEST_PICKUP_WINDOW.start || clock > GUEST_PICKUP_WINDOW.end) {
+    throw new BusinessRuleError(`Pickups are between ${GUEST_PICKUP_WINDOW.start} and ${GUEST_PICKUP_WINDOW.end}`);
+  }
 }
 
 function airportTripProblems(trip: Trip): string[] {
@@ -109,7 +137,8 @@ export function unconfirmedDueCutoff(now: Date, leadHours: number): string {
 
 function sameFlight(a: TripFlight | null, b: TripFlight | null): boolean {
   if (!a || !b) return a === b;
-  return a.airline === b.airline && a.number === b.number && a.scheduledAt === b.scheduledAt;
+  return a.airline === b.airline && a.number === b.number && a.scheduledAt === b.scheduledAt
+    && !!a.domestic === !!b.domestic;
 }
 
 export function flightChanged(previous: Trip, next: Trip): boolean {

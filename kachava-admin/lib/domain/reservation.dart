@@ -128,6 +128,7 @@ class StayDetail {
     required this.phone,
     required this.language,
     required this.occasion,
+    this.pets = '',
     required this.resortHostStaffId,
     required this.wifiSsid,
     required this.wifiPassword,
@@ -157,6 +158,7 @@ class StayDetail {
       phone: JsonRead.text(json, 'phone'),
       language: JsonRead.textOrNull(json, 'language'),
       occasion: JsonRead.text(json, 'occasion'),
+      pets: JsonRead.text(json, 'pets'),
       resortHostStaffId: JsonRead.textOrNull(host, 'staffId'),
       wifiSsid: JsonRead.text(wifi, 'ssid'),
       wifiPassword: JsonRead.text(wifi, 'password'),
@@ -191,6 +193,9 @@ class StayDetail {
   final String phone;
   final String? language;
   final String occasion;
+
+  /// The guest's pets from 1.2 Preferences; empty when not answered.
+  final String pets;
   final String? resortHostStaffId;
   final String wifiSsid;
   final String wifiPassword;

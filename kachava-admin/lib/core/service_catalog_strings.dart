@@ -32,6 +32,47 @@ class ServiceCatalogStrings {
   /// Title of the collapsed section with the rarely used fields.
   String get more => t('More options', 'Más opciones');
 
+  // Booking questions (golf rental, pillow bedroom...).
+  String get questions => t('Booking questions', 'Preguntas al reservar');
+  String get questionsTip => t(
+      'Asked after the booking form; answers reach the team with the request.',
+      'Se preguntan después del formulario; las respuestas llegan al equipo con la solicitud.');
+  String get addQuestion => t('Add question', 'Agregar pregunta');
+  String get removeQuestion => t('Remove question', 'Quitar pregunta');
+  String questionNumber(int n) => t('Question $n', 'Pregunta $n');
+  String get questionId => t('Code', 'Código');
+  String get questionIdTip => t(
+      'Lowercase letters, digits and _ (e.g. club_rental). Keep it once saved.',
+      'Minúsculas, números y _ (ej. club_rental). No lo cambies una vez guardado.');
+  String get questionIdFormat => t('Use a-z, 0-9 and _', 'Usa a-z, 0-9 y _');
+  String get questionLabel => t('Question', 'Pregunta');
+  String get answerType => t('Answer', 'Respuesta');
+  String answerTypeLabel(QuestionType type) => switch (type) {
+        QuestionType.yesNo => t('Yes / No', 'Sí / No'),
+        QuestionType.choice => t('One option', 'Una opción'),
+        QuestionType.multiChoice => t('Several options', 'Varias opciones'),
+        QuestionType.number => t('Number', 'Número'),
+        QuestionType.text => t('Text', 'Texto'),
+      };
+  String get askEachGuest => t('Ask each guest', 'Preguntar a cada huésped');
+  String get answerRequired => t('Required', 'Obligatoria');
+  String get onlyIf => t('Only if', 'Solo si');
+  String get always => t('Always', 'Siempre');
+  String get answerEquals => t('Answer is', 'La respuesta es');
+  String get answerEqualsTip => t(
+      'true or false for Yes / No; the option code for choices.',
+      'true o false para Sí / No; el código de la opción para opciones.');
+  String get options => t('Options', 'Opciones');
+  String get addOption => t('Add option', 'Agregar opción');
+  String get minBedrooms => t('Min. bedrooms', 'Recámaras mín.');
+  String get minBedroomsTip => t(
+      'Shown only in villas with at least this many bedrooms.',
+      'Solo se muestra en villas con al menos estas recámaras.');
+  String get timeWindow => t('Bookable times', 'Horario disponible');
+  String get timeWindowTip => t(
+      'HH:mm-HH:mm. Only time slots starting inside it (empty = all).',
+      'HH:mm-HH:mm. Solo horarios que empiezan dentro (vacío = todos).');
+
   // Rate plan package (Phase 2).
   String get package => t('Included in package', 'Incluido en paquete');
   String get packageTip => t(

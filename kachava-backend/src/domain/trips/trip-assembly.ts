@@ -42,6 +42,7 @@ function normalizeFlight(flight: FlightInput, timeZone: string | null): TripFlig
     airline: flight.airline.trim(),
     number: flight.number.trim(),
     scheduledAt: toInstantIso(flight.scheduledAt, timeZone),
+    ...(flight.domestic ? { domestic: true } : {}),
   };
 }
 
@@ -56,7 +57,7 @@ function airportSchedule(input: TripScheduleInput, settings: ResortSettings, ser
   const flight = normalizeFlight(input.flight, settings.timeZone);
   const pickupAt = input.pickupAt
     ? toInstantIso(input.pickupAt, settings.timeZone)
-    : suggestedPickupAt(input.type, flight.scheduledAt, airport);
+    : suggestedPickupAt(input.type, flight.scheduledAt, airport, flight.domestic);
   return { airportCode: airport.code, flight, pickupAt };
 }
 
@@ -145,7 +146,7 @@ function applySchedulePatch(next: Trip, patch: TripPatch, settings: ResortSettin
   if (patch.pickupAt !== undefined) {
     next.pickupAt = toInstantIso(patch.pickupAt, settings.timeZone);
   } else if (airport && next.flight) {
-    next.pickupAt = suggestedPickupAt(next.type, next.flight.scheduledAt, airport);
+    next.pickupAt = suggestedPickupAt(next.type, next.flight.scheduledAt, airport, next.flight.domestic);
   }
 }
 

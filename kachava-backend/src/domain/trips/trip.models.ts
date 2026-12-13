@@ -31,6 +31,8 @@ export interface TripFlight {
   airline: string;
   number: string;
   scheduledAt: string;
+  /** Domestic flights need an hour less at the airport (absent = international). */
+  domestic?: boolean;
 }
 
 export interface TripDriver {

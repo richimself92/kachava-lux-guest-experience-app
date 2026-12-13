@@ -71,6 +71,7 @@ const Map<String, dynamic> recordedStayDetail = {
   'phone': '',
   'language': 'es',
   'occasion': 'Anniversary',
+  'pets': '1 pet: Dog Luna (12 lb)',
   'resortHost': {'staffId': 'stf_1', 'name': 'Lucia Host'},
   'wifi': {'ssid': 'Ceiba', 'password': 'pw-1'},
   'internalNotes': 'VIP',
@@ -183,6 +184,7 @@ const Map<String, dynamic> recordedGuestProfile = {
     'label': 'Shellfish'
   },
   'occasion': {'celebration': 'Anniversary', 'details': ''},
+  'pets': '1 pet: Dog Luna (12 lb)',
   'requestHistory': [
     {
       'type': 'TRIP',
