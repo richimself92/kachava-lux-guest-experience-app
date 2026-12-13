@@ -83,7 +83,7 @@ class _VillaDetailPanelState extends State<VillaDetailPanel> {
       );
 
   void _applyPreset(VillaCategoryPreset preset) => setState(() {
-        _category = preset.code;
+        _category = preset.name;
         _capacity = '${preset.capacity}';
         _residence.applyPreset(preset);
         _generation++;

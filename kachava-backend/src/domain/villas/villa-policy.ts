@@ -1,16 +1,21 @@
 import { CatalogImage, LocalizedText } from '../catalog/catalog.models';
 import { BusinessRuleError } from '../domain-errors';
+import { inventoryKey } from './inventory-names';
 
 /**
- * The four residence configurations of the 8 Kachava Lux villas. Staff pick one in the admin to
- * prefill a villa; the villa document then holds its own values (presets never override it).
+ * The three official categories of the 8 Kachava Lux villas, as in Cloudbeds (2 K’uhul, 4 Náay,
+ * 2 Ka’an). Staff pick one in the admin to prefill a villa; the villa document then holds its own
+ * values (presets never override it). The old Ka’an VIP / Náay VIP categories are retired: villas
+ * stored with them keep their own values and simply have no preset.
  */
-export const VILLA_CATEGORIES = ['KAAN', 'KAAN_VIP', 'KUHUL', 'NAAY'] as const;
+export const VILLA_CATEGORIES = ['KUHUL', 'NAAY', 'KAAN'] as const;
 export type VillaCategory = (typeof VILLA_CATEGORIES)[number];
 
 export interface VillaCategoryPreset {
   category: VillaCategory;
   name: string;
+  /** Short names staff or Cloudbeds may use for the category (`K’uhul`, `Kuhul`). */
+  aliases: string[];
   villaCount: number;
   bedrooms: number;
   bathrooms: number;
@@ -27,46 +32,62 @@ const THREE_BEDROOMS: LocalizedText = {
   es: '3 recámaras (principal King + 2 suites Queen), 3.5 baños, sala de TV, 2,560 ft².',
 };
 
-function preset(
-  category: VillaCategory,
-  name: string,
-  villaCount: number,
-  shape: { bedrooms: number; maxAdults: number; highlights: LocalizedText },
-): VillaCategoryPreset {
+function preset(category: VillaCategory, name: string, aliases: string[], villaCount: number, highlights: LocalizedText) {
+  const maxAdults = 6;
   const maxChildrenUnder3 = 2;
   return {
-    category, name, villaCount, bedrooms: shape.bedrooms, bathrooms: 3.5, areaSqFt: 2560,
-    maxAdults: shape.maxAdults, maxChildrenUnder3, capacity: shape.maxAdults + maxChildrenUnder3,
-    highlights: shape.highlights,
-  };
+    category, name, aliases, villaCount, bedrooms: 3, bathrooms: 3.5, areaSqFt: 2560,
+    maxAdults, maxChildrenUnder3, capacity: maxAdults + maxChildrenUnder3, highlights,
+  } satisfies VillaCategoryPreset;
 }
 
 export const VILLA_CATEGORY_PRESETS: readonly VillaCategoryPreset[] = [
-  preset('KAAN', 'Ka’an', 2, { bedrooms: 3, maxAdults: 6, highlights: THREE_BEDROOMS }),
-  preset('KAAN_VIP', 'Ka’an VIP', 1, {
-    bedrooms: 2,
-    maxAdults: 4,
-    highlights: {
-      en: 'The only 2-bedroom villa: enhanced King master bedroom with a Roman-style bathroom + 1 Queen suite, '
-        + '3.5 bathrooms, TV room, 2,560 sq ft.',
-      es: 'La única villa de 2 recámaras: recámara principal King ampliada con baño de estilo romano + 1 suite '
-        + 'Queen, 3.5 baños, sala de TV, 2,560 ft².',
-    },
+  preset('KUHUL', 'Villa K’uhul — Divine', ['K’uhul', 'Kuhul'], 2, {
+    en: `Divine: Santo Tomás marble floors, bespoke carpentry and natural stone. ${THREE_BEDROOMS.en}`,
+    es: `Divina: pisos de mármol Santo Tomás, carpintería a la medida y piedra natural. ${THREE_BEDROOMS.es}`,
   }),
-  preset('KUHUL', 'Kuhul', 3, {
-    bedrooms: 3,
-    maxAdults: 6,
-    highlights: {
-      en: `Divine: Santo Tomás marble floors, bespoke carpentry and natural stone. ${THREE_BEDROOMS.en}`,
-      es: `Divina: pisos de mármol Santo Tomás, carpintería a la medida y piedra natural. ${THREE_BEDROOMS.es}`,
-    },
+  preset('NAAY', 'Villa Náay — Dream', ['Náay', 'Naay'], 4, {
+    en: `Dream: private pool, jacuzzi and rooftop grill. ${THREE_BEDROOMS.en}`,
+    es: `Sueño: alberca privada, jacuzzi y asador en la azotea. ${THREE_BEDROOMS.es}`,
   }),
-  preset('NAAY', 'Náay', 2, { bedrooms: 3, maxAdults: 6, highlights: THREE_BEDROOMS }),
+  preset('KAAN', 'Villa Ka’an — Heaven', ['Ka’an', 'Kaan'], 2, {
+    en: `Heaven: private pool, jacuzzi and rooftop grill. ${THREE_BEDROOMS.en}`,
+    es: `Cielo: alberca privada, jacuzzi y asador en la azotea. ${THREE_BEDROOMS.es}`,
+  }),
 ];
 
+/** The preset of a category code (`KUHUL`) or name (`Villa K’uhul — Divine`, `Kuhul`), or null. */
 export function villaCategoryPreset(category: string): VillaCategoryPreset | null {
-  return VILLA_CATEGORY_PRESETS.find((p) => p.category === category) ?? null;
+  const key = inventoryKey(category);
+  if (!key) return null;
+  return VILLA_CATEGORY_PRESETS.find(
+    (p) => [p.category, p.name, ...p.aliases].some((name) => inventoryKey(name) === key),
+  ) ?? null;
 }
+
+export interface OfficialVilla {
+  number: number;
+  /** `Villa 101`: the villa name in Kachava (and its Wi-Fi network `Villa_101`). */
+  name: string;
+  category: VillaCategory;
+  /** The physical room name in Cloudbeds, spelled as there. */
+  cloudbedsRoomName: string;
+}
+
+const official = (number: number, category: VillaCategory, cloudbedsRoomName: string): OfficialVilla =>
+  ({ number, name: `Villa ${number}`, category, cloudbedsRoomName });
+
+/** The official inventory: 101–102 K’uhul, 103–106 Náay, 107–108 Ka’an (Cloudbeds, 2026-12). */
+export const OFFICIAL_VILLAS: readonly OfficialVilla[] = [
+  official(101, 'KUHUL', 'K’uhul -101'),
+  official(102, 'KUHUL', 'K’uhul -102'),
+  official(103, 'NAAY', 'Náay-103'),
+  official(104, 'NAAY', 'Náay-104'),
+  official(105, 'NAAY', 'Náay-105'),
+  official(106, 'NAAY', 'Náay-106'),
+  official(107, 'KAAN', 'Ka’an - 107'),
+  official(108, 'KAAN', 'Ka’an - 108'),
+];
 
 /** What a villa allows; villas without the adult/infant split only have `capacity`. */
 export interface OccupancyPolicy {

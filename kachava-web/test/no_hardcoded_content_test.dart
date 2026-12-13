@@ -36,7 +36,9 @@ void main() {
   test('no hardcoded services, places, phones or demo guests in lib/', () {
     final banned = RegExp(
       r'yacht|cenote|tulum|philosophy|lux bar|breakfast|massage|cocktail|catamaran|'
-      r'villa 102|ceiba|miller|550e8400|\+52|whatsapp|demo',
+      r'villa 10\d|ceiba|miller|550e8400|\+52|whatsapp|demo|'
+      // Villa categories come from the backend (Cloudbeds inventory).
+      r"k['’´]?uhul|n[aá]ay|ka['’´]an\b|divine|heaven",
       caseSensitive: false,
     );
     final hits = <String>[];

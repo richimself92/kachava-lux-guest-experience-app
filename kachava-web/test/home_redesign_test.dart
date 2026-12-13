@@ -255,6 +255,23 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the villa category shown is the one the backend sends',
+      (tester) async {
+    await pumpPortal(tester,
+        api: _api(stay: {
+          ...stayJson(checkIn: '2026-11-03', checkOut: '2026-11-08'),
+          'villaName': 'Villa 104',
+          'villa': const {'category': 'Villa Náay — Dream'},
+        }));
+    final panel = find.byKey(const Key('villa-summary'));
+    expect(
+        find.descendant(
+            of: panel,
+            matching: find.textContaining('Villa 104 · Villa Náay — Dream')),
+        findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('quick actions: waiver, add-ons, map and directory',
       (tester) async {
     final links = RecordingLinkOpener();

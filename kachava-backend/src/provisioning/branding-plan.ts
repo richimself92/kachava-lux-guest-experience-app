@@ -13,18 +13,18 @@ export function normalizeName(value: string): string {
     .toLowerCase();
 }
 
-const categoryKey = (category: string) => normalizeName(category).replace(/[^a-z0-9]/g, '');
+const nameKey = (name: string) => normalizeName(name).replace(/[^a-z0-9]/g, '');
 
-/** Policy fields the provisioner owns; names, Wi-Fi, statuses and the Cloudbeds room stay as staff set them. */
+/** Fields the provisioner owns; names, Wi-Fi, statuses and the Cloudbeds room stay as staff set them. */
 export const VILLA_POLICY_FIELDS = [
-  'bedrooms', 'bathrooms', 'areaSqFt', 'maxAdults', 'maxChildrenUnder3', 'capacity', 'highlights',
+  'category', 'bedrooms', 'bathrooms', 'areaSqFt', 'maxAdults', 'maxChildrenUnder3', 'capacity', 'highlights',
 ] as const satisfies ReadonlyArray<keyof Villa & keyof VillaSpec>;
 
 export interface VillaPlan {
   creates: VillaSpec[];
   updates: Array<{ villa: Villa; spec: VillaSpec; fields: string[] }>;
   unchanged: Villa[];
-  /** Existing villas that fill no authoritative slot (extra or unknown category); left untouched. */
+  /** Existing villas that are none of the official villas (unknown name); left untouched. */
   conflicts: Villa[];
   /** Slots with no villa yet. */
   missing: VillaSpec[];
@@ -39,15 +39,16 @@ function changedFields(villa: Villa, spec: VillaSpec): string[] {
 const byName = (a: Villa, b: Villa) => a.name.localeCompare(b.name, undefined, { numeric: true });
 
 /**
- * Fills the authoritative slots category by category with the existing villas (sorted by name).
- * Missing slots are created only when no existing villa is left over: a left-over villa may be the
- * missing one under another category, so staff decide first (nothing is guessed).
+ * Matches the official villas to the existing ones by name (`Villa 101`, any spacing or case) and
+ * brings their category and policy to the official values; older stays keep their own copies.
+ * Missing villas are created only when no existing villa is left over: a left-over villa may be the
+ * missing one under another name, so staff decide first (nothing is guessed).
  */
 export function planVillas(existing: Villa[], specs: VillaSpec[]): VillaPlan {
   const plan: VillaPlan = { creates: [], updates: [], unchanged: [], conflicts: [], missing: [] };
   const pool = [...existing].sort(byName);
   for (const spec of specs) {
-    const index = pool.findIndex((villa) => categoryKey(villa.category) === categoryKey(spec.category));
+    const index = pool.findIndex((villa) => nameKey(villa.name) === nameKey(spec.name));
     if (index < 0) {
       plan.missing.push(spec);
       continue;
@@ -91,14 +92,19 @@ export interface ProvisionArgs {
   prestockingFile: string | null;
   /** Photo bank folder; null = the default bank when present, false = no photos (`--no-photos`). */
   photosDir: string | null | false;
+  /** Local villa Wi-Fi file (never in git); null = the default `.local-data/villa-wifi.json` when present. */
+  wifiFile: string | null;
 }
 
 const USAGE =
-  'Use --project <id> [--dry-run | --apply] [--prestocking <json>] [--photos <dir> | --no-photos] [--allow-production].';
+  'Use --project <id> [--dry-run | --apply] [--prestocking <json>] [--photos <dir> | --no-photos] [--wifi <json>] '
+  + '[--allow-production].';
 
 /** Unknown arguments fail, so a typo can never run a real write. */
 export function parseProvisionArgs(argv: string[]): ProvisionArgs {
-  const args: ProvisionArgs = { apply: false, project: '', allowProduction: false, prestockingFile: null, photosDir: null };
+  const args: ProvisionArgs = {
+    apply: false, project: '', allowProduction: false, prestockingFile: null, photosDir: null, wifiFile: null,
+  };
   let dryRun = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -110,6 +116,7 @@ export function parseProvisionArgs(argv: string[]): ProvisionArgs {
     else if (arg === '--prestocking' && value) (args.prestockingFile = value), (i += 1);
     else if (arg === '--photos' && value) (args.photosDir = value), (i += 1);
     else if (arg === '--no-photos') args.photosDir = false;
+    else if (arg === '--wifi' && value) (args.wifiFile = value), (i += 1);
     else throw new Error(`Invalid argument ${arg}. ${USAGE}`);
   }
   if (dryRun && args.apply) throw new Error(`Use either --dry-run or --apply. ${USAGE}`);

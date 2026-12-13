@@ -6,30 +6,42 @@ import 'package:kachava_admin_dashboard/domain/villa_policy.dart';
 
 AdminVilla _villa(Map<String, dynamic> extra) => AdminVilla.fromJson({
       'id': 'v1',
-      'name': 'Ka’an VIP',
-      'category': 'KAAN_VIP',
-      'capacity': 6,
+      'name': 'Villa 101',
+      'category': 'Villa K’uhul — Divine',
+      'capacity': 8,
       ...extra,
     });
 
 void main() {
   group('villa category presets', () {
-    test('8 villas in 4 configurations; only Ka’an VIP has 2 bedrooms', () {
-      expect(VillaCategoryPreset.all.map((p) => p.code),
-          ['KAAN', 'KAAN_VIP', 'KUHUL', 'NAAY']);
+    test('8 villas in the 3 official Cloudbeds categories', () {
+      expect(
+          VillaCategoryPreset.all.map((p) => [p.code, p.name, p.villaCount]), [
+        ['KUHUL', 'Villa K’uhul — Divine', 2],
+        ['NAAY', 'Villa Náay — Dream', 4],
+        ['KAAN', 'Villa Ka’an — Heaven', 2],
+      ]);
       expect(
           VillaCategoryPreset.all.fold<int>(0, (n, p) => n + p.villaCount), 8);
-      final vip = VillaCategoryPreset.of('KAAN_VIP')!;
-      expect([vip.bedrooms, vip.maxAdults, vip.maxChildrenUnder3, vip.capacity],
-          [2, 4, 2, 6]);
-      expect(VillaCategoryPreset.of('KAAN')!.capacity, 8);
-      expect(VillaCategoryPreset.of('NAAY')!.villaCount, 2);
+      for (final p in VillaCategoryPreset.all) {
+        expect([p.bedrooms, p.maxAdults, p.maxChildrenUnder3, p.capacity],
+            [3, 6, 2, 8]);
+      }
+    });
+
+    test('found by code or name, any apostrophe; the VIP ones are retired', () {
+      expect(VillaCategoryPreset.of('KUHUL')!.name, 'Villa K’uhul — Divine');
+      expect(VillaCategoryPreset.of("Villa K'uhul — Divine")!.code, 'KUHUL');
+      expect(VillaCategoryPreset.of('villa naay - dream')!.code, 'NAAY');
+      expect(VillaCategoryPreset.of('Ka´an')!.code, 'KAAN');
+      expect(VillaCategoryPreset.of('KAAN_VIP'), isNull);
+      expect(VillaCategoryPreset.of('Ka’an VIP'), isNull);
       expect(VillaCategoryPreset.of('Ocean'), isNull);
     });
   });
 
   group('occupancy', () {
-    final vip = _villa({'maxAdults': 4, 'maxChildrenUnder3': 2});
+    final vip = _villa({'maxAdults': 4, 'maxChildrenUnder3': 2, 'capacity': 6});
 
     test('fits within the policy', () {
       expect(occupancyIssue(vip, adults: 4, childrenUnder3: 2), isNull);

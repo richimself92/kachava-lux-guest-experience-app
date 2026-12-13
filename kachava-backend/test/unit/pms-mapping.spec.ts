@@ -10,7 +10,7 @@ describe('Cloudbeds reservation mapping', () => {
     expect(mapped).toEqual({
       reservationId: 'CB-1001', provider: 'CLOUDBEDS', status: 'confirmed', guestName: 'Lucia Ferrer',
       email: 'lucia@example.com', phone: '+34 600 000 000', adults: 2, children: 1,
-      checkIn: '2026-12-10', checkOut: '2026-12-14', roomId: null, roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
+      checkIn: '2026-12-10', checkOut: '2026-12-14', roomId: null, roomName: null, roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
       modifiedAt: '2026-11-24T15:30:00.000Z', syncedAt: SYNCED_AT, stayId: null, inboxStatus: 'PENDING',
       ratePlan: 'STANDARD', ratePlanName: null, sourceId: null, origin: null,
     });

@@ -45,7 +45,9 @@ describe('Master Branding Provisioner', () => {
     expect(report.mode).toBe('apply');
     const villas = await get('/villas?pageSize=50');
     expect(villas).toHaveLength(8);
-    expect(villas.find((v: any) => v.category === 'Ka’an VIP')).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    const count = (category: string) => villas.filter((v: any) => v.category === category).length;
+    expect([count('Villa K’uhul — Divine'), count('Villa Náay — Dream'), count('Villa Ka’an — Heaven')]).toEqual([2, 4, 2]);
+    expect(villas.find((v: any) => v.name === 'Villa 101')).toMatchObject({ category: 'Villa K’uhul — Divine', bedrooms: 3, maxAdults: 6 });
     const settings = await get('/settings');
     expect(settings).toMatchObject({ checkInTime: '15:00', timeZone: 'America/Cancun', requireReleaseWaiver: true });
     expect(settings.stayPolicies.serviceFeePercent).toBe(5);
@@ -74,16 +76,18 @@ describe('Master Branding Provisioner', () => {
     expect(again.settings.changed).toEqual([]);
   });
 
-  it('test_apply_setsTheOfficialWifi_onVillasNamedVilla101to108', async () => {
+  it('test_apply_setsTheWifiFromTheLocalFile_onlyWhenGiven', async () => {
     await villa('Villa 104', "Ka'an");
+    const wifi = { 'Villa 104': { ssid: 'Villa_104', password: 'from-local-file' } };
 
-    const dry = await provisioner.run({ apply: false });
+    expect((await provisioner.run({ apply: false })).villas.wifi).toEqual([]);
+    const dry = await provisioner.run({ apply: false, wifi });
     expect(dry.villas.wifi).toEqual(['Villa 104']);
-    await provisioner.run({ apply: true });
+    await provisioner.run({ apply: true, wifi });
 
     const stored = (await get('/villas?pageSize=50')).find((v: any) => v.name === 'Villa 104');
-    expect(stored.wifi).toEqual({ ssid: 'Villa_104', password: 'Kachavalux104' });
-    expect((await provisioner.run({ apply: true })).villas.wifi).toEqual([]);
+    expect(stored.wifi).toEqual({ ssid: 'Villa_104', password: 'from-local-file' });
+    expect((await provisioner.run({ apply: true, wifi })).villas.wifi).toEqual([]);
   });
 
   it('test_existingRecords_keepNamesCoversAndStatus', async () => {
@@ -137,21 +141,37 @@ describe('Master Branding Provisioner', () => {
     expect((await provisioner.run({ apply: true })).services.updated).toEqual([]);
   });
 
-  it('test_leftOverVilla_isReported_andNoNinthVillaIsCreated', async () => {
-    for (const [name, category] of [
-      ['Villa 101', "Ka'an"], ['Villa 104', "Ka'an"], ['Villa 107', "Ka'an"],
-      ['Villa 102', 'Kuhul'], ['Villa 105', 'Kuhul'], ['Villa 108', 'Kuhul'],
-      ['Villa 103', 'Náay'], ['Villa 106', 'Náay'],
-    ]) {
-      await villa(name, category);
-    }
+  it('test_theOldLayout_movesToTheOfficialCategories_byVillaNumber', async () => {
+    await villa('Villa 101', 'Ka’an VIP');
+    for (const n of ['104', '107']) await villa(`Villa ${n}`, "Ka'an");
+    for (const n of ['102', '105', '108']) await villa(`Villa ${n}`, 'Kuhul');
+    for (const n of ['103', '106']) await villa(`Villa ${n}`, 'Náay');
+
+    const dry = await provisioner.run({ apply: false });
+    expect(dry.villas.updated).toHaveLength(8);
+    expect((await get('/villas?pageSize=50')).find((v: any) => v.name === 'Villa 107').category).toBe("Ka'an");
+
+    await provisioner.run({ apply: true });
+    const villas = await get('/villas?pageSize=50');
+    const byName = Object.fromEntries(villas.map((v: any) => [v.name, v.category]));
+    expect(byName).toEqual({
+      'Villa 101': 'Villa K’uhul — Divine', 'Villa 102': 'Villa K’uhul — Divine',
+      'Villa 103': 'Villa Náay — Dream', 'Villa 104': 'Villa Náay — Dream',
+      'Villa 105': 'Villa Náay — Dream', 'Villa 106': 'Villa Náay — Dream',
+      'Villa 107': 'Villa Ka’an — Heaven', 'Villa 108': 'Villa Ka’an — Heaven',
+    });
+  });
+
+  it('test_anUnknownVilla_isReported_andNoNinthVillaIsCreated', async () => {
+    await villa('Villa 101', 'Kuhul');
+    await villa('Villa Selva', 'Jungle');
 
     const report = await provisioner.run({ apply: true });
 
-    expect(report.villas.conflicts).toEqual(["Villa 107 (Ka'an)"]);
-    expect(report.villas.missing).toEqual(['Ka’an VIP']);
+    expect(report.villas.conflicts).toEqual(['Villa Selva (Jungle)']);
+    expect(report.villas.missing).toEqual(['Villa 102', 'Villa 103', 'Villa 104', 'Villa 105', 'Villa 106', 'Villa 107', 'Villa 108']);
     expect(report.villas.created).toEqual([]);
-    expect(await get('/villas?pageSize=50')).toHaveLength(8);
+    expect(await get('/villas?pageSize=50')).toHaveLength(2);
   });
 
   describe('photos', () => {
@@ -318,7 +338,7 @@ describe('Master Branding Provisioner', () => {
     });
 
     it('test_villaWithAStaffHero_isKept', async () => {
-      const created = await villa('Villa 101', 'Ka’an VIP');
+      const created = await villa('Villa 101', 'Villa K’uhul — Divine');
       await request(t.server()).patch(`${ADMIN}/villas/${created.body.data.id}`).set(await t.adminHeaders())
         .send({ heroImage: { storagePath: 'catalog/villas/own.jpg', alt: { en: 'Own', es: 'Propia' } } }).expect(200);
 

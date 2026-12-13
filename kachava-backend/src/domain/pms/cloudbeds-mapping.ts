@@ -52,6 +52,7 @@ export function toPmsReservation(
     checkIn: raw.startDate,
     checkOut: raw.endDate,
     roomId: firstRoomId(raw.rooms),
+    roomName: textOrNull(raw.rooms?.[0]?.roomName),
     roomTypeName: textOrNull(raw.rooms?.[0]?.roomTypeName),
     sourceName: textOrNull(raw.sourceName),
     sourceId: textOrNull(raw.sourceID),

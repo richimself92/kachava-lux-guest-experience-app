@@ -1,49 +1,47 @@
-import { t, VillaSpec } from './branding.types';
+import { OFFICIAL_VILLAS, villaCategoryPreset } from '../../domain/villas/villa-policy';
+import { Villa } from '../../domain/models/resort-config.models';
+import { VillaSpec } from './branding.types';
 
-/** Every villa: 3.5 bathrooms and 2,560 sq ft. */
-const RESIDENCE = { bathrooms: 3.5, areaSqFt: 2560, maxChildrenUnder3: 2 } as const;
 const READY = { operationalStatus: 'AVAILABLE', housekeepingStatus: 'CLEAN', maintenanceStatus: 'OK' } as const;
 
-const THREE_BEDROOM = { ...RESIDENCE, ...READY, bedrooms: 3, maxAdults: 6, capacity: 8 } as const;
+/**
+ * The 8 official villas (Cloudbeds, 2026-12): Villa 101–102 K’uhul — Divine, 103–106 Náay — Dream and
+ * 107–108 Ka’an — Heaven, each with its category preset. Photos stay on the bundled villa facade
+ * (heroImage null) until staff upload real ones; the provisioner matches existing villas by name.
+ */
+export const BRANDING_VILLAS: VillaSpec[] = OFFICIAL_VILLAS.map((official) => {
+  const preset = villaCategoryPreset(official.category)!;
+  return {
+    ...READY,
+    name: official.name,
+    category: preset.name,
+    bedrooms: preset.bedrooms,
+    bathrooms: preset.bathrooms,
+    areaSqFt: preset.areaSqFt,
+    maxAdults: preset.maxAdults,
+    maxChildrenUnder3: preset.maxChildrenUnder3,
+    capacity: preset.capacity,
+    highlights: preset.highlights,
+  };
+});
 
-const KAAN = t(
-  'Three-bedroom private villa with pool, jacuzzi and rooftop grill.',
-  'Villa privada de tres recámaras con alberca, jacuzzi y asador en la azotea.',
-);
-const KUHUL = t(
-  'Three-bedroom private villa with Santo Tomás marble floors and handcrafted carpentry and stone.',
-  'Villa privada de tres recámaras con pisos de mármol Santo Tomás y carpintería y piedra artesanales.',
-);
-const NAAY = t(
-  'Three-bedroom private villa with pool, jacuzzi and rooftop grill.',
-  'Villa privada de tres recámaras con alberca, jacuzzi y asador en la azotea.',
-);
-const KAAN_VIP = t(
-  'The only two-bedroom villa: an enhanced King master with a Roman-style bathroom and a Queen suite.',
-  'La única villa de dos recámaras: suite principal King mejorada con baño estilo romano y una suite Queen.',
-);
+export type VillaWifiTable = Record<string, NonNullable<Villa['wifi']>>;
 
-const series = (category: string, count: number, highlights: ReturnType<typeof t>): VillaSpec[] =>
-  Array.from({ length: count }, (_, i) => ({ ...THREE_BEDROOM, name: `${category} ${i + 1}`, category, highlights }));
+const OFFICIAL_NAMES = new Set(OFFICIAL_VILLAS.map((v) => v.name));
+const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 
 /**
- * The 8 authoritative villas: 2 Ka’an + the Ka’an VIP (Villa 101), 3 Kuhul and 2 Náay. Photos stay on the bundled villa facade (heroImage null) until staff
- * upload real ones; names only apply to villas the provisioner creates.
+ * The guest Wi-Fi of each villa, read from a local file that never enters git (passwords are not
+ * kept in the source): `{ "Villa 101": { "ssid": "...", "password": "..." }, ... }`.
  */
-export const BRANDING_VILLAS: VillaSpec[] = [
-  ...series('Ka’an', 2, KAAN),
-  {
-    ...RESIDENCE, ...READY, name: 'Ka’an VIP', category: 'Ka’an VIP', bedrooms: 2, maxAdults: 4, capacity: 6,
-    highlights: KAAN_VIP,
-  },
-  ...series('Kuhul', 3, KUHUL),
-  ...series('Náay', 2, NAAY),
-];
-
-/**
- * Official guest Wi-Fi of each villa (from the in-villa cards), by villa name; exact case matters. Applied
- * to the existing villa with that name; open stays follow it (VillasService.update).
- */
-export const BRANDING_VILLA_WIFI: Record<string, { ssid: string; password: string }> = Object.fromEntries(
-  [101, 102, 103, 104, 105, 106, 107, 108].map((n) => [`Villa ${n}`, { ssid: `Villa_${n}`, password: `Kachavalux${n}` }]),
-);
+export function parseVillaWifi(raw: unknown): VillaWifiTable {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('The villa Wi-Fi file must be an object');
+  const table: VillaWifiTable = {};
+  for (const [name, wifi] of Object.entries(raw as Record<string, unknown>)) {
+    const entry = (wifi ?? {}) as Record<string, unknown>;
+    if (!OFFICIAL_NAMES.has(name)) throw new Error(`Unknown villa in the villa Wi-Fi file: ${name}`);
+    if (!text(entry.ssid) || !text(entry.password)) throw new Error(`The villa Wi-Fi of ${name} needs an ssid and a password`);
+    table[name] = { ssid: entry.ssid.trim(), password: entry.password };
+  }
+  return table;
+}

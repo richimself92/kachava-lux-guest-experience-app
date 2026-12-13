@@ -20,7 +20,7 @@ import { VillasService } from '../modules/villas/villas.service';
 import { ItemSpec } from './branding/branding.types';
 import { BRANDING_SERVICES } from './branding/services.data';
 import { BRANDING_SETTINGS } from './branding/settings.data';
-import { BRANDING_VILLA_WIFI, BRANDING_VILLAS } from './branding/villas.data';
+import { BRANDING_VILLAS, VillaWifiTable } from './branding/villas.data';
 import { BrandingCatalogStep, CatalogReport, ItemReport, PROVISION_ACTOR, ServiceRefs } from './branding-catalog-step';
 import { PhotoLibrary } from './branding-photo-library';
 import { BrandingPhotoStep, PhotoReport } from './branding-photo-step';
@@ -71,11 +71,14 @@ export class BrandingProvisioner {
     });
   }
 
-  async run(options: { apply: boolean; prestocking?: ItemSpec[]; photos?: PhotoLibrary }): Promise<ProvisionReport> {
+  /** `wifi`: the villa Wi-Fi from the local file (passwords never live in the source); absent = Wi-Fi untouched. */
+  async run(options: {
+    apply: boolean; prestocking?: ItemSpec[]; photos?: PhotoLibrary; wifi?: VillaWifiTable;
+  }): Promise<ProvisionReport> {
     const { portalContent, ...baseSettings } = BRANDING_SETTINGS;
     // Airports first: airport transfers may only reference configured airports.
     const changed = await this.syncSettings(baseSettings, options.apply);
-    const villas = await this.syncVillas(options.apply);
+    const villas = await this.syncVillas(options.apply, options.wifi ?? {});
     const catalog = new BrandingCatalogStep(this.deps.catalog, this.deps.serviceRepo, this.deps.itemRepo, options.apply);
     await catalog.run(BRANDING_SERVICES, options.prestocking ?? []);
     const photos = await this.syncPhotos(catalog, options.photos, options.apply);
@@ -103,10 +106,10 @@ export class BrandingProvisioner {
     return step.report;
   }
 
-  private async syncVillas(apply: boolean): Promise<ProvisionReport['villas']> {
+  private async syncVillas(apply: boolean, wifiTable: VillaWifiTable): Promise<ProvisionReport['villas']> {
     const existing = await this.deps.villaRepo.list();
     const plan = planVillas(existing, BRANDING_VILLAS);
-    const wifi = planVillaWifi(existing, BRANDING_VILLA_WIFI);
+    const wifi = planVillaWifi(existing, wifiTable);
     if (apply) {
       // Through VillasService so open stays on the villa Wi-Fi follow it.
       for (const u of wifi) await this.deps.villas.update(u.villa.villaId, { wifi: u.wifi }, PROVISION_ACTOR);
@@ -121,7 +124,7 @@ export class BrandingProvisioner {
       updated: plan.updates.map((u) => u.villa.name),
       unchanged: plan.unchanged.length,
       conflicts: plan.conflicts.map((v) => `${v.name} (${v.category})`),
-      missing: plan.missing.map((v) => v.category),
+      missing: plan.missing.map((v) => v.name),
       wifi: wifi.map((u) => u.villa.name),
     };
   }

@@ -90,6 +90,8 @@ export interface PmsReservation {
   checkOut: string;
   /** First assigned Cloudbeds room, or null while unassigned. */
   roomId: string | null;
+  /** Cloudbeds room name of the first room (`K’uhul -101`); absent on rows synced before it. */
+  roomName?: string | null;
   roomTypeName: string | null;
   sourceName: string | null;
   /** Absent on rows synced before booking origins existed. */

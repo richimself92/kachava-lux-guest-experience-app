@@ -14,7 +14,9 @@ import { ServiceRefs } from '../../src/provisioning/branding-catalog-step';
 import { CreateVillaDto, VillaWifiDto } from '../../src/modules/villas/villa.dto';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { BRANDING_SETTINGS } from '../../src/provisioning/branding/settings.data';
-import { BRANDING_VILLA_WIFI, BRANDING_VILLAS } from '../../src/provisioning/branding/villas.data';
+import { BRANDING_VILLAS, parseVillaWifi } from '../../src/provisioning/branding/villas.data';
+import * as fs from 'fs';
+import * as path from 'path';
 import {
   matchService,
   parseProvisionArgs,
@@ -32,18 +34,18 @@ const byKey = (key: string) => {
 };
 
 describe('Branding data: villas', () => {
-  it('test_eightAuthoritativeVillas_byCategory', () => {
-    const count = (category: string) => BRANDING_VILLAS.filter((v) => v.category === category).length;
-    expect(BRANDING_VILLAS).toHaveLength(8);
-    expect([count('Ka’an'), count('Ka’an VIP'), count('Kuhul'), count('Náay')]).toEqual([2, 1, 3, 2]);
+  it('test_eightOfficialVillas_101to108_inTheThreeCloudbedsCategories', () => {
+    expect(BRANDING_VILLAS.map((v) => [v.name, v.category])).toEqual([
+      ['Villa 101', 'Villa K’uhul — Divine'], ['Villa 102', 'Villa K’uhul — Divine'],
+      ['Villa 103', 'Villa Náay — Dream'], ['Villa 104', 'Villa Náay — Dream'],
+      ['Villa 105', 'Villa Náay — Dream'], ['Villa 106', 'Villa Náay — Dream'],
+      ['Villa 107', 'Villa Ka’an — Heaven'], ['Villa 108', 'Villa Ka’an — Heaven'],
+    ]);
   });
 
-  it('test_kaanVip_isTheOnlyTwoBedroomVilla_for4Adults', () => {
-    const twoBedroom = BRANDING_VILLAS.filter((v) => v.bedrooms === 2);
-    expect(twoBedroom.map((v) => v.category)).toEqual(['Ka’an VIP']);
-    expect(twoBedroom[0]).toMatchObject({ maxAdults: 4, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
-    for (const v of BRANDING_VILLAS.filter((x) => x.bedrooms === 3)) {
-      expect(v).toMatchObject({ maxAdults: 6, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
+  it('test_everyVilla_isAThreeBedroomResidence_for6AdultsAnd2Infants', () => {
+    for (const v of BRANDING_VILLAS) {
+      expect(v).toMatchObject({ bedrooms: 3, maxAdults: 6, maxChildrenUnder3: 2, capacity: 8, bathrooms: 3.5, areaSqFt: 2560 });
     }
   });
 
@@ -63,15 +65,26 @@ const coveredRefs = (without: string[] = []): ServiceRefs =>
 const WELCOME_KEYS = ['airport-luxury', 'yacht', 'golf', 'massage-relaxing', 'breakfast', 'fire-and-gather'];
 const words = (text: string) => text.trim().split(/\s+/).length;
 
-describe('Branding data: villa Wi-Fi', () => {
-  it('test_officialWifi_villa101to108_exactCase', () => {
-    expect(BRANDING_VILLA_WIFI).toEqual(Object.fromEntries(
-      [101, 102, 103, 104, 105, 106, 107, 108].map((n) => [`Villa ${n}`, { ssid: `Villa_${n}`, password: `Kachavalux${n}` }]),
-    ));
+describe('Branding data: villa Wi-Fi (kept out of the source code)', () => {
+  const file = { 'Villa 101': { ssid: 'Villa_101', password: 'secret-101' }, 'Villa 108': { ssid: 'Villa_108', password: 'secret-108' } };
+
+  it('test_noWifiPassword_isWrittenInTheVillaData', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../src/provisioning/branding/villas.data.ts'), 'utf8');
+    expect(source).not.toMatch(/password\s*:\s*[`'"]/i);
+    expect(source).not.toMatch(/Kachavalux\d/);
   });
 
-  it.each(Object.entries(BRANDING_VILLA_WIFI))('test_wifi_%s_passesTheAdminDto', (_name, wifi) => {
-    expect(errorsOf(VillaWifiDto, wifi)).toEqual([]);
+  it('test_parseVillaWifi_readsTheLocalFile', () => {
+    expect(parseVillaWifi(file)).toEqual(file);
+  });
+
+  it.each([
+    [{ 'Villa 101': { ssid: 'Villa_101' } }],
+    [{ 'Villa 101': { ssid: '', password: 'x' } }],
+    [{ 'Villa 999': { ssid: 'Villa_999', password: 'x' } }],
+    [['Villa 101']],
+  ])('test_parseVillaWifi_rejects_%j', (bad) => {
+    expect(() => parseVillaWifi(bad)).toThrow(/villa Wi-Fi/i);
   });
 });
 
@@ -289,54 +302,60 @@ describe('Branding plan', () => {
   const villa = (name: string, category: string, extra: Partial<Villa> = {}): Villa =>
     ({ villaId: name, name, category, capacity: 8, ...extra }) as Villa;
 
-  it('test_planVillas_fillsSlotsByCategory_keepingNames', () => {
-    const existing = [villa('Villa 101', "Ka'an"), villa('Villa 102', 'Kuhul')];
-    const plan = planVillas(existing, BRANDING_VILLAS);
-    expect(plan.updates.map((u) => [u.villa.name, u.spec.category])).toEqual([
-      ['Villa 101', 'Ka’an'], ['Villa 102', 'Kuhul'],
-    ]);
-    expect(plan.creates.map((c) => c.name)).toEqual([
-      'Ka’an 2', 'Ka’an VIP', 'Kuhul 2', 'Kuhul 3', 'Náay 1', 'Náay 2',
-    ]);
-    expect(plan.conflicts).toEqual([]);
-  });
-
-  it('test_planVillas_theResortLayout_fillsAllEightSlots', () => {
+  it('test_planVillas_theOldLayout_movesEveryVillaToItsOfficialCategory_byNumber', () => {
     const existing = [
-      villa('Villa 101', 'Ka’an VIP'),
+      villa('Villa 101', 'Ka’an VIP', { bedrooms: 2, maxAdults: 4, capacity: 6 }),
       ...['104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
       ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
       ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
     ];
     const plan = planVillas(existing, BRANDING_VILLAS);
-    expect(plan.updates).toHaveLength(8);
-    expect(plan.updates.find((u) => u.villa.name === 'Villa 101')?.spec).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    const moved = Object.fromEntries(plan.updates.map((u) => [u.villa.name, u.spec.category]));
+    expect(moved).toEqual({
+      'Villa 101': 'Villa K’uhul — Divine', 'Villa 102': 'Villa K’uhul — Divine',
+      'Villa 103': 'Villa Náay — Dream', 'Villa 104': 'Villa Náay — Dream',
+      'Villa 105': 'Villa Náay — Dream', 'Villa 106': 'Villa Náay — Dream',
+      'Villa 107': 'Villa Ka’an — Heaven', 'Villa 108': 'Villa Ka’an — Heaven',
+    });
+    expect(plan.updates.find((u) => u.villa.name === 'Villa 101')?.fields).toEqual(
+      expect.arrayContaining(['category', 'bedrooms', 'maxAdults', 'capacity']),
+    );
     expect([plan.creates, plan.conflicts, plan.missing]).toEqual([[], [], []]);
   });
 
-  it('test_planVillas_vipNotMarked_isAConflict_andNothingIsCreated', () => {
-    const existing = [
-      ...['101', '104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
-      ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
-      ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
-    ];
-    const plan = planVillas(existing, BRANDING_VILLAS);
-    expect(plan.updates).toHaveLength(7);
-    expect(plan.creates).toEqual([]);
-    expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa 107']);
-    expect(plan.missing.map((m) => m.category)).toEqual(['Ka’an VIP']);
+  it('test_planVillas_matchesNamesWithAnySpacingOrCase', () => {
+    const plan = planVillas([villa(' villa  105 ', 'Villa Náay — Dream')], BRANDING_VILLAS);
+    expect(plan.updates.map((u) => u.spec.name).concat(plan.unchanged.map((v) => v.name))).toEqual(['Villa 105']);
   });
 
-  it('test_planVillaWifi_setsOfficialWifi_byVillaName_only', () => {
+  it('test_planVillas_missingVillas_areCreated_whenNothingIsLeftOver', () => {
+    const plan = planVillas([villa('Villa 101', 'Kuhul'), villa('Villa 102', 'Kuhul')], BRANDING_VILLAS);
+    expect(plan.creates.map((c) => c.name)).toEqual(['Villa 103', 'Villa 104', 'Villa 105', 'Villa 106', 'Villa 107', 'Villa 108']);
+    expect(plan.conflicts).toEqual([]);
+  });
+
+  it('test_planVillas_anUnknownVilla_isAConflict_andNothingIsCreated', () => {
+    const plan = planVillas([villa('Villa 101', 'Kuhul'), villa('Villa Selva', 'Jungle')], BRANDING_VILLAS);
+    expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa Selva']);
+    expect(plan.creates).toEqual([]);
+    expect(plan.missing.map((m) => m.name)).toEqual(['Villa 102', 'Villa 103', 'Villa 104', 'Villa 105', 'Villa 106', 'Villa 107', 'Villa 108']);
+  });
+
+  it('test_planVillaWifi_setsTheGivenWifi_byVillaName_only', () => {
+    const table = {
+      'Villa 104': { ssid: 'Villa_104', password: 'pw-104' },
+      'Villa 105': { ssid: 'Villa_105', password: 'pw-105' },
+      'Villa 106': { ssid: 'Villa_106', password: 'pw-106' },
+    };
     const existing = [
-      villa('Villa 104', "Ka'an", { wifi: { ssid: 'Villa 104', password: '12345678' } }),
-      villa(' villa  105 ', 'Kuhul', { wifi: { ssid: 'x', password: 'y' } }),
-      villa('Villa 106', 'Náay', { wifi: { ssid: 'Villa_106', password: 'Kachavalux106' } }),
+      villa('Villa 104', 'Náay', { wifi: { ssid: 'Villa 104', password: '12345678' } }),
+      villa(' villa  105 ', 'Náay', { wifi: { ssid: 'x', password: 'y' } }),
+      villa('Villa 106', 'Náay', { wifi: { ssid: 'Villa_106', password: 'pw-106' } }),
       villa('Villa Selva', 'Jungle', { wifi: { ssid: 'Kachava-selva', password: 'lux-selva-2026' } }),
     ];
-    expect(planVillaWifi(existing, BRANDING_VILLA_WIFI).map((u) => [u.villa.villaId, u.wifi])).toEqual([
-      ['Villa 104', { ssid: 'Villa_104', password: 'Kachavalux104' }],
-      [' villa  105 ', { ssid: 'Villa_105', password: 'Kachavalux105' }],
+    expect(planVillaWifi(existing, table).map((u) => [u.villa.villaId, u.wifi])).toEqual([
+      ['Villa 104', { ssid: 'Villa_104', password: 'pw-104' }],
+      [' villa  105 ', { ssid: 'Villa_105', password: 'pw-105' }],
     ]);
   });
 
@@ -371,6 +390,13 @@ describe('Branding plan', () => {
     expect(parseProvisionArgs(['--project', 'demo']).photosDir).toBeNull();
     expect(parseProvisionArgs(['--project', 'demo', '--photos', '../bank']).photosDir).toBe('../bank');
     expect(parseProvisionArgs(['--project', 'demo', '--no-photos']).photosDir).toBe(false);
+  });
+
+  it('test_parseArgs_wifiFile_isOptional_andNeedsAPath', () => {
+    expect(parseProvisionArgs(['--project', 'demo']).wifiFile).toBeNull();
+    expect(parseProvisionArgs(['--project', 'demo', '--wifi', '../.local-data/villa-wifi.json']).wifiFile)
+      .toBe('../.local-data/villa-wifi.json');
+    expect(() => parseProvisionArgs(['--project', 'demo', '--wifi', '--apply'])).toThrow(/Invalid argument --wifi/);
   });
 
   it('test_parseArgs_photosWithoutAFolder_isRejected_neverSwallowsTheNextFlag', () => {
