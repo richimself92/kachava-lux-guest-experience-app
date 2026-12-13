@@ -187,6 +187,34 @@ describe('Command center operations (phases 6-8)', () => {
       expect((await get('/guests/missing')).status).toBe(404);
     });
 
+    it('test_celebrationAndPets_fromTheGuest_reachTheStaffProfile', async () => {
+      await patchSettings(t, {
+        ...SETTINGS,
+        stayPolicies: {
+          quietHoursStart: '23:00', quietHoursEnd: '07:00', maxPets: 2, petsMaxCombinedLbs: 20, smokingAllowed: false,
+          eventsOnRequest: true, securityDepositUsdPerNight: 300, securityDepositMaxNights: 4, serviceFeePercent: 5,
+          vatPercent: 16, lodgingTaxPercent: 3, sanitationFeeUsdPerPerson: 4,
+        },
+      });
+      const ana = await createVillaAndStay(t, { villaName: 'Villa 1', guestName: 'Ana Peña' });
+      const personalize = (body: object) =>
+        request(t.server()).patch(`/api/v1/stays/${ana.guestTokenUuid}/personalization`).send(body);
+      const dog = { species: 'DOG', name: 'Luna', weightLbs: 12 };
+
+      expect((await personalize({ pets: { travelling: true, pets: [dog, dog, dog] } })).status).toBe(422);
+      const saved = await personalize({
+        celebration: { type: 'BIRTHDAY', date: '2026-12-02', honoree: 'Ana', note: 'Chocolate cake' },
+        pets: { travelling: true, pets: [dog], note: '' },
+      });
+      const profile = await get(`/guests/${ana.stayId}`);
+
+      expect(saved.status).toBe(200);
+      expect(saved.body.data.celebration).toMatchObject({ type: 'BIRTHDAY', honoree: 'Ana' });
+      expect(saved.body.data.pets).toMatchObject({ travelling: true, pets: [dog] });
+      expect(profile.body.data.occasion.celebration).toBe('Birthday · 2026-12-02 · for Ana · Chocolate cake');
+      expect(profile.body.data.pets).toBe('1 pet: Dog Luna (12 lb)');
+    });
+
     it('test_guestRoutes_areStaffOnly', async () => {
       const coordinator = await t.staffHeaders('DEPARTMENT_COORDINATOR');
 

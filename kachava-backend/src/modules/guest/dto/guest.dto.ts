@@ -7,12 +7,14 @@ import {
   IsNumber,
   IsObject,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   Matches,
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -27,8 +29,58 @@ import {
   URL_MAX,
 } from '../../../common/validation/field-limits';
 import { PORTION_OZ_MAX, PORTION_OZ_MIN } from '../../../domain/catalog/item-rules';
+import {
+  CELEBRATION_TYPES,
+  CelebrationType,
+  PET_SPECIES,
+  PetSpecies,
+} from '../../../domain/stays/guest-extras';
+
+export class CelebrationDto {
+  @IsIn(CELEBRATION_TYPES)
+  type!: CelebrationType;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null && value !== '')
+  @Matches(ISO_DATE_PATTERN, { message: 'celebration.date must be an ISO date (YYYY-MM-DD)' })
+  date?: string | null;
+
+  @IsOptional() @IsString() @MaxLength(SHORT_TEXT_MAX)
+  honoree?: string;
+
+  @IsOptional() @IsString() @MaxLength(LONG_TEXT_MAX)
+  note?: string;
+}
+
+export class PetDto {
+  @IsIn(PET_SPECIES)
+  species!: PetSpecies;
+
+  @IsString() @MaxLength(SHORT_TEXT_MAX)
+  name!: string;
+
+  @IsNumber() @Min(0) @Max(300)
+  weightLbs!: number;
+}
+
+export class PetsDto {
+  @IsBoolean()
+  travelling!: boolean;
+
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => PetDto)
+  pets?: PetDto[];
+
+  @IsOptional() @IsString() @MaxLength(LONG_TEXT_MAX)
+  note?: string;
+}
 
 export class UpdatePersonalizationDto {
+  @IsOptional() @ValidateNested() @Type(() => CelebrationDto)
+  celebration?: CelebrationDto;
+
+  @IsOptional() @ValidateNested() @Type(() => PetsDto)
+  pets?: PetsDto;
+
   @IsOptional()
   @IsString()
   @MaxLength(SHORT_TEXT_MAX)

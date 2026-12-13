@@ -58,11 +58,22 @@ describe('FirebaseStorageSignerAdapter with a Cloud Storage bucket', () => {
     const result = await adapterOver(bucket).generateSignedPutUrl(PUT_PARAMS);
 
     expect(result.uploadUrl).toBe('https://signed.example/put');
-    expect(result.storagePath).toBe('/private/stays/stay_1/concierge/req_1/photo_one.jpg');
-    expect(file).toHaveBeenCalledWith('private/stays/stay_1/concierge/req_1/photo_one.jpg');
+    expect(result.storagePath).toMatch(/^\/private\/stays\/stay_1\/concierge\/req_1\/[0-9a-f-]{36}-photo_one\.jpg$/);
+    expect(file).toHaveBeenCalledWith(result.storagePath.slice(1));
     expect(getSignedUrl).toHaveBeenCalledWith(
       expect.objectContaining({ version: 'v4', action: 'write', contentType: 'image/jpeg' }),
     );
+  });
+
+  it('test_generateSignedPutUrl_sameFileNameTwice_neverOverwrites', async () => {
+    const { bucket } = bucketWith(jest.fn().mockResolvedValue(['https://signed.example/put']));
+    const adapter = adapterOver(bucket);
+    const iphone = { ...PUT_PARAMS, fileName: 'image.jpg' };
+
+    const [first, second] = [await adapter.generateSignedPutUrl(iphone), await adapter.generateSignedPutUrl(iphone)];
+
+    expect(first.storagePath).not.toBe(second.storagePath);
+    expect(first.storagePath.endsWith('-image.jpg')).toBe(true);
   });
 
   it('test_generateSignedPutUrl_returnsMethodHeadersAndSizeLimitLikeTheAdminSigner', async () => {
@@ -75,7 +86,7 @@ describe('FirebaseStorageSignerAdapter with a Cloud Storage bucket', () => {
       uploadUrl: 'https://signed.example/put',
       method: 'PUT',
       headers: { 'Content-Type': 'image/jpeg', 'x-goog-content-length-range': `0,${10 * 1024 * 1024}` },
-      storagePath: '/private/stays/stay_1/concierge/req_1/photo_one.jpg',
+      storagePath: expect.stringMatching(/\/req_1\/[0-9a-f-]{36}-photo_one\.jpg$/),
       expiresAt: expect.any(String),
       maxBytes: 10 * 1024 * 1024,
     });

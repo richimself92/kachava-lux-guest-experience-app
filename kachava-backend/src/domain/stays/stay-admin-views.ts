@@ -1,5 +1,6 @@
 import { BookingOrigin, stayOriginOf } from '../pms/booking-origin';
 import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
+import { celebrationLine, petsLine } from './guest-extras';
 import { VillaHousekeepingStatus } from '../models/resort-config.models';
 import { RatePlan } from '../catalog/catalog.models';
 import { GuestEntitlementView, toGuestEntitlementViews } from './package-entitlements';
@@ -52,6 +53,8 @@ export interface StayDetail extends ReservationRow {
   phone: string;
   language: string | null;
   occasion: string;
+  /** The guest's pets line ("1 pet: Dog Luna (12 lb)"), empty when not answered. */
+  pets: string;
   resortHost: { staffId: string | null; name: string } | null;
   wifi: { ssid: string; password: string };
   internalNotes: string;
@@ -106,7 +109,8 @@ export function toStayDetail(stay: StayAggregate, magicLinkBase: string): StayDe
     email: profile.email ?? '',
     phone: profile.phone ?? '',
     language: profile.language ?? null,
-    occasion: profile.celebration ?? '',
+    occasion: celebrationLine(stay.personalization?.celebration) || (profile.celebration ?? ''),
+    pets: petsLine(stay.personalization?.pets),
     resortHost: assignedHost(stay.hostInfo),
     wifi: { ssid: stay.villaAccess.wifiSsid, password: stay.villaAccess.wifiPasscode },
     internalNotes: stay.internalNotes ?? '',
@@ -298,7 +302,11 @@ export function toGuestProfileView(stay: StayAggregate, trips: Trip[]) {
         .map((b) => ({ bookingId: b.bookingId, serviceId: b.serviceId, title: b.title, status: b.status })),
     },
     allergies: { hasAllergies: items.length > 0, items, label: items.join(', ') },
-    occasion: { celebration: stay.guestProfile.celebration ?? '', details: p.occasionDetails ?? '' },
+    occasion: {
+      celebration: celebrationLine(p.celebration) || (stay.guestProfile.celebration ?? ''),
+      details: p.occasionDetails ?? '',
+    },
+    pets: petsLine(p.pets),
     requestHistory: requestHistory(stay, trips),
     internalNotes: stay.internalNotes ?? '',
   };

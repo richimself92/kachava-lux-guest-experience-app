@@ -49,6 +49,7 @@ class ServiceItem {
     this.sourceUrl,
     this.pricingUnit = PricingUnit.item,
     this.portionOzOptions = const [],
+    this.timeWindow,
   });
 
   /// A server record: a missing `id` is a [FormatException].
@@ -79,7 +80,15 @@ class ServiceItem {
         sourceUrl: JsonRead.textOrNull(json, 'sourceUrl'),
         pricingUnit: PricingUnit.parse(json['pricingUnit']),
         portionOzOptions: _ints(json['portionOzOptions']),
+        timeWindow: _window(json['timeWindow']),
       );
+
+  /// `{start, end}` (HH:mm) or null.
+  static Map<String, String>? _window(Object? raw) {
+    if (raw is! Map) return null;
+    final start = '${raw['start'] ?? ''}', end = '${raw['end'] ?? ''}';
+    return start.isEmpty || end.isEmpty ? null : {'start': start, 'end': end};
+  }
 
   static List<int> _ints(Object? raw) => raw is List
       ? [
@@ -121,6 +130,10 @@ class ServiceItem {
   /// Oz per portion the guest can pick (OZ items only).
   final List<int> portionOzOptions;
 
+  /// Bookable only at time slots starting inside `{start, end}` (e.g. 18
+  /// holes in the afternoon until 16:00); null = any slot.
+  final Map<String, String>? timeWindow;
+
   bool get isPricedByOz => pricingUnit == PricingUnit.oz;
 
   /// Options sent to the server: defaults for OZ, none for ITEM.
@@ -151,6 +164,7 @@ class ServiceItem {
         'sourceUrl': sourceUrl,
         'pricingUnit': pricingUnit.wire,
         'portionOzOptions': _wireOzOptions,
+        'timeWindow': timeWindow,
       };
 
   /// Editable JSON for the form (keeps the image URL for its preview).

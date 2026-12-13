@@ -1,6 +1,7 @@
 import 'catalog.dart';
 import 'json_read.dart';
 import 'resort_clock.dart';
+import 'service_questions.dart';
 import 'stay.dart';
 import 'trip.dart';
 
@@ -55,6 +56,13 @@ class TripDraft {
   int luggage = 0;
   String? vehicleId;
 
+  /// Departures: a domestic flight needs an hour less at the airport.
+  bool domestic = false;
+
+  /// Departures: the villa pickup the guest chose (resort wall time); null
+  /// lets the resort use its suggested pickup.
+  DateTime? pickupAt;
+
   Json toJson() => {
         'day': day == null ? null : ResortClock.isoDay(day!),
         'time': time,
@@ -67,6 +75,10 @@ class TripDraft {
         'passengers': passengers,
         'luggage': luggage,
         'vehicleId': vehicleId,
+        'domestic': domestic,
+        'pickupAt': pickupAt == null
+            ? null
+            : ResortClock.wallDateTime(pickupAt!, _clockOf(pickupAt!)),
       };
 
   static TripDraft fromJson(TripType type, Json json) {
@@ -82,8 +94,22 @@ class TripDraft {
       ..destination = asString(json['destination'])
       ..passengers = asInt(json['passengers']) ?? 1
       ..luggage = asInt(json['luggage']) ?? 0
-      ..vehicleId = asStringOrNull(json['vehicleId']);
+      ..vehicleId = asStringOrNull(json['vehicleId'])
+      ..domestic = json['domestic'] == true
+      ..pickupAt = _wall(asString(json['pickupAt']));
   }
+}
+
+String _clockOf(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// `YYYY-MM-DDTHH:mm` resort wall time as a UTC-tagged DateTime (or null).
+DateTime? _wall(String raw) {
+  if (raw.isEmpty) return null;
+  final t = DateTime.tryParse(raw);
+  return t == null
+      ? null
+      : DateTime.utc(t.year, t.month, t.day, t.hour, t.minute);
 }
 
 /// Field → problem for one wizard page. Empty = the page is valid.
@@ -173,7 +199,11 @@ Json tripPayload(TripDraft d, CatalogService service) {
         'airline': d.airline.trim(),
         'number': d.flightNumber.trim(),
         'scheduledAt': wall,
+        if (d.domestic && d.type == TripType.departure) 'domestic': true,
       },
+      if (d.type == TripType.departure && d.pickupAt != null)
+        'pickupAt':
+            ResortClock.wallDateTime(d.pickupAt!, _clockOf(d.pickupAt!)),
     } else ...{
       'pickupAt': wall,
       'origin': d.origin.trim(),
@@ -232,6 +262,12 @@ class BookingDraft {
   String notes = '';
   String dietary = '';
   final Map<int, String> health = {};
+
+  /// Answers to the service's booking-level questions.
+  Answers answers = {};
+
+  /// One answer map per guest for the per-guest questions.
+  List<Answers> guestAnswers = [];
 }
 
 const List<String> _weekdays = [
@@ -331,6 +367,7 @@ Json bookingPayload(BookingDraft d, CatalogService s, {String? itemId}) {
     if (d.notes.trim().isNotEmpty) 'notes': d.notes.trim(),
     if (d.dietary.trim().isNotEmpty) 'dietary': d.dietary.trim(),
     if (health.isNotEmpty) 'health': health,
+    ..._answersMetadata(d, s),
   };
   return {
     'serviceId': s.id,
@@ -339,5 +376,38 @@ Json bookingPayload(BookingDraft d, CatalogService s, {String? itemId}) {
     if (d.time.isNotEmpty) 'scheduledTimeSlot': d.time,
     if (d.guests > 0) 'partySize': d.guests,
     if (metadata.isNotEmpty) 'metadata': metadata,
+  };
+}
+
+/// The service's time slots a booking of [itemId] may use: an option with a
+/// time window keeps only the slots starting inside it.
+List<TimeSlot> slotsFor(CatalogService service, String? itemId) {
+  final window =
+      service.items.where((i) => i.id == itemId).firstOrNull?.timeWindow;
+  return [
+    for (final s in service.availability.timeSlots)
+      if (window == null ||
+          (s.start.compareTo(window.start) >= 0 &&
+              s.start.compareTo(window.end) <= 0))
+        s
+  ];
+}
+
+/// `answers` / `guestAnswers` for services with questions: only the visible,
+/// non-blank answers, one map per guest of the party.
+Json _answersMetadata(BookingDraft d, CatalogService s) {
+  if (s.questions.isEmpty) return const {};
+  final bookingQs = bookingQuestions(s.questions);
+  final guestQs = guestQuestions(s.questions);
+  final answers = cleanAnswers(bookingQs, d.answers);
+  return {
+    'answers': answers,
+    if (guestQs.isNotEmpty)
+      'guestAnswers': [
+        for (var i = 0; i < d.guests; i++)
+          cleanAnswers(
+              guestQs, i < d.guestAnswers.length ? d.guestAnswers[i] : const {},
+              context: answers),
+      ],
   };
 }

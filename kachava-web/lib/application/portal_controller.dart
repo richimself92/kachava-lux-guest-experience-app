@@ -245,6 +245,9 @@ class PortalController extends ChangeNotifier {
       _write(() => api.savePreferences(_guestUuid,
           dietary: dietary, allergies: allergies));
 
+  Future<ApiResult<void>> savePersonalization(Json body) =>
+      _write(() => api.savePersonalization(_guestUuid, body));
+
   Future<ApiResult<void>> sendRating(int rating, String note) =>
       _write(() => api.sendRating(_guestUuid, rating, note));
 
@@ -312,8 +315,8 @@ class PortalController extends ChangeNotifier {
   bool get shouldShowWelcome =>
       canShowWelcome && prefs.read(_key('welcome_seen')) == null;
 
-  void markWelcomeSeen() =>
-      prefs.write(_key('welcome_seen'), DateTime.now().toUtc().toIso8601String());
+  void markWelcomeSeen() => prefs.write(
+      _key('welcome_seen'), DateTime.now().toUtc().toIso8601String());
 
   // ------------------------------------------------------------ journey marks
 

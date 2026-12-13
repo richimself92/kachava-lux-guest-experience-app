@@ -15,8 +15,8 @@ import 'checkin_guests_step.dart';
 import 'waiver_text_box.dart';
 
 /// "Expedite Villa Check-In": confirm the stay, register everyone on the
-/// reservation (lead guest required, with a passport photo when the resort
-/// asks for one; the others optional) and sign the release waiver (when
+/// reservation (every guest required, each with a passport photo when the
+/// resort asks for one) and sign the release waiver (when
 /// required), then complete the digital check-in. Success only after the
 /// server confirms. Open any time before arrival.
 Future<void> showCheckInSheet(
@@ -82,8 +82,8 @@ class _CheckInSheetState extends State<CheckInSheet> {
 
   bool get _canContinue => switch (_step) {
         _Step.confirm => _confirmed,
-        _Step.guests => _party.first
-            .isComplete(photoRequired: _stay.checkInFlow.allowIdUpload),
+        _Step.guests => _party.every((g) =>
+            g.isComplete(photoRequired: _stay.checkInFlow.allowIdUpload)),
         _Step.waiver => _name.text.trim().isNotEmpty,
       };
 

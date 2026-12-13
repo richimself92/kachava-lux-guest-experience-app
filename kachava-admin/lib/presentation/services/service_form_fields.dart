@@ -16,6 +16,7 @@ import 'draft_text_fields.dart';
 import 'kind_detail_fields.dart';
 import 'package_inclusion_fields.dart';
 import 'provider_picker.dart';
+import 'service_questions_fields.dart';
 
 /// Widgets of the single service form: the common top, then each field of
 /// [serviceFormLayout] by id (see [ServiceFormField]).
@@ -68,6 +69,19 @@ class ServiceFormFields {
               draft: draft, repository: deps.services, isEs: isEs),
         ],
       ),
+      if (kind.defaultUsage == UsageType.booking ||
+          kind.defaultUsage == UsageType.preference)
+        AdminAdvancedSection(
+          key: const Key('svc-questions'),
+          title: s.questions,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(s.questionsTip),
+            ),
+            ServiceQuestionsFields(draft: draft, isEs: isEs),
+          ],
+        ),
     ];
   }
 

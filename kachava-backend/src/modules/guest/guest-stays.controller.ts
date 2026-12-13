@@ -1,3 +1,4 @@
+import { GuestTransferOptionsView, toGuestTransferOptions } from '../../domain/trips/trip-views';
 import { GuestPortalView, toGuestPortalView } from '../../domain/portal/portal-view';
 import {
   Inject,
@@ -112,6 +113,7 @@ export class GuestStaysController {
   ): Promise<GuestStayView & {
     villa: GuestVillaView;
     checkInOptions: GuestCheckInOptionsView;
+    transferOptions: GuestTransferOptionsView;
     portal: GuestPortalView;
     realtime: GuestRealtimeChannels;
   }> {
@@ -122,7 +124,7 @@ export class GuestStaysController {
     const checkInOptions = toCheckInOptionsView(stay, settings);
     const portal = toGuestPortalView(settings, urlOf);
     return {
-      ...view, villa, checkInOptions, portal,
+      ...view, villa, checkInOptions, portal, transferOptions: toGuestTransferOptions(settings),
       realtime: guestRealtimeChannels(await this.realtime.ensureStayChannel(stay)),
     };
   }

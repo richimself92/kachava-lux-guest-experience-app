@@ -5,6 +5,7 @@ import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../domain/catalog.dart';
 import '../../domain/forms.dart';
+import '../../domain/transfer_times.dart';
 import '../../domain/trip.dart';
 import '../common/widgets.dart';
 import 'form_scaffold.dart';
@@ -17,12 +18,16 @@ class TripReview extends StatelessWidget {
     required this.draft,
     required this.service,
     required this.onEdit,
+    this.pickup,
   });
 
   final L10n l10n;
   final TripDraft draft;
   final CatalogService service;
   final VoidCallback onEdit;
+
+  /// Departures: the villa pickup (chosen or suggested); null = resort sets it.
+  final DateTime? pickup;
 
   String get _when => [
         if (draft.day != null) l10n.date(draft.day!),
@@ -70,10 +75,16 @@ class TripReview extends StatelessWidget {
         ],
         if (draft.type == TripType.departure)
           Row(children: [
-            Text(l10n.pickupAt,
-                style:
-                    const TextStyle(fontSize: 14, color: KachavaColors.muted)),
-            InfoTip(l10n.pickupInfo),
+            Flexible(
+              child: Text(
+                  pickup == null
+                      ? l10n.pickupByResort
+                      : '${l10n.villaPickup} · ${l10n.pickupLabel(pickup!, draft.day)}',
+                  key: const Key('trip-review-pickup'),
+                  style: const TextStyle(
+                      fontSize: 14, color: KachavaColors.muted)),
+            ),
+            InfoTip(l10n.villaPickupInfo),
           ]),
       ],
     );
@@ -99,21 +110,31 @@ class TripGroup extends StatelessWidget {
   /// Applies a draft change and rebuilds the wizard.
   final void Function(VoidCallback change) update;
 
+  void _setPassengers(int v) => update(() {
+        draft.passengers = v;
+        final fits =
+            vehiclesFor(service, v).any((x) => x.id == draft.vehicleId);
+        if (!fits) draft.vehicleId = null;
+      });
+
   @override
   Widget build(BuildContext context) {
+    final max = maxTripPassengers(service);
+    final vehicles = vehiclesFor(service, draft.passengers);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         LabeledField(
           label: l10n.passengers,
           issue: issueOf('passengers'),
+          info: max == null ? null : l10n.largeGroupInfo(max),
           child: QuantityStepper(
             key: const Key('trip-passengers'),
             label: l10n.passengers,
             value: draft.passengers,
             min: 1,
-            max: 100,
-            onChanged: (v) => update(() => draft.passengers = v),
+            max: max ?? 100,
+            onChanged: _setPassengers,
           ),
         ),
         LabeledField(
@@ -131,8 +152,7 @@ class TripGroup extends StatelessWidget {
           LabeledField(
             label: l10n.vehicle,
             issue: issueOf('vehicle'),
-            child:
-                Column(children: [for (final v in service.items) _vehicle(v)]),
+            child: Column(children: [for (final v in vehicles) _vehicle(v)]),
           ),
       ],
     );
@@ -146,6 +166,7 @@ class TripGroup extends StatelessWidget {
           if (v.capacity != null) l10n.seats(v.capacity!.passengers),
           if (v.packageOnly) l10n.includedInPackage,
           if (v.priceUSD != null) l10n.money(v.priceUSD!),
+          if (!v.packageOnly && v.priceUSD == null) l10n.vehicleOnRequest,
         ].join(' · '),
         leading: v.image == null
             ? null

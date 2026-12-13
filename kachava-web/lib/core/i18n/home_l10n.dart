@@ -105,13 +105,13 @@ extension HomeL10n on L10n {
       _h('I confirm my stay details', 'Confirmo los datos de mi estancia');
   String get partyGuests => _h('Guests', 'Huéspedes');
   String get partyGuestsInfo => _h(
-      'Everyone on the reservation, as on their passport. Yours is required; '
-          'the others are optional. Only your Resort Host can see them.',
-      'Todos los de la reservación, como en su pasaporte. Los tuyos son '
-          'obligatorios; los demás, opcionales. Solo los ve tu Resort Host.');
+      'Everyone on the reservation, as on their passport: every guest is '
+          'required. Only your Resort Host can see them.',
+      'Todos los de la reservación, como en su pasaporte: cada huésped es '
+          'obligatorio. Solo los ve tu Resort Host.');
   String partyGuestTitle(int number, {required bool lead}) => lead
       ? _h('Guest $number · You', 'Huésped $number · Tú')
-      : _h('Guest $number · Optional', 'Huésped $number · Opcional');
+      : _h('Guest $number', 'Huésped $number');
   String get passportFullName => _h(
       'Full name (as on passport)', 'Nombre completo (como en el pasaporte)');
   String get nationality => _h('Nationality', 'Nacionalidad');

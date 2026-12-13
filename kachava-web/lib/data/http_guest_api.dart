@@ -210,6 +210,15 @@ class HttpGuestApi implements GuestApi {
       );
 
   @override
+  Future<ApiResult<void>> savePersonalization(
+          String guestUuid, Json body) async =>
+      _map(
+        await _send('PATCH', 'stays/$guestUuid/personalization',
+            guestUuid: guestUuid, body: body),
+        (_) {},
+      );
+
+  @override
   Future<ApiResult<void>> sendRating(
           String guestUuid, int rating, String note) async =>
       _map(

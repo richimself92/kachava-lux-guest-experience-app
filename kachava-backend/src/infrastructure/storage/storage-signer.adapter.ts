@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import {
   SignedPhotoUpload,
   SignedUrlResult,
@@ -23,7 +24,8 @@ export class FirebaseStorageSignerAdapter implements StorageSignerPort {
   }): Promise<SignedPhotoUpload> {
     this.validateUploadConstraints(params.contentType, params.fileSizeBytes);
     const sanitizedName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = `/private/stays/${params.stayId}/concierge/${params.requestId}/${sanitizedName}`;
+    // Unique per upload: iPhones name every photo image.jpg, so one guest's photo must not replace another's.
+    const storagePath = `/private/stays/${params.stayId}/concierge/${params.requestId}/${randomUUID()}-${sanitizedName}`;
     const expiresAt = new Date(Date.now() + SIGNED_URL_TTL_MS);
     const upload = await this.signer.signWrite(storagePath, params.contentType, expiresAt, MAX_CONCIERGE_UPLOAD_BYTES);
     return {

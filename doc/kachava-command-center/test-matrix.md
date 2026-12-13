@@ -6,7 +6,11 @@
 - Exit Code: 0 for Playwright (final full run), admin/web analyze+test, backend typecheck+test.
 - Date: 2026-11-03. Legacy `admin-dashboard.e2e.spec.ts` (old Command Center screens) deleted; `guest-explore.e2e.spec.ts` added.
 
-### Latest run — 2026-12-10 (unit/widget; Playwright not re-run)
+### Latest run — 2026-12-11 (unit/widget; Playwright not re-run)
+- Backend `npm test` 1276 passed + 1 todo (82 suites, typecheck clean); admin `flutter test` 567; web `flutter test` 312; both `dart analyze` 0 errors/warnings.
+- New: `trip-rules.spec.ts` (domestic buffer, guest pickup choice), `trips-guest.e2e.spec.ts` (+5), `service-questions.spec.ts` / `.e2e.spec.ts`, `guest-extras.spec.ts`, `command-center.e2e.spec.ts` (celebration & pets), `check-in-party.spec.ts` (every guest); web `transfer_times_test.dart`, `service_questions_test.dart`, `forms_widget_test.dart` (departure pickup, golf, pillow, 1.2 wizard); admin `service_questions_test.dart`.
+
+### Run — 2026-12-10 (unit/widget; Playwright not re-run)
 - Backend `npm test` 1239 passed + 1 todo (79 suites, typecheck clean); admin `flutter test` 563; web `flutter test` 286; both `dart analyze` 0 errors/warnings.
 - Deployed to production (backend Cloud Build `8eaa1b05`, both Hosting sites) and smoke-checked on the live guest site as an iPhone: check-in opens with confirm → Guests.
 

@@ -175,3 +175,50 @@ class DraftLocalizedListField extends StatelessWidget {
         ]),
       );
 }
+
+/// One `HH:mm-HH:mm` window stored as `{start, end}`; blank stores `null`.
+class DraftTimeWindowField extends StatelessWidget {
+  const DraftTimeWindowField({
+    super.key,
+    required this.draft,
+    required this.path,
+    required this.label,
+    required this.isEs,
+    this.tip,
+  });
+
+  final JsonDraft draft;
+  final String path;
+  final String label;
+  final bool isEs;
+  final String? tip;
+
+  String _initial() {
+    final raw = draft.get(path);
+    return raw is Map ? '${raw['start']}-${raw['end']}' : '';
+  }
+
+  String? _validate(String? raw) {
+    final value = (raw ?? '').trim();
+    if (value.isEmpty) return null;
+    final s = ServiceCatalogStrings(isEs);
+    final slot = DraftTimeSlotsField.parse(value);
+    if (slot.length != 1) return s.timeFormat;
+    return slot.single['start']!.compareTo(slot.single['end']!) >= 0
+        ? s.endAfterStart
+        : null;
+  }
+
+  @override
+  Widget build(BuildContext context) => DraftLabelled(
+        label: label,
+        tip: tip,
+        child: draftInput(draft, path,
+            initial: _initial(),
+            hint: '14:00-16:00',
+            validator: _validate, onChanged: (v) {
+          final slot = DraftTimeSlotsField.parse(v.trim());
+          draft.set(path, slot.length == 1 ? slot.single : null);
+        }),
+      );
+}

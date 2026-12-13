@@ -2,7 +2,7 @@ import '../core/platform/photo_picker.dart';
 import '../domain/json_read.dart';
 
 /// One person of the reservation as the guest fills it in at check-in. The
-/// lead guest (first) must be complete; the others are optional.
+/// every guest must be complete (one passport per person on the reservation).
 class PartyGuestDraft {
   PartyGuestDraft({this.fullName = ''});
 

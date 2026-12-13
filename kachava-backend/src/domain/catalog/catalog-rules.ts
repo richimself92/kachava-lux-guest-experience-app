@@ -11,6 +11,7 @@ import {
   ServiceKindDetails,
   ServiceSnapshot,
 } from './catalog.models';
+import { questionProblems, ServiceQuestion } from './service-questions';
 import { assertPortionFits, linePriceUSD, roundCents } from './item-pricing';
 import { withItemDefaults } from './item-rules';
 import { withServiceDefaults } from './service-defaults';
@@ -71,6 +72,7 @@ export function consistencyProblems(service: CatalogService): string[] {
   timeSlots
     .filter((slot) => slot.start >= slot.end)
     .forEach((slot) => problems.push(`time slot ${slot.start}-${slot.end} must end after it starts`));
+  problems.push(...questionProblems(service.questions ?? []));
   return problems;
 }
 
@@ -251,6 +253,7 @@ export interface GuestCatalogItem {
   unit: string | null;
   storage: string | null;
   capacity: CatalogItem['capacity'];
+  timeWindow: CatalogItem['timeWindow'];
   order: number;
   pricingUnit: CatalogItem['pricingUnit'];
   portionOzOptions: number[];
@@ -265,6 +268,7 @@ export type GuestCatalogService = Pick<
   | 'guestForm' | keyof ServiceKindDetails
 > & {
   id: string;
+  questions: ServiceQuestion[];
   cover: ResolvedImage | null;
   gallery: ResolvedImage[];
   items: GuestCatalogItem[];
@@ -289,6 +293,7 @@ export function toGuestCatalogItem(
     unit: item.unit,
     storage: item.storage,
     capacity: item.capacity,
+    timeWindow: item.timeWindow ?? null,
     order: item.order,
     pricingUnit: item.pricingUnit,
     portionOzOptions: item.portionOzOptions,
@@ -327,6 +332,7 @@ export function toGuestCatalogService(
     availability: s.availability,
     guestInfo: s.guestInfo,
     guestForm: s.guestForm,
+    questions: s.questions ?? [],
     bar: s.bar,
     dining: s.dining,
     stocking: s.stocking,
