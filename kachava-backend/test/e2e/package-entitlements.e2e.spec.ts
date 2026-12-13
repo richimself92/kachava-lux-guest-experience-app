@@ -24,10 +24,10 @@ async function createBookingService(t: TestApp, name: string, packageInclusions:
   return res.body.data.id as string;
 }
 
-/** The VPO villa policy: Ka’an VIP (4 adults + 2 infants). */
-async function createVipVilla(t: TestApp) {
+/** Every villa's policy: 3 bedrooms, 6 adults + 2 infants (the K’uhul preset). */
+async function createKuhulVilla(t: TestApp) {
   const res = await post(t, '/villas', {
-    name: 'Ka’an VIP', category: 'KAAN_VIP', capacity: 6, operationalStatus: 'AVAILABLE',
+    name: 'Villa 101', category: 'KUHUL', capacity: 8, operationalStatus: 'AVAILABLE',
     housekeepingStatus: 'CLEAN', maintenanceStatus: 'OK',
   });
   if (res.status !== 201) throw new Error(`villa: ${res.status} ${JSON.stringify(res.body)}`);
@@ -53,7 +53,7 @@ describe('Villa policy, rate plans and package entitlements', () => {
     ]);
     lux = await createTransportService(t, { packageInclusions: [inclusion('VPO')] });
     await createTransportService(t, { name: { en: 'Standard', es: 'Estándar' }, packageInclusions: [inclusion('STANDARD')] });
-    villaId = (await createVipVilla(t)).id;
+    villaId = (await createKuhulVilla(t)).id;
   });
 
   afterEach(async () => t.close());
@@ -69,9 +69,9 @@ describe('Villa policy, rate plans and package entitlements', () => {
     it('test_categoryPreset_fillsTheVillaPolicy_whenNotGiven', async () => {
       const res = await request(t.server()).get(`${ADMIN}/villas/${villaId}`).set(await t.adminHeaders());
       expect(res.body.data).toMatchObject({
-        bedrooms: 2, bathrooms: 3.5, areaSqFt: 2560, maxAdults: 4, maxChildrenUnder3: 2, heroImage: null,
+        bedrooms: 3, bathrooms: 3.5, areaSqFt: 2560, maxAdults: 6, maxChildrenUnder3: 2, heroImage: null,
       });
-      expect(res.body.data.highlights.en).toContain('only 2-bedroom villa');
+      expect(res.body.data.highlights.en).toContain('3 bedrooms');
     });
 
     it('test_villaFields_roundTrip_andHeroImageMustBeACatalogUpload', async () => {
@@ -115,7 +115,7 @@ describe('Villa policy, rate plans and package entitlements', () => {
     });
 
     it.each([
-      [{ adultsCount: 5 }, 'at most 4 adults'],
+      [{ adultsCount: 7 }, 'at most 6 adults'],
       [{ childrenUnder3Count: 3 }, 'at most 2 children under 3'],
       [{ adultsCount: 0 }, 'at least 1 adult'],
     ])('test_occupancy_%j_is422', async (body, message) => {
@@ -132,7 +132,7 @@ describe('Villa policy, rate plans and package entitlements', () => {
       expect(res.body.data).toMatchObject({ ratePlan: 'VPO', adultsCount: 3, childrenUnder3Count: 0, reservationCode: 'KL-2' });
       expect(res.body.data.packageEntitlements).toHaveLength(4);
       const tooMany = await request(t.server()).patch(`${ADMIN}/stays/${stay.stayId}`).set(await t.adminHeaders())
-        .send({ adultsCount: 6 });
+        .send({ adultsCount: 7 });
       expect(tooMany.status).toBe(422);
     });
   });
@@ -178,10 +178,10 @@ describe('Villa policy, rate plans and package entitlements', () => {
         heroImage: { storagePath: 'catalog/villas/vip.jpg', alt: { en: 'Facade', es: 'Fachada' } },
       });
       const villa = (await request(t.server()).get(guest)).body.data.villa;
-      expect(villa).toMatchObject({ bedrooms: 2, bathrooms: 3.5, areaSqFt: 2560 });
+      expect(villa).toMatchObject({ bedrooms: 3, bathrooms: 3.5, areaSqFt: 2560 });
       expect(villa.heroImage).toMatchObject({ storagePath: 'catalog/villas/vip.jpg', alt: { en: 'Facade' } });
       expect(villa.heroImage.url).toContain('catalog/villas/vip.jpg');
-      expect(villa.highlights.es).toContain('única villa de 2 recámaras');
+      expect(villa.highlights.es).toContain('3 recámaras');
       expect(villa).not.toHaveProperty('maxAdults');
     });
 

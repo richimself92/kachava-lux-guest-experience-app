@@ -15,6 +15,7 @@ export interface PhotoSet {
 const photo = (file: string, en: string, es: string): PhotoSpec => ({ file, alt: t(en, es) });
 const set = (cover: PhotoSpec, ...gallery: PhotoSpec[]): PhotoSet => ({ cover, gallery });
 
+/** Bank folder of Villa 101's photos (folder name on disk). */
 const VILLA_101 = 'villas/kaan-vip-101';
 const GENERAL = 'villas/general';
 const YACHT = 'services/yacht';

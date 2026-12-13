@@ -39,7 +39,7 @@ void main() {
       (tester) async {
     await openVilla(tester);
     await tapKey(tester, 'villa-preset');
-    await tester.tap(find.text('Ka’an VIP').last);
+    await tester.tap(find.text('K’uhul').last);
     await tester.pumpAndSettle();
 
     expect(
@@ -49,17 +49,17 @@ void main() {
                 matching: find.byType(EditableText)))
             .controller
             .text,
-        '4');
+        '6');
     await tapKey(tester, 'form-save');
 
     final saved = repo.villas.single;
-    expect(saved.category, 'KAAN_VIP');
-    expect(saved.capacity, 6);
+    expect(saved.category, 'KUHUL');
+    expect(saved.capacity, 8);
     expect(
-        [saved.bedrooms, saved.maxAdults, saved.maxChildrenUnder3], [2, 4, 2]);
+        [saved.bedrooms, saved.maxAdults, saved.maxChildrenUnder3], [3, 6, 2]);
     expect(saved.bathrooms, 3.5);
     expect(saved.areaSqFt, 2560);
-    expect(saved.highlights.en, contains('only 2-bedroom villa'));
+    expect(saved.highlights.en, contains('Santo Tomás marble'));
   });
 
   testWidgets('the hero photo path and occupancy fields are editable',
