@@ -30,10 +30,15 @@ export interface VillaPlan {
   missing: VillaSpec[];
 }
 
+/** JSON with object keys sorted: Firestore returns map keys (`en` / `es`) in any order. */
+function stable(value: unknown): string {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value ?? null);
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`).join(',')}}`;
+}
+
 function changedFields(villa: Villa, spec: VillaSpec): string[] {
-  return VILLA_POLICY_FIELDS.filter(
-    (field) => JSON.stringify(villa[field] ?? null) !== JSON.stringify(spec[field] ?? null),
-  );
+  return VILLA_POLICY_FIELDS.filter((field) => stable(villa[field]) !== stable(spec[field]));
 }
 
 const byName = (a: Villa, b: Villa) => a.name.localeCompare(b.name, undefined, { numeric: true });

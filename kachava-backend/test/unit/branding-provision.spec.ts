@@ -359,6 +359,16 @@ describe('Branding plan', () => {
     ]);
   });
 
+  it('test_planVillas_sameTextsInAnotherKeyOrder_areUnchanged', () => {
+    const spec = BRANDING_VILLAS[0];
+    const stored = villa(spec.name, spec.category, {
+      bedrooms: spec.bedrooms, bathrooms: spec.bathrooms, areaSqFt: spec.areaSqFt, maxAdults: spec.maxAdults,
+      maxChildrenUnder3: spec.maxChildrenUnder3, capacity: spec.capacity,
+      highlights: { es: spec.highlights.es, en: spec.highlights.en },
+    });
+    expect(planVillas([stored], [spec]).unchanged.map((v) => v.name)).toEqual([spec.name]);
+  });
+
   it('test_planVillas_upToDateVillas_areUnchanged', () => {
     const existing = BRANDING_VILLAS.map((spec) => villa(spec.name, spec.category, {
       bedrooms: spec.bedrooms, bathrooms: spec.bathrooms, areaSqFt: spec.areaSqFt, maxAdults: spec.maxAdults,
