@@ -76,7 +76,7 @@ test.describe('Guest portal self-service', () => {
     // The skip lives on the stay: a fresh page shows it as Skipped.
     await page.reload();
     const home = await waitForFlutterSemantics(page, 'Skipped');
-    expect(home).toContain('Next: 1.2 Preferences');
+    expect(home).toContain('Next: Preferences');
     expect(home).not.toMatch(DEMO_MARKERS);
   });
 

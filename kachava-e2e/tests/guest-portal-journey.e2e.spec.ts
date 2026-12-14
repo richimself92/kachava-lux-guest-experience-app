@@ -132,9 +132,9 @@ test.describe('Phase 9 — guest portal guided journey', () => {
     // Home: step 1 open by resort date, numbered core tasks first, sticky Next.
     await waitForFlutterSemantics(page, 'Before arrival');
     let snapshot = await readSemanticsSnapshot(page);
-    expect(snapshot).toContain('1.1 Flight & transfer');
-    expect(snapshot).toContain('1.2 Preferences');
-    expect(snapshot).toMatch(/Next: 1\.1 Flight & transfer/);
+    expect(snapshot).toContain('Flight & transfer');
+    expect(snapshot).toContain('Preferences');
+    expect(snapshot).toMatch(/Next: Flight & transfer/);
     expect(snapshot).not.toMatch(/yacht|Cenote|Tulum|Philosophy|Concierge/i);
     await shot(page, 'home-375');
 
@@ -142,13 +142,13 @@ test.describe('Phase 9 — guest portal guided journey', () => {
     const skipSaved = page.waitForResponse((res) => res.url().endsWith(`/stays/${guestId}/journey`) && res.request().method() === 'PUT');
     await button(page, 'Not now').click();
     expect((await skipSaved).status()).toBe(200);
-    await waitForFlutterSemantics(page, 'Next: 1.2 Preferences');
+    await waitForFlutterSemantics(page, 'Next: Preferences');
     await page.reload();
     snapshot = await waitForFlutterSemantics(page, 'Skipped');
-    expect(snapshot).toMatch(/Next: 1\.2 Preferences/);
+    expect(snapshot).toMatch(/Next: Preferences/);
 
     // 1.2 Preferences: explicit "None", saved only after the server answers.
-    await button(page, /Next: 1\.2 Preferences/).click();
+    await button(page, /Next: Preferences/).click();
     await waitForFlutterSemantics(page, 'Step 1 of');
     await page.getByRole('switch').first().click();
     await button(page, /^(Next|Save)$/).click();

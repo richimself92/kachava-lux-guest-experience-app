@@ -55,7 +55,7 @@ test.describe('Phase A: guest magic link reliability', () => {
     expect(home).toContain(day(stay.checkInDate));
     expect(home).toContain(day(stay.checkOutDate));
     expect(home).toContain('Before arrival');
-    expect(home).toContain('1.3 In villa'); // the catalog's in-villa services group, never a hardcoded list
+    expect(home).toContain('In villa'); // the catalog's in-villa services group, never a hardcoded list
     expect(home).not.toMatch(DEMO_MARKERS);
     expect(home).not.toContain('Ask your Resort Host');
 
