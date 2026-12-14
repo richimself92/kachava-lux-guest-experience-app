@@ -211,6 +211,12 @@ class L10n {
   String get remove => _t('Remove', 'Quitar');
   String get petWeight => _t('Weight (lb)', 'Peso (lb)');
   String get addPet => _t('Add pet', 'Agregar mascota');
+  String get childSeatsQuestion =>
+      _t('Child seats?', '¿Asientos para menores?');
+  String get childSeats => _t('Child seats', 'Asientos para menores');
+  String childSeatCount(int n) => n == 1
+      ? _t('1 child seat', '1 asiento para menor')
+      : _t('$n child seats', '$n asientos para menores');
   String petPolicy(int max, double lbs) => _t(
       'Up to $max pets · ${_lbs(lbs)} lb combined',
       'Hasta $max mascotas · ${_lbs(lbs)} lb en total');

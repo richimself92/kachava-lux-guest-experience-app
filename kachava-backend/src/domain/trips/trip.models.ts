@@ -80,6 +80,8 @@ export interface Trip {
   waitMinutes: number | null;
   passengers: number;
   luggage: number;
+  /** Child seats the guest asked for (absent on older trips = none); at most the passengers. */
+  childSeats?: number;
   /** Written by (and shown to) the guest. */
   guestNotes: string;
   /** Staff-only; never returned to guests. */

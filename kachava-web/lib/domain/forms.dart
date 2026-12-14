@@ -54,6 +54,9 @@ class TripDraft {
   String destination = '';
   int passengers = 1;
   int luggage = 0;
+
+  /// Child seats needed (0 = none), at most the passengers.
+  int childSeats = 0;
   String? vehicleId;
 
   /// Departures: a domestic flight needs an hour less at the airport.
@@ -74,6 +77,7 @@ class TripDraft {
         'destination': destination,
         'passengers': passengers,
         'luggage': luggage,
+        'childSeats': childSeats,
         'vehicleId': vehicleId,
         'domestic': domestic,
         'pickupAt': pickupAt == null
@@ -94,6 +98,7 @@ class TripDraft {
       ..destination = asString(json['destination'])
       ..passengers = asInt(json['passengers']) ?? 1
       ..luggage = asInt(json['luggage']) ?? 0
+      ..childSeats = asInt(json['childSeats']) ?? 0
       ..vehicleId = asStringOrNull(json['vehicleId'])
       ..domestic = json['domestic'] == true
       ..pickupAt = _wall(asString(json['pickupAt']));
@@ -211,6 +216,7 @@ Json tripPayload(TripDraft d, CatalogService service) {
     },
     'passengers': d.passengers,
     'luggage': d.luggage,
+    if (d.childSeats > 0) 'childSeats': d.childSeats,
     if (notes.isNotEmpty) 'guestNotes': notes,
   };
 }

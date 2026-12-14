@@ -35,11 +35,17 @@ class TripReview extends StatelessWidget {
         if (draft.type.isAirport) draft.airport ?? '',
       ].where((s) => s.isNotEmpty).join(' · ');
 
-  String get _what => draft.type.isAirport
-      ? '${draft.flightNumber.trim()} · ${l10n.guests(draft.passengers)} · '
-          '${draft.luggage} ${l10n.bags.toLowerCase()}'
-      : '${draft.origin.trim()} → ${draft.destination.trim()} · '
-          '${l10n.guests(draft.passengers)}';
+  String get _what => [
+        if (draft.type.isAirport) ...[
+          draft.flightNumber.trim(),
+          l10n.guests(draft.passengers),
+          '${draft.luggage} ${l10n.bags.toLowerCase()}',
+        ] else ...[
+          '${draft.origin.trim()} → ${draft.destination.trim()}',
+          l10n.guests(draft.passengers),
+        ],
+        if (draft.childSeats > 0) l10n.childSeatCount(draft.childSeats),
+      ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +118,7 @@ class TripGroup extends StatelessWidget {
 
   void _setPassengers(int v) => update(() {
         draft.passengers = v;
+        if (draft.childSeats > v) draft.childSeats = v;
         final fits =
             vehiclesFor(service, v).any((x) => x.id == draft.vehicleId);
         if (!fits) draft.vehicleId = null;
@@ -148,6 +155,7 @@ class TripGroup extends StatelessWidget {
             onChanged: (v) => update(() => draft.luggage = v),
           ),
         ),
+        ..._childSeats(),
         if (service.items.isNotEmpty)
           LabeledField(
             label: l10n.vehicle,
@@ -157,6 +165,35 @@ class TripGroup extends StatelessWidget {
       ],
     );
   }
+
+  /// "Child seats?" yes/no right under the party; yes asks how many.
+  List<Widget> _childSeats() => [
+        LabeledField(
+          label: l10n.childSeatsQuestion,
+          child: SegmentedButton<bool>(
+            key: const Key('trip-child-seats'),
+            segments: [
+              ButtonSegment(value: true, label: Text(l10n.yes)),
+              ButtonSegment(value: false, label: Text(l10n.no)),
+            ],
+            selected: {draft.childSeats > 0},
+            onSelectionChanged: (s) =>
+                update(() => draft.childSeats = s.first ? 1 : 0),
+          ),
+        ),
+        if (draft.childSeats > 0)
+          LabeledField(
+            label: l10n.childSeats,
+            child: QuantityStepper(
+              key: const Key('trip-child-seat-count'),
+              label: l10n.childSeats,
+              value: draft.childSeats,
+              min: 1,
+              max: draft.passengers,
+              onChanged: (v) => update(() => draft.childSeats = v),
+            ),
+          ),
+      ];
 
   Widget _vehicle(CatalogItem v) => ChoiceCard(
         key: Key('vehicle-${v.id}'),

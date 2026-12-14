@@ -704,6 +704,40 @@ void main() {
       expect(find.text('Trip sent'), findsOneWidget);
     });
 
+    testWidgets('child seats: yes/no under the party, then how many',
+        (tester) async {
+      final (api, _) = await openTrip(tester);
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1');
+      await _primary(tester);
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byTooltip('+ Passengers'));
+        await tester.pump();
+      }
+      expect(find.text('CHILD SEATS?'), findsOneWidget);
+      expect(find.byKey(const Key('trip-child-seat-count')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('trip-child-seats')));
+      await tester.tap(find.descendant(
+          of: find.byKey(const Key('trip-child-seats')),
+          matching: find.text('Yes')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('trip-child-seat-count')));
+      await tester.tap(find.byTooltip('+ Child seats'));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('vehicle-suv')));
+      await tester.tap(find.byKey(const Key('vehicle-suv')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.textContaining('2 child seats'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['passengers'], 4);
+      expect(body['childSeats'], 2);
+    });
+
     testWidgets('passengers stop at the largest vehicle; Host for more',
         (tester) async {
       await openTrip(tester);

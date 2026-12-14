@@ -136,6 +136,7 @@ class AdminTrip {
     this.waitMinutes,
     this.passengers = 0,
     this.luggage = 0,
+    this.childSeats = 0,
     this.guestNotes = '',
     this.notes = '',
     this.providerId,
@@ -174,6 +175,7 @@ class AdminTrip {
       waitMinutes: JsonRead.intOrNull(json, 'waitMinutes'),
       passengers: JsonRead.intOrNull(json, 'passengers') ?? 0,
       luggage: JsonRead.intOrNull(json, 'luggage') ?? 0,
+      childSeats: JsonRead.intOrNull(json, 'childSeats') ?? 0,
       guestNotes: JsonRead.text(json, 'guestNotes'),
       notes: JsonRead.text(json, 'notes'),
       providerId: JsonRead.textOrNull(json, 'providerId'),
@@ -218,6 +220,9 @@ class AdminTrip {
   final int? waitMinutes;
   final int passengers;
   final int luggage;
+
+  /// Child seats the guest asked for (0 = none).
+  final int childSeats;
   final String guestNotes;
 
   /// Staff-only.
