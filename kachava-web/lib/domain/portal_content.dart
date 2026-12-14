@@ -51,10 +51,14 @@ class WelcomeModal {
     this.headline = LocalizedText.empty,
     this.story = LocalizedText.empty,
     this.slides = const [],
+    this.packageEyebrow = LocalizedText.empty,
+    this.packageHeadline = LocalizedText.empty,
+    this.packageStory = LocalizedText.empty,
   });
 
   factory WelcomeModal.fromJson(Object? raw) {
     final json = asJson(raw);
+    final package = asJson(json['packageCopy']);
     return WelcomeModal(
       enabled: json['enabled'] == true,
       eyebrow: LocalizedText.fromJson(json['eyebrow']),
@@ -64,6 +68,9 @@ class WelcomeModal {
           .map(FeaturedSlide.fromJson)
           .where((s) => s.id.isNotEmpty && s.imageUrl.isNotEmpty)
           .toList(),
+      packageEyebrow: LocalizedText.fromJson(package['eyebrow']),
+      packageHeadline: LocalizedText.fromJson(package['headline']),
+      packageStory: LocalizedText.fromJson(package['story']),
     );
   }
 
@@ -75,7 +82,21 @@ class WelcomeModal {
   final LocalizedText story;
   final List<FeaturedSlide> slides;
 
+  /// ADR-015: the copy package stays read; empty = the general copy.
+  final LocalizedText packageEyebrow;
+  final LocalizedText packageHeadline;
+  final LocalizedText packageStory;
+
   bool get canShow => enabled && slides.isNotEmpty;
+
+  /// This welcome with the package copy wherever it is set.
+  WelcomeModal withPackageCopy() => WelcomeModal(
+        enabled: enabled,
+        eyebrow: packageEyebrow.isEmpty ? eyebrow : packageEyebrow,
+        headline: packageHeadline.isEmpty ? headline : packageHeadline,
+        story: packageStory.isEmpty ? story : packageStory,
+        slides: slides,
+      );
 
   /// [text] with `{firstName}` filled in, or without it (and its comma).
   String headlineFor(String text, String firstName) =>

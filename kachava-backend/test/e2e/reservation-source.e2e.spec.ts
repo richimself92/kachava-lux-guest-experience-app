@@ -69,7 +69,10 @@ describe('Inclusions by reservation source (ADR-015)', () => {
   it('test_aLegacyRatePlan_isStillAccepted_asTheDirectSources', async () => {
     const vpo = (await createStay({ ratePlan: 'VPO' })).body.data.stay.stayId;
     expect((await get(`/stays/${vpo}`)).body.data.source).toMatchObject({ source: 'DIRECT_VPO' });
-    expect(await entitlements(vpo)).toEqual([[breakfast, 4], [yacht, 1]]);
+    // Catalog order: two services created in the same instant may list either way.
+    const list = await entitlements(vpo);
+    expect(list).toHaveLength(2);
+    expect(list).toEqual(expect.arrayContaining([[breakfast, 4], [yacht, 1]]));
   });
 
   it('test_staffMoveTheSource_rebuildsTheEntitlements_keepingWhatWasUsed', async () => {

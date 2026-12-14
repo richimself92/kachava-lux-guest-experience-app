@@ -108,7 +108,8 @@ void main() {
             {
               'category': 'Snacks & Sweet Treats | Snacks y dulces',
               'image': {
-                'storagePath': 'catalog/branding/services/prestocking/snacks.jpg',
+                'storagePath':
+                    'catalog/branding/services/prestocking/snacks.jpg',
                 'url': 'https://img.test/snacks.jpg',
                 'alt': {'en': 'Popcorn', 'es': 'Palomitas'},
               },
@@ -160,8 +161,8 @@ void main() {
       expect(find.textContaining(' | '), findsNothing,
           reason: 'a bilingual category never shows raw');
       expect(
-          find.byKey(const Key(
-              'order-cover-Snacks & Sweet Treats | Snacks y dulces')),
+          find.byKey(
+              const Key('order-cover-Snacks & Sweet Treats | Snacks y dulces')),
           findsOneWidget,
           reason: 'the category cover heads its items');
       await tester.tap(find.byTooltip('+ Potato crisps'));
@@ -599,10 +600,15 @@ void main() {
               nameEn: 'SUV', capacity: const {'passengers': 6, 'luggage': 6}),
           'priceUSD': null,
           'includedIn': ['VPO'],
+          'includedInSources': ['DIRECT_VPO'],
         },
       ];
-      final api = FakeGuestApi(
-          stay: {...stayJson(), 'ratePlan': 'VPO'}, catalog: catalog);
+      final api = FakeGuestApi(stay: {
+        ...stayJson(),
+        'ratePlan': 'VPO',
+        'reservationSource': 'DIRECT_VPO',
+        'experienceMode': 'PACKAGE',
+      }, catalog: catalog);
       final c = await _controller(api);
       await _open(
           tester,
@@ -621,7 +627,7 @@ void main() {
 
       expect(find.byKey(const Key('vehicle-suv')), findsNothing);
       expect(find.byKey(const Key('vehicle-suv-vpo')), findsOneWidget);
-      expect(find.textContaining('Included in package ✓'), findsOneWidget);
+      expect(find.textContaining('Included in your package ✓'), findsOneWidget);
     });
 
     testWidgets('1.1 opens with the transfer photo, only on the first page',

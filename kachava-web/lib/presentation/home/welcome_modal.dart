@@ -27,7 +27,7 @@ Future<WelcomeChoice?> showWelcomeModal(
     transitionBuilder: (_, animation, __, child) =>
         FadeTransition(opacity: animation, child: child),
     pageBuilder: (_, __, ___) => WelcomeModalView(
-      modal: controller.stay!.portal.welcomeModal,
+      modal: controller.stay!.welcomeModal,
       l10n: controller.l10n,
       firstName: controller.stay!.guestFirstName,
     ),

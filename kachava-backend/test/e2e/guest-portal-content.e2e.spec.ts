@@ -81,7 +81,10 @@ describe('Guest portal content (settings → guest stay view)', () => {
         messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
         spotify: '', footerFinePrint: text('', ''),
       },
-      welcomeModal: { enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [] },
+      welcomeModal: {
+        enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [],
+        packageCopy: { eyebrow: text('', ''), headline: text('', ''), story: text('', '') },
+      },
     });
   });
 
@@ -194,6 +197,26 @@ describe('Guest portal content (settings → guest stay view)', () => {
       expect(stored.imageUrl).toMatch(/catalog\/branding\/services\/sail\/a\.jpg$/);
       expect(external.imageUrl).toBe('https://img.test/grill.jpg');
       expect(stored).not.toHaveProperty('imageUrlOrPath');
+    });
+
+    it('test_patch_storesThePackageCopy_andTheGuestViewCarriesIt', async () => {
+      const packageCopy = { eyebrow: text(' YOUR PACKAGE ', 'TU PAQUETE'), headline: text('All set, {firstName}', 'Todo listo'), story: text('', '') };
+      const res = await patch({ portalContent: { ...portalContent(), welcomeModal: { ...welcomeModal(), packageCopy } } });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.portalContent.welcomeModal.packageCopy).toEqual({
+        eyebrow: text('YOUR PACKAGE', 'TU PAQUETE'), headline: text('All set, {firstName}', 'Todo listo'), story: text('', ''),
+      });
+      const guest = await createStay();
+      const modal = (await request(t.server()).get(guest)).body.data.portal.welcomeModal;
+      expect(modal.packageCopy.eyebrow).toEqual(text('YOUR PACKAGE', 'TU PAQUETE'));
+    });
+
+    it('test_guestStayView_storedModalWithoutPackageCopy_readsEmpty', async () => {
+      await patch({ portalContent: { ...portalContent(), welcomeModal: welcomeModal() } });
+      const guest = await createStay();
+      const modal = (await request(t.server()).get(guest)).body.data.portal.welcomeModal;
+      expect(modal.packageCopy).toEqual({ eyebrow: text('', ''), headline: text('', ''), story: text('', '') });
     });
 
     it('test_patchWithoutTheModal_disablesIt', async () => {

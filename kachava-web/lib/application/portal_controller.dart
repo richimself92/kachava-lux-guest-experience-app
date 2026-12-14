@@ -71,6 +71,14 @@ class PortalController extends ChangeNotifier {
   List<GuestTrip> _trips = const [];
   List<GuestTrip> get trips => _trips;
 
+  /// What the stay includes, with its bookings and transfers (ADR-015).
+  List<IncludedService> get includedServices =>
+      _stay?.includedServicesWith([
+        for (final t in _trips)
+          if (t.isOpen && t.serviceId != null) t.serviceId!,
+      ]) ??
+      const [];
+
   /// The catalog could not be read and nothing is cached.
   bool catalogFailed = false;
   bool _reconnecting = false;

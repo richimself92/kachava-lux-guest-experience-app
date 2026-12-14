@@ -36,9 +36,9 @@ class TripWizard extends StatefulWidget {
 }
 
 class _TripWizardState extends State<TripWizard> {
-  /// The vehicles this stay's rate plan is offered (VPO: the included ones).
-  late final CatalogService _service = widget.service
-      .forRatePlan(widget.controller.stay?.ratePlan ?? 'STANDARD');
+  /// The vehicles this stay's source is offered (VPO: the included ones).
+  late final CatalogService _service =
+      widget.service.forSource(widget.controller.stay?.reservationSource ?? '');
   late TripDraft _d;
   int _page = 0;
   bool _busy = false;

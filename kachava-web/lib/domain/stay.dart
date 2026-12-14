@@ -3,10 +3,12 @@ import 'json_read.dart';
 import 'portal_content.dart';
 import 'realtime_channels.dart';
 import 'stay_checkin.dart';
+import 'stay_package.dart';
 import 'transfer_times.dart';
 
 export 'portal_content.dart';
 export 'stay_checkin.dart';
+export 'stay_package.dart';
 
 /// Stay phase from the server lifecycle (used when dates are not published).
 enum StayPhase {
@@ -192,6 +194,9 @@ class GuestBooking {
   final DateTime? updatedAt;
 
   bool get isInitial => status == initialStatus;
+
+  /// Still in progress (not completed nor cancelled).
+  bool get isOpen => status != 'COMPLETED' && status != 'CANCELLED';
 }
 
 enum MessageSender { guest, host }
@@ -297,7 +302,9 @@ class GuestStay {
     this.completedTaskIds = const {},
     this.realtime,
     this.ratePlan = 'STANDARD',
-    this.includedServiceIds = const {},
+    this.reservationSource = '',
+    this.experienceMode = ExperienceMode.aLaCarte,
+    this.entitlements = const [],
     this.villaHero,
     this.villaHighlights = const LocalizedText(),
     this.villaCategory = '',
@@ -351,7 +358,12 @@ class GuestStay {
       ratePlan: asString(json['ratePlan']).isEmpty
           ? 'STANDARD'
           : asString(json['ratePlan']),
-      includedServiceIds: _includedServiceIds(json['packageEntitlements']),
+      reservationSource: asString(json['reservationSource']),
+      experienceMode: ExperienceMode.parse(json['experienceMode'],
+          packagePlan: asString(json['ratePlan']) == 'VPO'),
+      entitlements: asJsonList(json['packageEntitlements'])
+          .map(StayEntitlement.fromJson)
+          .toList(),
       villaHero: CatalogImage.fromJson(asJson(json['villa'])['heroImage']),
       villaHighlights:
           LocalizedText.fromJson(asJson(json['villa'])['highlights']),
@@ -367,13 +379,6 @@ class GuestStay {
       pets: asJson(personalization['pets']),
     );
   }
-
-  /// Catalog service ids the package still covers (units left > 0).
-  static Set<String> _includedServiceIds(Object? raw) => {
-        for (final e in asJsonList(raw))
-          if ((asInt(e['remainingQuantity']) ?? 0) > 0)
-            asString(e['serviceId']),
-      };
 
   /// `YYYY-MM-DD` resort calendar day; null when not published.
   static DateTime? _date(Object? raw) {
@@ -421,8 +426,15 @@ class GuestStay {
   /// `STANDARD` or `VPO` (the package).
   final String ratePlan;
 
-  /// Services with package units left: booking them is complimentary.
-  final Set<String> includedServiceIds;
+  /// Where the reservation came from (`OTA`, `DIRECT_VPO`…), as the server
+  /// names it; matched against `CatalogItem.includedInSources`.
+  final String reservationSource;
+
+  /// ADR-015: package itinerary first, or villa essentials first.
+  final ExperienceMode experienceMode;
+
+  /// What the stay includes (by its source, plus staff changes).
+  final List<StayEntitlement> entitlements;
 
   /// Staff-set villa photo (null: the bundled default) and highlights.
   final CatalogImage? villaHero;
@@ -452,10 +464,26 @@ class GuestStay {
   final Json celebration;
   final Json pets;
 
-  bool get isVpo => ratePlan == 'VPO';
+  bool get isPackage => experienceMode == ExperienceMode.package;
 
-  bool includesInPackage(String serviceId) =>
-      includedServiceIds.contains(serviceId);
+  /// The service still has included units: booking it is complimentary.
+  bool includesInPackage(String serviceId) => entitlements
+      .any((e) => e.serviceId == serviceId && e.remainingQuantity > 0);
+
+  /// One row per included service, with where it stands; [openTrips] are
+  /// services with a transfer in progress (trips live outside the stay).
+  List<IncludedService> includedServicesWith(Iterable<String> openTrips) =>
+      includedServicesOf(entitlements, {
+        for (final b in bookings)
+          if (b.isOpen) b.serviceId,
+        ...openTrips,
+      });
+
+  List<IncludedService> get includedServices => includedServicesWith(const []);
+
+  /// The welcome in this stay's words (package stays read their own copy).
+  WelcomeModal get welcomeModal =>
+      isPackage ? portal.welcomeModal.withPackageCopy() : portal.welcomeModal;
 
   /// Resort Host chat threads (type `ask`).
   List<HostThread> get chatThreads => threads.where((t) => t.isChat).toList();

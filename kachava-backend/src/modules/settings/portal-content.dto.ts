@@ -91,11 +91,8 @@ export class ContactAndSocialsDto {
   footerFinePrint?: LongTextDto;
 }
 
-/** The one-time welcome: story copy and its service slides (same shape as the Home slides). */
-export class WelcomeModalDto {
-  @IsOptional() @IsBoolean()
-  enabled?: boolean;
-
+/** The words of the welcome (eyebrow, headline, story). */
+export class WelcomeCopyDto {
   @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
   eyebrow?: ShortTextDto;
 
@@ -104,6 +101,16 @@ export class WelcomeModalDto {
 
   @IsOptional() @ValidateNested() @Type(() => LongTextDto)
   story?: LongTextDto;
+}
+
+/** The one-time welcome: story copy and its service slides (same shape as the Home slides). */
+export class WelcomeModalDto extends WelcomeCopyDto {
+  @IsOptional() @IsBoolean()
+  enabled?: boolean;
+
+  /** ADR-015: copy for PACKAGE (VPO) stays; empty fields fall back to the general copy. */
+  @IsOptional() @ValidateNested() @Type(() => WelcomeCopyDto)
+  packageCopy?: WelcomeCopyDto;
 
   @IsOptional() @IsArray() @ArrayMaxSize(FEATURED_SLIDES_MAX)
   @ValidateNested({ each: true }) @Type(() => FeaturedSlideDto)

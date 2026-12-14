@@ -33,12 +33,18 @@ export interface ContactAndSocials {
  * One-time welcome on the guest's first visit: a short story and a carousel of the services beyond
  * lodging. Slides reuse [FeaturedSlide]; [headline] may contain `{firstName}`.
  */
-export interface WelcomeModal {
+export interface WelcomeModal extends WelcomeCopy {
   enabled: boolean;
+  slides: FeaturedSlide[];
+  /** ADR-015: the copy PACKAGE (VPO) stays read; an empty field falls back to the general copy. */
+  packageCopy: WelcomeCopy;
+}
+
+/** The words of the welcome: eyebrow, headline (may contain `{firstName}`) and story. */
+export interface WelcomeCopy {
   eyebrow: LocalizedText;
   headline: LocalizedText;
   story: LocalizedText;
-  slides: FeaturedSlide[];
 }
 
 /** Guest Home content set by HOST_ADMIN (ResortSettings.portalContent). Empty = not configured. */
@@ -60,6 +66,10 @@ export const FEATURED_SLIDES_MAX = 12;
 
 const emptyText = (): LocalizedText => ({ en: '', es: '' });
 
+export function emptyWelcomeCopy(): WelcomeCopy {
+  return { eyebrow: emptyText(), headline: emptyText(), story: emptyText() };
+}
+
 export function emptyPortalContent(): PortalContent {
   return {
     welcomeTitle: emptyText(),
@@ -74,7 +84,7 @@ export function emptyPortalContent(): PortalContent {
       messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
       spotify: '', footerFinePrint: emptyText(),
     },
-    welcomeModal: { enabled: false, eyebrow: emptyText(), headline: emptyText(), story: emptyText(), slides: [] },
+    welcomeModal: { enabled: false, ...emptyWelcomeCopy(), slides: [], packageCopy: emptyWelcomeCopy() },
   };
 }
 
@@ -88,7 +98,11 @@ export interface PortalContentInput
   mapDirections?: Input<MapDirections>;
   featuredSlides?: SlideInput[];
   contactAndSocials?: Input<ContactAndSocials>;
-  welcomeModal?: Omit<Input<WelcomeModal>, 'slides' | 'enabled'> & { enabled?: boolean; slides?: SlideInput[] };
+  welcomeModal?: Omit<Input<WelcomeModal>, 'slides' | 'enabled' | 'packageCopy'> & {
+    enabled?: boolean;
+    slides?: SlideInput[];
+    packageCopy?: Input<WelcomeCopy>;
+  };
 }
 
 const trimText = (value: TextInput): LocalizedText => ({ en: value?.en?.trim() ?? '', es: value?.es?.trim() ?? '' });
@@ -117,13 +131,11 @@ export function normalizePortalContent(input: PortalContentInput): PortalContent
 function normalizeWelcome(modal: PortalContentInput['welcomeModal']): WelcomeModal {
   const slides = (modal?.slides ?? []).map(normalizeSlide);
   assertUniqueSlideIds(slides);
-  return {
-    enabled: modal?.enabled === true,
-    eyebrow: trimText(modal?.eyebrow),
-    headline: trimText(modal?.headline),
-    story: trimText(modal?.story),
-    slides,
-  };
+  return { enabled: modal?.enabled === true, ...normalizeCopy(modal), slides, packageCopy: normalizeCopy(modal?.packageCopy) };
+}
+
+function normalizeCopy(copy: Input<WelcomeCopy> | undefined): WelcomeCopy {
+  return { eyebrow: trimText(copy?.eyebrow), headline: trimText(copy?.headline), story: trimText(copy?.story) };
 }
 
 function normalizeSlide(slide: SlideInput): FeaturedSlide {

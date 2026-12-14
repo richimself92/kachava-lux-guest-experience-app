@@ -104,4 +104,7 @@ class GuestTrip {
 
   /// The guest may cancel only before the resort sends it to the provider.
   bool get isInitial => status == 'REQUESTED';
+
+  /// Still in progress (not completed nor cancelled).
+  bool get isOpen => status != 'COMPLETED' && status != 'CANCELLED';
 }
