@@ -428,9 +428,21 @@ class L10n {
   String dayDate(DateTime day) =>
       '${(es ? _weekdaysEs : _weekdaysEn)[day.weekday - 1]} ${date(day)}';
 
-  /// "7 PM" / "19:00" style is kept as 24h HH:mm in both languages.
-  String clock(DateTime wall) =>
-      '${wall.hour.toString().padLeft(2, '0')}:${wall.minute.toString().padLeft(2, '0')}';
+  /// A wall clock time as "3:00 PM" in both languages (never 24-hour time).
+  String clock(DateTime wall) => _twelveHour(wall.hour, wall.minute);
+
+  /// A `HH:mm` wire time as "3:00 PM"; anything else is shown as given.
+  String time(String hhmm) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm.trim());
+    final hour = int.tryParse(match?.group(1) ?? '');
+    final minute = int.tryParse(match?.group(2) ?? '');
+    if (hour == null || minute == null || hour > 23 || minute > 59) return hhmm;
+    return _twelveHour(hour, minute);
+  }
+
+  static String _twelveHour(int hour, int minute) =>
+      '${hour % 12 == 0 ? 12 : hour % 12}:${minute.toString().padLeft(2, '0')} '
+      '${hour < 12 ? 'AM' : 'PM'}';
 
   /// A pickup time, with its day when it is not the flight's day ("22:00 · Dec 3").
   String pickupLabel(DateTime wall, DateTime? flightDay) =>

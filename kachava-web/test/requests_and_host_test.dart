@@ -53,7 +53,7 @@ void main() {
       await _tab(tester, 'Requests');
       expect(find.text('My requests'), findsOneWidget);
       expect(find.text('1.4 Svc spa'), findsOneWidget);
-      expect(find.text('Wed Nov 4 · 19:00 · 2 guests'), findsOneWidget);
+      expect(find.text('Wed Nov 4 · 7:00 PM · 2 guests'), findsOneWidget);
       expect(find.text('Confirmed'), findsOneWidget);
       expect(find.text('On the way'), findsOneWidget);
       expect(find.text('EN_ROUTE'), findsNothing);

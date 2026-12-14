@@ -67,7 +67,7 @@ void main() {
         _inCard(
             'order:stock', find.text('2 × Mineral water, 1 × Artisan bread')),
         findsOneWidget);
-    expect(_inCard('order:stock', find.text('Ordered Mon Nov 2 · 04:00')),
+    expect(_inCard('order:stock', find.text('Ordered Mon Nov 2 · 4:00 AM')),
         findsOneWidget);
     await _open(tester, 'order:stock');
     expect(_inSheet('order:stock', find.text('2 × Mineral water')),
@@ -164,14 +164,14 @@ void main() {
       (tester) async {
     await _requests(
         tester, FakeGuestApi(catalog: fullCatalog(), trips: [tripJson('t1')]));
-    expect(_inCard('trip:t1', find.text('Tue Nov 3 · 14:30 · 3 guests')),
+    expect(_inCard('trip:t1', find.text('Tue Nov 3 · 2:30 PM · 3 guests')),
         findsOneWidget);
     expect(
         _inCard('trip:t1', find.text('Flight AA 1482 · CUN')), findsOneWidget);
     expect(_inCard('trip:t1', find.text('Received')), findsOneWidget);
     expect(find.byKey(const Key('trip-driver')), findsNothing);
     await _open(tester, 'trip:t1');
-    expect(_inSheet('trip:t1', find.text('Tue Nov 3 · 14:30 · 3 guests')),
+    expect(_inSheet('trip:t1', find.text('Tue Nov 3 · 2:30 PM · 3 guests')),
         findsOneWidget);
     expect(find.byKey(const Key('trip-driver')), findsNothing,
         reason: 'no driver before confirmation');

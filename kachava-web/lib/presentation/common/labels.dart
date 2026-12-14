@@ -29,7 +29,7 @@ String taskName(L10n l10n, JourneyTask task) {
 String taskTitle(L10n l10n, JourneyTask task) =>
     '${task.number} ${taskName(l10n, task)}';
 
-/// One-line summary for a done task, e.g. "Thu Nov 6 · 14:10 · AA 1482".
+/// One-line summary for a done task, e.g. "Thu Nov 6 · 2:10 PM · AA 1482".
 String taskSummary(L10n l10n, JourneyTask task) {
   if (task.ownArrangement) return l10n.ownTransport;
   final r = task.doneBy;
@@ -38,7 +38,7 @@ String taskSummary(L10n l10n, JourneyTask task) {
   if (trip != null) {
     return [
       if (r.day != null) l10n.dayDate(r.day!),
-      if (r.time.isNotEmpty) r.time,
+      if (r.time.isNotEmpty) l10n.time(r.time),
       if (trip.flightNumber.isNotEmpty) trip.flightNumber,
     ].join(' · ');
   }
@@ -61,8 +61,8 @@ String requestName(L10n l10n, GuestRequest r) {
   return l10n.requestFallback;
 }
 
-/// "Thu Nov 4 · 19:00 · 2 guests"; an order without a schedule reads
-/// "Ordered Mon Nov 2 · 09:30" (resort time).
+/// "Thu Nov 4 · 7:00 PM · 2 guests"; an order without a schedule reads
+/// "Ordered Mon Nov 2 · 9:30 AM" (resort time).
 String requestWhen(L10n l10n, GuestRequest r) {
   final ordered = r.sortAt;
   if (r.kind == RequestKind.order && r.day == null && ordered != null) {
@@ -72,7 +72,7 @@ String requestWhen(L10n l10n, GuestRequest r) {
   }
   return [
     if (r.day != null) l10n.dayDate(r.day!),
-    if (r.time.isNotEmpty) r.time,
+    if (r.time.isNotEmpty) l10n.time(r.time),
     if (r.people > 0) l10n.guests(r.people),
   ].join(' · ');
 }

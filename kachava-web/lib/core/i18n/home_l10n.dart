@@ -33,14 +33,8 @@ extension HomeL10n on L10n {
     'domingo', //
   ];
 
-  /// Resort `HH:mm` as "3:00 PM" (EN) or "15:00" (ES).
-  String stayTime(String hhmm) {
-    final parts = hhmm.split(':');
-    final hour = int.tryParse(parts.first);
-    if (es || hour == null || parts.length < 2) return hhmm;
-    final h12 = hour % 12 == 0 ? 12 : hour % 12;
-    return '$h12:${parts[1]} ${hour < 12 ? 'AM' : 'PM'}';
-  }
+  /// Resort `HH:mm` check-in / check-out time as "3:00 PM".
+  String stayTime(String hhmm) => time(hhmm);
 
   // Check-in / check-out
   String get expediteCheckIn =>

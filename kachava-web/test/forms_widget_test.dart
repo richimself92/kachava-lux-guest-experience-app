@@ -277,7 +277,7 @@ void main() {
       await tester.enterText(
           find.byKey(const Key('booking-notes')), 'Anniversary');
       await _primary(tester);
-      expect(find.text('Nov 3 · 16:00 · 2 guests'), findsOneWidget);
+      expect(find.text('Nov 3 · 4:00 PM · 2 guests'), findsOneWidget);
       await _primary(tester);
       expect(api.writes.single.$2, {
         'serviceId': 'spa',
@@ -449,7 +449,7 @@ void main() {
           tester,
           PreferenceForm(
               controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
-      expect(find.text('Change until Nov 2, 00:00'), findsOneWidget);
+      expect(find.text('Change until Nov 2, 12:00 AM'), findsOneWidget);
       await tester.tap(find.byKey(const Key('choice-firm')));
       await tester.pump();
       await _primary(tester);
@@ -619,7 +619,7 @@ void main() {
               presetType: TripType.arrival,
               core: CoreTask.flight));
       await _pickDay(tester, const Key('trip-date'), '3');
-      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
       await _primary(tester);
       await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
       await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1482');
@@ -636,7 +636,7 @@ void main() {
       expect(find.byKey(const Key('trip-hero')), findsOneWidget);
       expect(find.bySemanticsLabel('Photo trip1'), findsOneWidget);
       await _pickDay(tester, const Key('trip-date'), '3');
-      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
       await _primary(tester);
       expect(find.text('Step 2 of 4'), findsOneWidget);
       expect(find.byKey(const Key('trip-hero')), findsNothing);
@@ -648,7 +648,7 @@ void main() {
       await _primary(tester);
       expect(find.text('Required'), findsNWidgets(2));
       await _pickDay(tester, const Key('trip-date'), '3');
-      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
       await _primary(tester);
       expect(find.text('Step 2 of 4'), findsOneWidget);
       expect(find.text('CUN'), findsOneWidget,
@@ -665,7 +665,7 @@ void main() {
       await tester.pump();
       await _primary(tester);
       expect(find.text('Step 4 of 4'), findsOneWidget);
-      expect(find.text('Nov 3 · 14:30 · CUN'), findsOneWidget);
+      expect(find.text('Nov 3 · 2:30 PM · CUN'), findsOneWidget);
       expect(find.text('\$85 USD'), findsOneWidget);
       await _primary(tester);
       expect(api.writes.single.$1, 'trip');
@@ -683,7 +683,7 @@ void main() {
         (tester) async {
       await openTrip(tester);
       await _pickDay(tester, const Key('trip-date'), '3');
-      await _pickFromMenu(tester, const Key('trip-time'), '14:30');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
       await _primary(tester);
       await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
       await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1');
@@ -724,20 +724,20 @@ void main() {
               presetType: TripType.departure));
       expect(find.text('FLIGHT TIME'), findsOneWidget);
       await _pickDay(tester, const Key('trip-date'), '8');
-      await _pickFromMenu(tester, const Key('trip-time'), '14:00');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:00 PM');
       await _primary(tester);
       await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
       await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 2');
-      expect(find.text('09:00'), findsOneWidget, reason: 'CUN: flight − 5 h');
+      expect(find.text('9:00 AM'), findsOneWidget, reason: 'CUN: flight − 5 h');
       await tester.tap(find.text('Domestic'));
       await tester.pumpAndSettle();
-      expect(find.text('10:00'), findsOneWidget, reason: 'domestic: − 4 h');
-      await _pickFromMenu(tester, const Key('trip-pickup'), '09:30');
+      expect(find.text('10:00 AM'), findsOneWidget, reason: 'domestic: − 4 h');
+      await _pickFromMenu(tester, const Key('trip-pickup'), '9:30 AM');
       await _primary(tester);
       await tester.tap(find.byKey(const Key('vehicle-suv')));
       await tester.pump();
       await _primary(tester);
-      expect(find.text('Pickup at your villa · 09:30'), findsOneWidget);
+      expect(find.text('Pickup at your villa · 9:30 AM'), findsOneWidget);
       await _primary(tester);
       final body = api.writes.single.$2! as Map;
       expect(body['pickupAt'], '2026-11-08T09:30');

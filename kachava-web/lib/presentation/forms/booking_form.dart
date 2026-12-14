@@ -246,7 +246,7 @@ class _BookingFormState extends State<BookingForm> {
                         for (final s in slots)
                           ChoiceChip(
                             key: Key('slot-${s.start}'),
-                            label: Text(s.start),
+                            label: Text(l10n.time(s.start)),
                             selected: _draft.time == s.start,
                             onSelected: (_) =>
                                 setState(() => _draft.time = s.start),
@@ -307,7 +307,9 @@ class _BookingFormState extends State<BookingForm> {
         menuMaxHeight: 320,
         items: [
           for (final s in slots)
-            DropdownMenuItem(value: s.start, child: Text(s.start)),
+            DropdownMenuItem(
+                value: s.start,
+                child: Text(widget.controller.l10n.time(s.start))),
         ],
         onChanged: (v) => setState(() => _draft.time = v ?? ''),
       );
@@ -355,7 +357,7 @@ class _BookingFormState extends State<BookingForm> {
     final item = widget.service.items.where((i) => i.id == _itemId).firstOrNull;
     final line = [
       if (_draft.day != null) l10n.date(_draft.day!),
-      if (_draft.time.isNotEmpty) _draft.time,
+      if (_draft.time.isNotEmpty) l10n.time(_draft.time),
       if (_draft.guests > 0) l10n.guests(_draft.guests),
     ].join(' · ');
     return [

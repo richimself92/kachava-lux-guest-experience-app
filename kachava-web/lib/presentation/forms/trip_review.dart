@@ -31,7 +31,7 @@ class TripReview extends StatelessWidget {
 
   String get _when => [
         if (draft.day != null) l10n.date(draft.day!),
-        draft.time,
+        l10n.time(draft.time),
         if (draft.type.isAirport) draft.airport ?? '',
       ].where((s) => s.isNotEmpty).join(' · ');
 

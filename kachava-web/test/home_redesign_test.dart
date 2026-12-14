@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.byKey(const Key('lang-es')));
     await tester.pumpAndSettle();
     expect(find.text('03 nov · martes'), findsOneWidget);
-    expect(find.text('15:00'), findsOneWidget);
+    expect(find.text('3:00 PM'), findsOneWidget);
     await unmount(tester);
   });
 
