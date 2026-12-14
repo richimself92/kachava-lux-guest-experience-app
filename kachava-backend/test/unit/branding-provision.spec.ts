@@ -16,6 +16,7 @@ import { ServiceRefs } from '../../src/provisioning/branding-catalog-step';
 import { CreateVillaDto, VillaWifiDto } from '../../src/modules/villas/villa.dto';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
 import { BRANDING_SETTINGS } from '../../src/provisioning/branding/settings.data';
+import { ITEM_PHOTOS } from '../../src/provisioning/branding/photos.data';
 import { BRANDING_VILLA_WIFI, BRANDING_VILLAS } from '../../src/provisioning/branding/villas.data';
 import {
   matchService,
@@ -393,6 +394,20 @@ describe('Branding data: in-villa menus (2026-12-13)', () => {
       expect(errorsOf(CreateItemDto, item)).toEqual([]);
     },
   );
+
+  it('test_aromas_areTheOfficialScents_withPhotos_andTheirBottleForHousekeeping', () => {
+    expect(AROMA_ITEMS.find((i) => i.sku === 'AROMA-MOON-RITUAL')?.description).toEqual({
+      en: 'Warm amber and pink pepper layered over rose, jasmine, cardamom, vanilla, and incense—an enveloping, sensual evening ritual.',
+      es: 'Ámbar cálido y pimienta rosa sobre notas de rosa, jazmín, cardamomo, vainilla e incienso; un ritual nocturno envolvente y sensual.',
+    });
+    expect(AROMA_ITEMS.find((i) => i.sku === 'AROMA-SACRED-NIGHT')?.description?.en).toMatch(/^Artisanal mezcal and rich oud/);
+    const notes = byKey('sleep-aromatherapy').service.operation?.internalInstructions ?? '';
+    for (const bottle of ['Moon Ritual = Red Bird', 'Silent Jungle = Mist Forest', 'Soft Dreams = Noctua', 'Still Waters = Waterfalls', 'Sacred Night = Titán']) {
+      expect(notes).toContain(bottle);
+    }
+    expect(Object.keys(ITEM_PHOTOS['sleep-aromatherapy'] ?? {}).sort()).toEqual(AROMA_ITEMS.map((i) => i.sku).sort());
+    expect(ITEM_PHOTOS['sleep-aromatherapy']['AROMA-SOFT-DREAMS'].file).toBe('services/aromatherapy/warm-spa-botanicals-by-the-bedside.jpg');
+  });
 
   it('test_pillowAndAromaMenus_areTheOfficialNames', () => {
     expect(PILLOW_ITEMS.map((i) => i.name.en)).toEqual(['Soft Embrace', 'Kachava Contour Memory Foam Pillow']);

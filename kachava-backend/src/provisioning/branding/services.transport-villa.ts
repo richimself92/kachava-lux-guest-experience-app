@@ -1,5 +1,5 @@
 import { PRESTOCKING_ITEMS, PRESTOCKING_QUESTIONS, PRESTOCKING_QUOTE_NOTE } from './prestocking-official.data';
-import { AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from './in-villa-items.data';
+import { AROMA_BOTTLES, AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from './in-villa-items.data';
 import { ProvisionedService } from './branding.types';
 import { bookingForm, included, inclusion, item, onRequest, service } from './service-builders';
 
@@ -55,7 +55,7 @@ export const IN_VILLA_SERVICES: ProvisionedService[] = [
     name: ['Nightly Sleep Well Aromatherapy', 'Aromaterapia nocturna Sleep Well'],
     short: ['A calming scent at turndown every night', 'Un aroma relajante en el servicio de cortesía cada noche'],
     items: AROMA_ITEMS },
-  preference(20)),
+  { ...preference(20), operation: { internalInstructions: AROMA_BOTTLES } }),
   service({ key: 'housekeeping-schedule', order: 30,
     name: ['Housekeeping & Turndown Schedule', 'Horario de limpieza y servicio de cortesía'],
     short: ['Tell us when to refresh your villa', 'Dinos cuándo arreglar tu villa'] },

@@ -26,6 +26,7 @@ const GYM = 'amenities/gym';
 const RUINS = 'services/maya-ruins';
 const GOLF = 'services/PGA_RIVIERAMAYA';
 const MASSAGE = 'services/invilla_massage';
+const AROMA = 'services/aromatherapy';
 
 /**
  * The curated covers and galleries, by service provisioning key. Only services with photos of
@@ -148,6 +149,13 @@ export const SERVICE_PHOTOS: Record<string, PhotoSet> = {
  * session). Dishes without a photo of their own are left out: no stand-in photos.
  */
 export const ITEM_PHOTOS: Record<string, Record<string, PhotoSpec>> = {
+  'sleep-aromatherapy': {
+    'AROMA-MOON-RITUAL': photo(`${AROMA}/golden-amber-spa-ritual.jpg`, 'Amber, rose, pink pepper and incense by candlelight', 'Ámbar, rosa, pimienta rosa e incienso a la luz de las velas'),
+    'AROMA-SILENT-JUNGLE': photo(`${AROMA}/moonlit-spa-ritual-still-life.jpg`, 'Reed diffuser and botanical woods facing the jungle at dusk', 'Difusor de varitas y maderas botánicas frente a la selva al anochecer'),
+    'AROMA-SOFT-DREAMS': photo(`${AROMA}/warm-spa-botanicals-by-the-bedside.jpg`, 'Lavender, eucalyptus, chamomile and sandalwood by the bed', 'Lavanda, eucalipto, manzanilla y sándalo junto a la cama'),
+    'AROMA-STILL-WATERS': photo(`${AROMA}/luxury-villa-incense-still-life.jpg`, 'White florals and rose by the lit pool', 'Flores blancas y rosa junto a la alberca iluminada'),
+    'AROMA-SACRED-NIGHT': photo(`${AROMA}/twilight-spa-ritual-still-life.jpg`, 'Dark stone, amber candlelight and incense at night', 'Piedra oscura, luz de vela ámbar e incienso de noche'),
+  },
   breakfast: {
     'BREAKFAST-TROPICAL-GARDEN': photo(`${FOOD}/22092026-A7403868.jpg`, 'Tropical fruit plate with dragon fruit, kiwi and berries', 'Plato de fruta tropical con pitaya, kiwi y frutos rojos'),
     'BREAKFAST-BAKERY-BASKET': photo(`${FOOD}/22092026-A7403927.jpg`, 'Croissants and a chocolate muffin on a wooden stand', 'Croissants y muffin de chocolate en base de madera'),

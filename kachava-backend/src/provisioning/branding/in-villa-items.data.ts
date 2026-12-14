@@ -25,28 +25,33 @@ export const PILLOW_ITEMS: ItemSpec[] = [
   ]),
 ];
 
+/** The 5 official scents (owner, 2026-12-14); the provider bottle of each is in the service's staff notes. */
 export const AROMA_ITEMS: ItemSpec[] = [
   spec('AROMA-MOON-RITUAL', 1, ['Moon Ritual', 'Moon Ritual'], [
-    'A calm, enveloping scent to close the day under the moon.',
-    'Un aroma sereno y envolvente para cerrar el día bajo la luna.',
+    'Warm amber and pink pepper layered over rose, jasmine, cardamom, vanilla, and incense—an enveloping, sensual evening ritual.',
+    'Ámbar cálido y pimienta rosa sobre notas de rosa, jazmín, cardamomo, vainilla e incienso; un ritual nocturno envolvente y sensual.',
   ]),
   spec('AROMA-SILENT-JUNGLE', 2, ['Silent Jungle', 'Silent Jungle'], [
-    'The quiet of the Riviera Maya jungle, fresh and green.',
-    'La quietud de la selva de la Riviera Maya, fresca y verde.',
+    'Crisp misty forest foliage and subtle botanical woods inspired by the quiet Mayan jungle at dusk—fresh, grounding, and deeply restorative.',
+    'Follaje fresco de bosque húmedo y maderas botánicas inspiradas en la quietud de la selva maya al anochecer; una esencia pura, serena y restauradora.',
   ]),
   spec('AROMA-SOFT-DREAMS', 3, ['Soft Dreams', 'Soft Dreams'], [
-    'A soft, gentle note to drift into a restful sleep.',
-    'Una nota suave y delicada para entregarte a un sueño reparador.',
+    'Gentle lavender, eucalyptus, and cool mint softened by chamomile, geranium, and warm sandalwood—crafted to quiet the mind for deep, restorative sleep.',
+    'Suave lavanda, eucalipto y menta fresca suavizados con manzanilla, geranio y sándalo cálido; creada para calmar la mente y favorecer un descanso profundo.',
   ]),
   spec('AROMA-STILL-WATERS', 4, ['Still Waters', 'Still Waters'], [
-    'Clean and airy, like still water at dusk.',
-    'Limpio y ligero, como agua en calma al atardecer.',
+    'Pure aquatic florals blending muguet, neroli, and ylang-ylang with fresh melon, rose, sandalwood, and soft musk for a serene, airy sanctuary.',
+    'Esencia floral acuática con muguet, neroli e ylang-ylang, equilibrada con melón fresco, rosa, sándalo y almizcle suave para un ambiente puro y sereno.',
   ]),
   spec('AROMA-SACRED-NIGHT', 5, ['Sacred Night', 'Sacred Night'], [
-    'Warm and grounding, a quiet ritual for the night.',
-    'Cálido y profundo, un ritual sereno para la noche.',
+    'Artisanal mezcal and rich oud wood balanced with bergamot, amber, jasmine, birch, leather, and moss—a bold, grounding signature for tranquil nights.',
+    'Mezcal artesanal y madera de oud equilibrados con bergamota, ámbar, jazmín, abedul, cuero y musgo; una fragancia nocturna sofisticada y de gran carácter.',
   ]),
 ];
+
+/** Housekeeping: the provider bottle behind each scent (staff-only). */
+export const AROMA_BOTTLES =
+  'Bottle to use: Moon Ritual = Red Bird · Silent Jungle = Mist Forest · Soft Dreams = Noctua · Still Waters = Waterfalls · Sacred Night = Titán.';
 
 const BAR = {
   sparkling: 'Champagne & Sparkling | Champaña y espumosos',
