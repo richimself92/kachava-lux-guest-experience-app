@@ -1,4 +1,5 @@
 import { BookingChannel } from '../pms/booking-origin';
+import type { ReservationSource } from '../stays/reservation-source';
 import {
   ConciergeMessage,
   ConciergeRequest,
@@ -51,6 +52,8 @@ export interface StayPageQuery {
   villaId?: string;
   /** Booking origin channel; MANUAL = created in Kachava (no Cloudbeds link). */
   origin?: BookingChannel;
+  /** Reservation source (ADR-015). */
+  source?: ReservationSource;
   from?: string;
   to?: string;
   q?: string;

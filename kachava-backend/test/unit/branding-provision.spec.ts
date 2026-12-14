@@ -213,12 +213,10 @@ describe('Branding data: service catalog', () => {
     expect(local.service.packageInclusions ?? []).toEqual([]);
   });
 
-  it('test_airportTransfers_standardAndLuxuryInclusions', () => {
-    expect(byKey('airport-standard').service.packageInclusions).toEqual([
-      expect.objectContaining({ ratePlan: 'STANDARD', quantity: 1 }),
-    ]);
+  it('test_airportTransfers_onlyVpoIncludesOne_luxury_noStandardSourceDoes', () => {
+    expect(byKey('airport-standard').service.packageInclusions ?? []).toEqual([]);
     expect(byKey('airport-luxury').service.packageInclusions).toEqual([
-      expect.objectContaining({ ratePlan: 'VPO', quantity: 1 }),
+      expect.objectContaining({ source: 'DIRECT_VPO', quantity: 1 }),
     ]);
     expect(byKey('airport-standard').service.usageType).toBe('TRIP');
   });
@@ -232,7 +230,7 @@ describe('Branding data: service catalog', () => {
       expect(m.items.map((i) => [i.priceUSD, i.name.en])).toEqual([[145, '60 min'], [195, '90 min']]);
       expect(m.service.availability?.minLeadHours).toBe(24);
       expect(m.service.packageInclusions).toEqual([
-        { ratePlan: 'VPO', quantity: 2, perNight: false, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: null },
+        { source: 'DIRECT_VPO', quantity: 2, perNight: false, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: null },
       ]);
       expect(m.inclusionItemSku).toBe(m.items[0].sku);
     }
@@ -263,16 +261,17 @@ describe('Branding data: service catalog', () => {
     expect(breakfast.service.pricing.mode).not.toBe('INCLUDED');
   });
 
-  it('test_vpoInclusions_breakfastYachtGrillGolf_andBeachClubIncluded', () => {
-    expect(byKey('breakfast').service.packageInclusions).toEqual([
-      expect.objectContaining({ ratePlan: 'VPO', quantity: 1, perNight: true }),
-    ]);
+  it('test_sourceInclusions_breakfastForOtaAgencyAndVpo_yachtGrillGolfForVpo_beachClubForAll', () => {
+    expect(byKey('breakfast').service.packageInclusions).toEqual(
+      (['OTA', 'MARKETING_AGENCY', 'DIRECT_VPO'] as const).map((source) =>
+        expect.objectContaining({ source, quantity: 1, perNight: true })),
+    );
     expect(byKey('fire-and-gather').service.packageInclusions).toEqual([
-      expect.objectContaining({ ratePlan: 'VPO', quantity: 1, perNight: false }),
+      expect.objectContaining({ source: 'DIRECT_VPO', quantity: 1, perNight: false }),
     ]);
-    expect(byKey('yacht').service.packageInclusions).toEqual([expect.objectContaining({ ratePlan: 'VPO', quantity: 1 })]);
+    expect(byKey('yacht').service.packageInclusions).toEqual([expect.objectContaining({ source: 'DIRECT_VPO', quantity: 1 })]);
     expect(byKey('golf').service.packageInclusions).toEqual([
-      expect.objectContaining({ ratePlan: 'VPO', quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' }),
+      expect.objectContaining({ source: 'DIRECT_VPO', quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' }),
     ]);
     expect(byKey('beach-club').service.pricing.mode).toBe('INCLUDED');
     // Fire & Gather is an EXPERIENCE (the kind of a service cannot change) listed under Dining.

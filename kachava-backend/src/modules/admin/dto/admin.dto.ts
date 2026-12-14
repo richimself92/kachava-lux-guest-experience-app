@@ -1,3 +1,5 @@
+import { StaySourceFieldsDto } from '../../reservations/stay-source.dto';
+import { RESERVATION_SOURCES, ReservationSource } from '../../../domain/stays/reservation-source';
 import { BOOKING_CHANNELS, BookingChannel } from '../../../domain/pms/booking-origin';
 import {
   IsEmail,
@@ -49,7 +51,7 @@ export class AdminLoginDto {
 }
 
 /** A reservation references an existing villa and uses ISO calendar dates. */
-export class CreateReservationDto {
+export class CreateReservationDto extends StaySourceFieldsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(SHORT_TEXT_MAX)
@@ -77,7 +79,7 @@ export class CreateReservationDto {
   @Max(50)
   guestsCount?: number;
 
-  /** STANDARD when absent. */
+  /** Legacy: VPO = DIRECT_VPO, STANDARD = DIRECT_STANDARD; use `source` (DIRECT_STANDARD when both are absent). */
   @IsOptional()
   @IsIn(RATE_PLANS)
   ratePlan?: RatePlan;
@@ -149,6 +151,11 @@ export class StayListQueryDto extends ListQueryDto {
   @IsOptional()
   @IsIn(BOOKING_CHANNELS)
   origin?: BookingChannel;
+
+  /** Reservation source (ADR-015): what the stay includes. */
+  @IsOptional()
+  @IsIn(RESERVATION_SOURCES)
+  source?: ReservationSource;
 
   @IsOptional()
   @Matches(ISO_DATE_PATTERN, { message: 'from must be an ISO date (YYYY-MM-DD)' })

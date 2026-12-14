@@ -1,5 +1,6 @@
 import { RatePlan } from '../catalog/catalog.models';
 import { PackageEntitlement, rebuildPackageEntitlements } from './package-entitlements';
+import { StaySource } from './reservation-source';
 import { BusinessRuleError } from '../domain-errors';
 import { StayAggregate, StayLifecycleStatus } from '../models/domain.models';
 import { isOpenStay } from './open-requests';
@@ -25,10 +26,12 @@ export interface StayAdminPatch {
   language?: string | null;
   wifi?: { ssid?: string; password?: string };
   ratePlan?: RatePlan;
+  /** Staff-chosen reservation source (ADR-015); `ratePlan` follows it. */
+  source?: StaySource;
   adultsCount?: number;
   childrenUnder3Count?: number;
   reservationCode?: string;
-  /** Fresh entitlements of the new rate plan (built from the catalog by the caller). */
+  /** Fresh entitlements of the new source, or a staff override (usage of the same service is kept). */
   packageEntitlements?: PackageEntitlement[];
 }
 
@@ -91,6 +94,7 @@ export function applyStayAdminPatch(stay: StayAggregate, patch: StayAdminPatch, 
 /** Rate plan (entitlements rebuilt keeping usage), party split and reservation code. */
 function applyCommercialPatch(next: StayAggregate, patch: StayAdminPatch): void {
   if (patch.ratePlan !== undefined) next.ratePlan = patch.ratePlan;
+  if (patch.source) next.source = patch.source;
   if (patch.packageEntitlements) {
     next.packageEntitlements = rebuildPackageEntitlements(next.packageEntitlements ?? [], patch.packageEntitlements);
   }

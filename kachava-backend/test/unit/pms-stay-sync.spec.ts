@@ -201,6 +201,23 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     expect(plan.next?.pms?.origin).toEqual(origin);
   });
 
+  it('test_sync_givesTheStayItsReservationSource', () => {
+    const ota = planStaySync(linkedStay(), reservation({ sourceID: 'ss-1', sourceName: 'Airbnb' }), { at: AT, datesOverlap: false });
+    expect(ota.next?.source).toEqual({ source: 'OTA', otaChannel: 'AIRBNB', agencyName: null, needsReview: false, setByStaff: false });
+
+    const unknown = planStaySync(linkedStay(), reservation(), { at: AT, datesOverlap: false });
+    expect(unknown.next?.source).toMatchObject({ source: 'DIRECT_STANDARD', needsReview: true });
+  });
+
+  it('test_aSourceSetByStaff_isKept_andTheVpoRateStillMovesAnUnsetStay', () => {
+    const staff = { source: 'MARKETING_AGENCY' as const, otaChannel: null, agencyName: 'Lux Travel', needsReview: false, setByStaff: true };
+    const kept = planStaySync(linkedStay({ source: staff }), reservation({ sourceID: 'ss-1', sourceName: 'Expedia' }), { at: AT, datesOverlap: false });
+    expect(kept.next?.source).toEqual(staff);
+
+    const vpo = planStaySync(linkedStay(), { ...reservation(), ratePlan: 'VPO' }, { at: AT, datesOverlap: false });
+    expect(vpo.next).toMatchObject({ ratePlan: 'VPO', source: { source: 'DIRECT_VPO' } });
+  });
+
   it('test_canceledPreArrival_cancelsWithCloudbedsReason', () => {
     const plan = planStaySync(linkedStay(), reservation({ status: 'canceled' }), { at: AT, datesOverlap: false });
 

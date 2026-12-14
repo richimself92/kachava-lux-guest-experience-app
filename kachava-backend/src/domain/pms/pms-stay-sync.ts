@@ -3,6 +3,8 @@ import { PackageEntitlement, rebuildPackageEntitlements } from '../stays/package
 import { normalizedLastName, stayDateFields } from '../stays/stay-dates';
 import { transitionStay } from '../stays/stay-transitions';
 import { PMS_CANCELED_STATUS, PMS_DATES_OVERLAP, PmsReservation } from './pms.models';
+import { VPO_LABEL } from './booking-origin';
+import { ratePlanOfSource, StaySource, stayReservationSource, syncedSource } from '../stays/reservation-source';
 
 export const PMS_ACTOR = 'Cloudbeds';
 export const PMS_CANCELLATION_REASON = 'Cancelled in Cloudbeds';
@@ -23,7 +25,7 @@ export interface StaySyncContext {
   at: string;
   /** Another open stay of the villa holds one of the reservation's new nights. */
   datesOverlap: boolean;
-  /** Entitlements of the reservation's plan for the nights the stay will have; given when either moves. */
+  /** Entitlements of the reservation's source for the nights the stay will have; given when either moves. */
   packageEntitlements?: PackageEntitlement[];
 }
 
@@ -40,7 +42,7 @@ export function planStaySync(stay: StayAggregate, reservation: PmsReservation, c
   const datesChanged = stay.checkInDate !== reservation.checkIn || stay.checkOutDate !== reservation.checkOut;
   const conflict = datesChanged && ctx.datesOverlap ? PMS_DATES_OVERLAP : null;
   if (datesChanged && !conflict) Object.assign(next, stayDateFields(reservation.checkIn, reservation.checkOut));
-  const planChanged = withRatePlan(next, reservation);
+  const planChanged = withSource(next, reservation);
   if (ctx.packageEntitlements && ((datesChanged && !conflict) || planChanged)) {
     next.packageEntitlements = rebuildPackageEntitlements(next.packageEntitlements ?? [], ctx.packageEntitlements);
   }
@@ -64,11 +66,20 @@ function planCancellation(stay: StayAggregate, reservation: PmsReservation, at: 
 }
 
 /** Cloudbeds wins for the rate plan; true when it moved. */
-function withRatePlan(stay: StayAggregate, reservation: PmsReservation): boolean {
-  const ratePlan = reservation.ratePlan ?? 'STANDARD';
-  if ((stay.ratePlan ?? 'STANDARD') === ratePlan) return false;
-  stay.ratePlan = ratePlan;
-  return true;
+/** The source the reservation gives the stay: the VPO rate wins, then its origin (or the stored one); staff's is kept. */
+export function syncedStaySource(stay: StayAggregate, reservation: PmsReservation): StaySource {
+  const origin = reservation.ratePlan === 'VPO'
+    ? { channel: 'VPO' as const, label: VPO_LABEL }
+    : reservation.origin ?? stay.pms?.origin ?? null;
+  return syncedSource(stay.source, origin);
+}
+
+/** Writes the source and the plan that follows it; true when the source (and so the entitlements) moved. */
+function withSource(stay: StayAggregate, reservation: PmsReservation): boolean {
+  const before = stayReservationSource(stay).source;
+  stay.source = syncedStaySource(stay, reservation);
+  stay.ratePlan = ratePlanOfSource(stay.source.source);
+  return stay.source.source !== before;
 }
 
 function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
@@ -116,7 +127,7 @@ function syncedFields(stay: StayAggregate): string {
   const { name, email, phone } = stay.guestProfile;
   return JSON.stringify([
     name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null, stay.ratePlan ?? 'STANDARD',
-    stay.pms?.origin ?? null, stay.pms?.party ?? null, stay.pms?.childrenToConfirm ?? 0,
+    stay.pms?.origin ?? null, stay.pms?.party ?? null, stay.pms?.childrenToConfirm ?? 0, stayReservationSource(stay).source,
   ]);
 }
 

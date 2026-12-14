@@ -1,4 +1,5 @@
-import { CatalogService, PackageInclusion, RatePlan } from '../catalog/catalog.models';
+import { CatalogService, PackageInclusion } from '../catalog/catalog.models';
+import { ReservationSource } from './reservation-source';
 
 export { RATE_PLANS, RatePlan } from '../catalog/catalog.models';
 
@@ -32,15 +33,15 @@ function unitsOf(service: PackageServiceInput, inclusion: PackageInclusion, nigh
   return service.kind === 'TRANSPORT' ? base * LEGS_PER_ROUND_TRIP : base;
 }
 
-/** The entitlements a stay of `ratePlan` and `nights` gets from the tagged catalog. */
+/** The entitlements a stay from `source` with `nights` gets from the tagged catalog. */
 export function buildPackageEntitlements(
-  ratePlan: RatePlan,
+  source: ReservationSource,
   services: PackageServiceInput[],
   nights: number,
 ): PackageEntitlement[] {
   return services.flatMap((service) =>
     (service.packageInclusions ?? [])
-      .filter((inclusion) => inclusion.ratePlan === ratePlan)
+      .filter((inclusion) => inclusion.source === source)
       .map((inclusion) => ({
         serviceId: service.serviceId,
         itemId: inclusion.itemId ?? null,

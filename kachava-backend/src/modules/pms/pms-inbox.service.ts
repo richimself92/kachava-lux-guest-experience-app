@@ -60,7 +60,8 @@ export class PmsInboxService {
         guestName: reservation.guestName, villaId, checkIn: reservation.checkIn, checkOut: reservation.checkOut,
         // Cloudbeds sends no ages: children wait for the Resort Host (`pms.childrenToConfirm`).
         adultsCount: Math.max(1, reservation.adults), childrenUnder3Count: 0,
-        ratePlan: reservation.ratePlan ?? 'STANDARD', reservationCode: reservationId,
+        // No rate plan: the source (and so the plan) comes from the Cloudbeds origin below.
+        reservationCode: reservationId,
         email: reservation.email ?? undefined, phone: reservation.phone ?? undefined,
       },
       staff,

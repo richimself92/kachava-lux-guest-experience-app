@@ -2,6 +2,7 @@ import { GuestCheckInSettings, Villa } from './models/resort-config.models';
 import { ImageUrlResolver, withImageUrl } from './catalog/catalog-rules';
 import { heroImageOf } from './villas/villa-policy';
 import { toGuestEntitlementViews } from './stays/package-entitlements';
+import { experienceModeOf, stayReservationSource } from './stays/reservation-source';
 import {
   ConciergeMessage,
   ConciergeRequest,
@@ -161,6 +162,9 @@ export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolve
     releaseWaiver: toWaiverView(stay),
     selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
     ratePlan: stay.ratePlan ?? 'STANDARD',
+    /** ADR-015: the source and the experience it opens (no OTA or agency name reaches the guest). */
+    reservationSource: stayReservationSource(stay).source,
+    experienceMode: experienceModeOf(stayReservationSource(stay).source),
     /** Service ids only (no names): the guest app badges catalog services by id. */
     packageEntitlements: toGuestEntitlementViews(stay.packageEntitlements ?? []),
     skippedTaskIds: [...(stay.skippedTaskIds ?? [])],

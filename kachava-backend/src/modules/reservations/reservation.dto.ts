@@ -1,9 +1,10 @@
 import { Type } from 'class-transformer';
 import {
-  IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
+  ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { LANGUAGE_PATTERN, LONG_TEXT_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
 import { RATE_PLANS, RatePlan } from '../../domain/catalog/catalog.models';
+import { STAY_ENTITLEMENTS_MAX, StayEntitlementDto, StaySourceFieldsDto } from './stay-source.dto';
 import { STAY_ACTIONS, StayAction } from '../../domain/stays/stay-transitions';
 import { StayListQueryDto } from '../admin/dto/admin.dto';
 
@@ -24,7 +25,7 @@ export class StayWifiDto {
 }
 
 /** Staff edits of a reservation; `action` moves the status (CANCEL needs `reason`). */
-export class UpdateReservationDto {
+export class UpdateReservationDto extends StaySourceFieldsDto {
   @IsOptional() @IsString() @MaxLength(SHORT_TEXT_MAX)
   resortHostName?: string;
 
@@ -39,10 +40,15 @@ export class UpdateReservationDto {
   @Matches(LANGUAGE_PATTERN, { message: 'language must be a language code such as en or es' })
   language?: string | null;
 
-  /** Rebuilds the package entitlements from the catalog (usage of still-included services is kept). */
+  /** Legacy: VPO = DIRECT_VPO, STANDARD = DIRECT_STANDARD; use `source`. Rebuilds the entitlements. */
   @IsOptional()
   @IsIn(RATE_PLANS)
   ratePlan?: RatePlan;
+
+  /** Staff override of what this stay includes (replaces the list; usage of the same service is kept). */
+  @IsOptional() @IsArray() @ArrayMaxSize(STAY_ENTITLEMENTS_MAX)
+  @ValidateNested({ each: true }) @Type(() => StayEntitlementDto)
+  packageEntitlements?: StayEntitlementDto[];
 
   /** Checked against the villa policy together with the stored (or given) children under 3. */
   @IsOptional()

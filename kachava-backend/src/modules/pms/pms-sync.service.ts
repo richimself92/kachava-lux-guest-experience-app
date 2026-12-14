@@ -2,9 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
 import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
+import { stayReservationSource } from '../../domain/stays/reservation-source';
 import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
-import { planStaySync, StaySyncOutcome, StaySyncPlan } from '../../domain/pms/pms-stay-sync';
+import { planStaySync, StaySyncOutcome, StaySyncPlan, syncedStaySource } from '../../domain/pms/pms-stay-sync';
 import { nightsBetween } from '../../domain/stays/stay-dates';
 import { StayPackageService } from '../admin/stay-package.service';
 import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeVpoRule } from '../../domain/pms/pms.models';
@@ -119,14 +120,14 @@ export class PmsSyncService {
   }
 
   /**
-   * Entitlements of the reservation's plan for the nights the stay will have (its own nights when
-   * the new dates are blocked); none when neither the plan nor the night count moves.
+   * Entitlements of the reservation's source for the nights the stay will have (its own nights when
+   * the new dates are blocked); none when neither the source nor the night count moves.
    */
   private async freshEntitlements(stay: StayAggregate, reservation: PmsReservation, datesOverlap: boolean) {
     const nights = datesOverlap ? stay.nights : nightsBetween(reservation.checkIn, reservation.checkOut);
-    const ratePlan = reservation.ratePlan ?? 'STANDARD';
-    if (nights === stay.nights && ratePlan === (stay.ratePlan ?? 'STANDARD')) return undefined;
-    return this.packages.entitlementsFor(ratePlan, nights);
+    const source = syncedStaySource(stay, reservation).source;
+    if (nights === stay.nights && source === stayReservationSource(stay).source) return undefined;
+    return this.packages.entitlementsFor(source, nights);
   }
 
   /** A Cloudbeds failure is recorded in settings (502); nothing is synced with partial data. */

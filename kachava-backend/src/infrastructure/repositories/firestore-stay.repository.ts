@@ -10,6 +10,7 @@ import { OperationalAlert, StayAggregate, StayLifecycleStatus } from '../../doma
 import { ConversationPageQuery, StayAlertFactory, StayPageQuery } from '../../domain/ports/repository.ports';
 import { conversationSummary } from '../../domain/conversations/conversation-rules';
 import { stayOriginOf } from '../../domain/pms/booking-origin';
+import { stayReservationSource } from '../../domain/stays/reservation-source';
 import { ALERTS_COLLECTION } from './firestore-alert.repository';
 import {
   AggregateStayRepository,
@@ -35,7 +36,9 @@ const ARRIVAL_FIELD = 'checkInDate';
 const DEPARTURE_FIELD = 'checkOutDate';
 /** Derived, storage-only booking origin channel (`origin` filter); absent while a linked stay has none. */
 export const BOOKING_CHANNEL_FIELD = 'bookingChannel';
-const DERIVED_FIELDS = [GUEST_SEARCH_FIELD, LEGACY_CHILD_REFS_FIELD, CONVERSATION_FIELD, BOOKING_CHANNEL_FIELD];
+/** Derived, storage-only reservation source (`source` filter, ADR-015); older stays get it on their next write. */
+export const RESERVATION_SOURCE_FIELD = 'reservationSource';
+const DERIVED_FIELDS = [GUEST_SEARCH_FIELD, LEGACY_CHILD_REFS_FIELD, CONVERSATION_FIELD, BOOKING_CHANNEL_FIELD, RESERVATION_SOURCE_FIELD];
 
 /**
  * Firestore adapter where `stays/{stayId}` is the single source of truth. There is no
@@ -115,6 +118,7 @@ export class FirestoreStayRepository extends AggregateStayRepository {
     if (query.status) filtered = filtered.where('status', '==', query.status);
     if (query.villaId) filtered = filtered.where('villaId', '==', query.villaId);
     if (query.origin) filtered = filtered.where(BOOKING_CHANNEL_FIELD, '==', query.origin);
+    if (query.source) filtered = filtered.where(RESERVATION_SOURCE_FIELD, '==', query.source);
     if (query.q) {
       const keyword = normalizeSearchText(query.q).slice(0, MAX_SEARCH_KEYWORD_LENGTH);
       filtered = filtered.where(GUEST_SEARCH_FIELD, 'array-contains', keyword);
@@ -225,6 +229,7 @@ function toStayDocument(stay: StayAggregate): Record<string, unknown> {
     [GUEST_SEARCH_FIELD]: guestSearchKeywords(stay.guestProfile?.name ?? ''),
     ...(conversation ? { [CONVERSATION_FIELD]: { ...conversation } } : {}),
     ...(channel ? { [BOOKING_CHANNEL_FIELD]: channel } : {}),
+    [RESERVATION_SOURCE_FIELD]: stayReservationSource(stay).source,
   };
 }
 

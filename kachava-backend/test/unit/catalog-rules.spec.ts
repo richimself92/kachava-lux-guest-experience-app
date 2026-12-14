@@ -215,15 +215,17 @@ describe('toGuestCatalogService', () => {
   it('test_guestItem_includedIn_listsThePlansWhoseInclusionNamesThatItem', () => {
     const inclusion = { quantity: 1, perNight: false, choiceGroup: null, choiceOption: null };
     const service = serviceFixture({ packageInclusions: [
-      { ...inclusion, ratePlan: 'VPO', itemId: 'item-vpo' },
-      { ...inclusion, ratePlan: 'STANDARD', itemId: null },
+      { ...inclusion, source: 'DIRECT_VPO', itemId: 'item-vpo' },
+      { ...inclusion, source: 'DIRECT_STANDARD', itemId: null },
     ] });
 
     const items = toGuestCatalogService(
       service, [itemFixture({ itemId: 'item-vpo', order: 1 }), itemFixture({ itemId: 'item-paid', order: 2 })], (p) => p,
     ).items;
 
-    expect(items.map((i) => [i.itemId, i.includedIn])).toEqual([['item-vpo', ['VPO']], ['item-paid', []]]);
+    expect(items.map((i) => [i.itemId, i.includedIn, i.includedInSources])).toEqual([
+      ['item-vpo', ['VPO'], ['DIRECT_VPO']], ['item-paid', [], []],
+    ]);
   });
 });
 

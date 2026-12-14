@@ -14,7 +14,7 @@ export const EXPERIENCE_SERVICES: ProvisionedService[] = [
   service({ key: 'yacht', aliases: ['Kachava Caribe — Private Yacht Experience'], order: 10,
     name: ['Kachava Caribe Private Yacht', 'Yate privado Kachava Caribe'],
     short: ['Four hours aboard a Galeon 470 Sky', 'Cuatro horas a bordo de un Galeon 470 Sky'] },
-  { ...experience(240), pricing: onRequest(), packageInclusions: [inclusion('VPO', 1)] }),
+  { ...experience(240), pricing: onRequest(), packageInclusions: [inclusion('DIRECT_VPO', 1)] }),
   service({ key: 'beach-club', order: 20,
     name: ['Kachava Lux Beach Club by Panamera', 'Kachava Lux Beach Club by Panamera'],
     short: ['Unlimited access during your stay', 'Acceso ilimitado durante tu estancia'] },

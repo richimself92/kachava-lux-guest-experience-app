@@ -82,7 +82,7 @@ function emptyService(kind: ServiceKind): Omit<CatalogService, 'serviceId' | 'se
 
 function normalizeInclusion(inclusion: DeepPartial<PackageInclusion>): PackageInclusion {
   return {
-    ratePlan: inclusion.ratePlan as PackageInclusion['ratePlan'],
+    source: inclusion.source as PackageInclusion['source'],
     quantity: inclusion.quantity ?? 1,
     perNight: inclusion.perNight === true,
     choiceGroup: inclusion.choiceGroup?.trim() || null,

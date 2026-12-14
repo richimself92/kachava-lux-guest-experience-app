@@ -6,7 +6,7 @@ const ADMIN = '/api/v1/admin';
 const CHECK_IN = '2026-12-20';
 const CHECK_OUT = '2026-12-24';
 
-const inclusion = (ratePlan: 'STANDARD' | 'VPO', extra: object = {}) => ({ ratePlan, quantity: 1, ...extra });
+const inclusion = (source: 'DIRECT_STANDARD' | 'DIRECT_VPO', extra: object = {}) => ({ source, quantity: 1, ...extra });
 
 async function post(t: TestApp, path: string, body: object) {
   return request(t.server()).post(`${ADMIN}${path}`).set(await t.adminHeaders()).send(body);
@@ -46,13 +46,13 @@ describe('Villa policy, rate plans and package entitlements', () => {
     t = await createTestApp();
     await ensureResortTimeZone(t);
     await patchSettings(t, TRANSPORT_SETTINGS);
-    yacht = await createBookingService(t, 'Yacht', [inclusion('VPO')]);
-    breakfast = await createBookingService(t, 'Breakfast', [inclusion('VPO', { perNight: true })], 'BREAKFAST');
+    yacht = await createBookingService(t, 'Yacht', [inclusion('DIRECT_VPO')]);
+    breakfast = await createBookingService(t, 'Breakfast', [inclusion('DIRECT_VPO', { perNight: true })], 'BREAKFAST');
     golf = await createBookingService(t, 'Golf', [
-      inclusion('VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' }),
+      inclusion('DIRECT_VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' }),
     ]);
-    lux = await createTransportService(t, { packageInclusions: [inclusion('VPO')] });
-    await createTransportService(t, { name: { en: 'Standard', es: 'Estándar' }, packageInclusions: [inclusion('STANDARD')] });
+    lux = await createTransportService(t, { packageInclusions: [inclusion('DIRECT_VPO')] });
+    await createTransportService(t, { name: { en: 'Standard', es: 'Estándar' }, packageInclusions: [inclusion('DIRECT_STANDARD')] });
     villaId = (await createKuhulVilla(t)).id;
   });
 

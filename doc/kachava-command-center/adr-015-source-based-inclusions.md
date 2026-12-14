@@ -1,0 +1,70 @@
+# ADR-015: What a stay includes depends on where its reservation came from
+
+- Status: accepted (2026-12-14, owner); phase 1 (backend) built on `feat/source-based-inclusions`.
+- Supersedes: inclusions by rate plan (STANDARD / VPO) of the Phase 2 package work.
+- Input: "Kachava Lux — Reservation Source & Inclusions Structure (v2, December 2026)".
+
+## Context
+The team and Matt decided that inclusions follow the **reservation source**, not only the rate plan, and
+that VPO guests and Standard-rate guests need two different guest experiences (all-inclusive vs. à la
+carte). The VPO package now costs $4,949 USD (5 days / 4 nights). That price only appears outside this
+codebase (landing, vpo.kachavalux.com, Master Branding).
+
+## Decision
+- **Four sources** on every stay (`StayRecord.source`):
+  - `OTA`, with the channel `AIRBNB`, `BOOKING_COM`, `EXPEDIA` or `OTHER_OTA`;
+  - `MARKETING_AGENCY`, with the agency name;
+  - `DIRECT_STANDARD`;
+  - `DIRECT_VPO`.
+
+  `ratePlan` is derived from it (`DIRECT_VPO` → VPO, the rest → STANDARD), so everything built on the
+  plan keeps working.
+- **Mapping from Cloudbeds** (`sourceFromOrigin`):
+  - the VPO landing rate gives `DIRECT_VPO`;
+  - `ss-` sources give `OTA`, with the channel read from the source name;
+  - the booking engine (`s-1`) gives `DIRECT_STANDARD`;
+  - any other source (phone, email, walk-in) or no source gives `DIRECT_STANDARD` with
+    `needsReview: true`, because it may be an agency.
+
+  Agencies are set by staff until it is confirmed how Cloudbeds labels them. A source set by staff
+  (`setByStaff`) is never overwritten by the sync.
+- **Inclusions stay data.** `PackageInclusion.source` replaces `ratePlan` on each catalog service, and
+  keeps quantity, `perNight`, `itemId` and the golf-or-massage `choiceGroup`. The Command Center will
+  edit them per service and as a matrix (phase 2): one source of truth.
+- **Snapshot per stay.** A stay copies its source's entitlements when it is created. They are rebuilt
+  when its source or nights change, always keeping what was already used. Staff can override one stay's
+  list (`PATCH /admin/stays/:id` `packageEntitlements`). Later edits of the catalog do not change
+  existing stays. The $0 booking, the decrement and the restore on cancellation are unchanged.
+- **Approved default matrix** (owner, 2026-12-14):
+  - **Every source:** Pillow Menu, Sleep Well Aromatherapy and the Beach Club. Their pricing is
+    INCLUDED, so they need no source rule.
+  - **OTA and MARKETING_AGENCY:** daily breakfast (decision A).
+  - **No standard airport transfer for any source** (decision B).
+  - **DIRECT_VPO:** 1× luxury round trip, daily breakfast, 1× yacht, 1× Fire & Gather, and 2 golf
+    rounds OR 2 × 60-min massages.
+  - **Everything else is an extra for every source**, local transportation included.
+- **Guest-safe:** the guest stay view adds `reservationSource` and `experienceMode`
+  (`PACKAGE` for DIRECT_VPO, `A_LA_CARTE` otherwise), never the OTA or agency name. Guest catalog
+  items add `includedInSources`, next to the derived `includedIn` rate plans.
+- **Lists:** `GET /admin/stays?source=` filters on the derived field `reservationSource`, with the same
+  composite indexes as `bookingChannel`.
+- **Migration:** `npm run migrate:reservation-sources` is a dry run unless `--apply`, and production
+  also needs `--allow-production`.
+  - Stays without a source get the derived one; their entitlements are left as they are.
+  - Catalog inclusions by rate plan convert as follows:
+    - services the provisioner knows take the approved matrix;
+    - any other service converts one to one (VPO → DIRECT_VPO, STANDARD → each Standard source).
+
+## Phases
+1. **Backend:** this document.
+2. **Command Center:** the source on the reservation form, detail and filter; the "Review source" flag;
+   the inclusion matrix; the per-stay override.
+3. **Guest app:** one codebase with two experience modes (package itinerary vs. à la carte), and a
+   welcome modal per mode.
+4. **Provisioner defaults, docs and sample guest links per source.**
+
+## Consequences
+- The deployed Command Center still sends and reads `ratePlan` inclusions. Ship phase 2 together with
+  the backend, and run the migration right after the backend deploy.
+- Inclusions per OTA channel or per agency are not configurable yet. The stay stores both, so they can
+  be added without changing the data.

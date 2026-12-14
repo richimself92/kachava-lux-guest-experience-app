@@ -1,4 +1,5 @@
 import { BookingOrigin, stayOriginOf } from '../pms/booking-origin';
+import { StaySource, stayReservationSource } from './reservation-source';
 import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
 import { celebrationLine, petsLine } from './guest-extras';
 import { VillaHousekeepingStatus } from '../models/resort-config.models';
@@ -43,6 +44,8 @@ export interface ReservationRow {
   pms: StayPmsLink | null;
   /** OTA / website / VPO landing / direct source, or MANUAL; null while a linked stay awaits a re-sync. */
   origin: BookingOrigin | null;
+  /** Reservation source deciding the inclusions (ADR-015); `needsReview` flags an unmapped Cloudbeds source. */
+  source: StaySource;
 }
 
 export interface StayDetail extends ReservationRow {
@@ -96,6 +99,7 @@ export function toReservationRow(stay: StayAggregate, magicLinkBase: string): Re
     magicLinkUrl: `${magicLinkBase}${stay.guestTokenUuid}`,
     pms: stay.pms ? { ...stay.pms } : null,
     origin: stayOriginOf(stay),
+    source: { ...stayReservationSource(stay) },
   };
 }
 

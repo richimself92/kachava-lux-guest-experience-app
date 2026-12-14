@@ -7,30 +7,34 @@ import {
   releaseEntitlement,
   toGuestEntitlementViews,
 } from '../../src/domain/stays/package-entitlements';
+import { ReservationSource } from '../../src/domain/stays/reservation-source';
 
-const once = (ratePlan: 'STANDARD' | 'VPO', extra: object = {}) => ({
-  ratePlan, quantity: 1, perNight: false, choiceGroup: null, choiceOption: null, itemId: null, ...extra,
+const once = (source: ReservationSource, extra: object = {}) => ({
+  source, quantity: 1, perNight: false, choiceGroup: null, choiceOption: null, itemId: null, ...extra,
 });
 
 /** A catalog tagged like the Kachava Lux commercial tiers. */
 const CATALOG: PackageServiceInput[] = [
-  { serviceId: 'svc-std-airport', kind: 'TRANSPORT', packageInclusions: [once('STANDARD')] },
-  { serviceId: 'svc-lux-airport', kind: 'TRANSPORT', packageInclusions: [once('VPO')] },
+  { serviceId: 'svc-std-airport', kind: 'TRANSPORT', packageInclusions: [once('DIRECT_STANDARD')] },
+  { serviceId: 'svc-lux-airport', kind: 'TRANSPORT', packageInclusions: [once('DIRECT_VPO')] },
   { serviceId: 'svc-local', kind: 'TRANSPORT', packageInclusions: [] },
-  { serviceId: 'svc-breakfast', kind: 'BREAKFAST', packageInclusions: [{ ...once('VPO'), perNight: true }] },
-  { serviceId: 'svc-yacht', kind: 'EXPERIENCE', packageInclusions: [once('VPO')] },
-  { serviceId: 'svc-grill', kind: 'EXPERIENCE', packageInclusions: [once('VPO')] },
+  {
+    serviceId: 'svc-breakfast', kind: 'BREAKFAST',
+    packageInclusions: (['OTA', 'MARKETING_AGENCY', 'DIRECT_VPO'] as const).map((s) => ({ ...once(s), perNight: true })),
+  },
+  { serviceId: 'svc-yacht', kind: 'EXPERIENCE', packageInclusions: [once('DIRECT_VPO')] },
+  { serviceId: 'svc-grill', kind: 'EXPERIENCE', packageInclusions: [once('DIRECT_VPO')] },
   {
     serviceId: 'svc-golf', kind: 'EXPERIENCE',
-    packageInclusions: [once('VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' })],
+    packageInclusions: [once('DIRECT_VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'GOLF' })],
   },
   {
     serviceId: 'svc-deep', kind: 'WELLNESS',
-    packageInclusions: [once('VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: 'deep-60' })],
+    packageInclusions: [once('DIRECT_VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: 'deep-60' })],
   },
   {
     serviceId: 'svc-thai', kind: 'WELLNESS',
-    packageInclusions: [once('VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: 'thai-60' })],
+    packageInclusions: [once('DIRECT_VPO', { quantity: 2, choiceGroup: 'BESPOKE_CHOICE', choiceOption: 'MASSAGE', itemId: 'thai-60' })],
   },
   { serviceId: 'svc-untagged', kind: 'EXPERIENCE' },
 ];
@@ -40,14 +44,17 @@ function remaining(list: PackageEntitlement[], serviceId: string): number[] {
 }
 
 describe('buildPackageEntitlements', () => {
-  it('test_standard_includesOnlyOneStandardRoundTripAirportTransfer', () => {
-    expect(buildPackageEntitlements('STANDARD', CATALOG, 4)).toEqual([
+  it('test_eachSource_getsOnlyItsOwnInclusions', () => {
+    expect(buildPackageEntitlements('DIRECT_STANDARD', CATALOG, 4)).toEqual([
       { serviceId: 'svc-std-airport', itemId: null, includedQuantity: 2, usedQuantity: 0, choiceGroup: null, choiceOption: null },
     ]);
+    for (const source of ['OTA', 'MARKETING_AGENCY'] as const) {
+      expect(buildPackageEntitlements(source, CATALOG, 3).map((e) => [e.serviceId, e.includedQuantity])).toEqual([['svc-breakfast', 3]]);
+    }
   });
 
   it('test_vpo_luxuryTransferDailyBreakfastYachtGrillAndBespokeChoice', () => {
-    const vpo = buildPackageEntitlements('VPO', CATALOG, 4);
+    const vpo = buildPackageEntitlements('DIRECT_VPO', CATALOG, 4);
     expect(vpo.map((e) => [e.serviceId, e.includedQuantity, e.choiceGroup])).toEqual([
       ['svc-lux-airport', 2, null],
       ['svc-breakfast', 4, null],
@@ -63,7 +70,7 @@ describe('buildPackageEntitlements', () => {
 });
 
 describe('consume / release', () => {
-  const vpo = () => buildPackageEntitlements('VPO', CATALOG, 4);
+  const vpo = () => buildPackageEntitlements('DIRECT_VPO', CATALOG, 4);
 
   it('test_consume_usesOneUnit_untilNoneRemain', () => {
     let list = vpo();
@@ -121,19 +128,19 @@ describe('consume / release', () => {
 
 describe('rebuildPackageEntitlements', () => {
   it('test_rebuild_keepsUsageOfServicesStillIncluded', () => {
-    const used = consumeEntitlement(buildPackageEntitlements('VPO', CATALOG, 4), 'svc-yacht', null).entitlements;
-    const rebuilt = rebuildPackageEntitlements(used, buildPackageEntitlements('VPO', CATALOG, 5));
+    const used = consumeEntitlement(buildPackageEntitlements('DIRECT_VPO', CATALOG, 4), 'svc-yacht', null).entitlements;
+    const rebuilt = rebuildPackageEntitlements(used, buildPackageEntitlements('DIRECT_VPO', CATALOG, 5));
     expect(rebuilt.find((e) => e.serviceId === 'svc-yacht')?.usedQuantity).toBe(1);
     expect(rebuilt.find((e) => e.serviceId === 'svc-breakfast')?.includedQuantity).toBe(5);
-    const standard = rebuildPackageEntitlements(used, buildPackageEntitlements('STANDARD', CATALOG, 5));
+    const standard = rebuildPackageEntitlements(used, buildPackageEntitlements('DIRECT_STANDARD', CATALOG, 5));
     expect(standard.map((e) => e.serviceId)).toEqual(['svc-std-airport']);
   });
 
   it('test_rebuild_afterShorteningTheStay_keepsUsage_andNeverShowsNegativeRemaining', () => {
-    let list = buildPackageEntitlements('VPO', CATALOG, 4);
+    let list = buildPackageEntitlements('DIRECT_VPO', CATALOG, 4);
     for (let i = 0; i < 3; i += 1) list = consumeEntitlement(list, 'svc-breakfast', null).entitlements;
 
-    const shorter = rebuildPackageEntitlements(list, buildPackageEntitlements('VPO', CATALOG, 2));
+    const shorter = rebuildPackageEntitlements(list, buildPackageEntitlements('DIRECT_VPO', CATALOG, 2));
 
     expect(shorter.find((e) => e.serviceId === 'svc-breakfast')).toMatchObject({ includedQuantity: 2, usedQuantity: 3 });
     expect(remaining(shorter, 'svc-breakfast')).toEqual([0]);
@@ -141,18 +148,18 @@ describe('rebuildPackageEntitlements', () => {
   });
 
   it('test_zeroNights_includesNoPerNightUnits', () => {
-    expect(buildPackageEntitlements('VPO', CATALOG, 0).find((e) => e.serviceId === 'svc-breakfast')?.includedQuantity)
+    expect(buildPackageEntitlements('DIRECT_VPO', CATALOG, 0).find((e) => e.serviceId === 'svc-breakfast')?.includedQuantity)
       .toBe(0);
   });
 
   it('test_release_withNothingUsed_orAnUnknownService_isANoOp', () => {
-    const list = buildPackageEntitlements('VPO', CATALOG, 4);
+    const list = buildPackageEntitlements('DIRECT_VPO', CATALOG, 4);
     expect(releaseEntitlement(list, 'svc-yacht', null)).toEqual(list);
     expect(releaseEntitlement(list, 'svc-unknown', null)).toEqual(list);
   });
 
   it('test_consume_moreUnitsThanRemain_isNotConsumed', () => {
-    const list = buildPackageEntitlements('VPO', CATALOG, 4);
+    const list = buildPackageEntitlements('DIRECT_VPO', CATALOG, 4);
     expect(consumeEntitlement(list, 'svc-lux-airport', null, 3).consumed).toBe(false); // a round trip is 2 legs
     expect(consumeEntitlement(list, 'svc-golf', null, 3).consumed).toBe(false);
   });

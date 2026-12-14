@@ -10,8 +10,10 @@ const dining = (kind: 'BREAKFAST' | 'SPECIAL_MENU') => ({
 export const DINING_SERVICES: ProvisionedService[] = [
   service({ key: 'breakfast', aliases: ['In-villa breakfast'], order: 10,
     name: ['Gourmet Chef In-Villa Breakfast', 'Desayuno gourmet del chef en tu villa'],
-    short: ['Every morning with the VPO package', 'Cada mañana con el paquete VPO'], items: BREAKFAST_MENU },
-  { ...dining('BREAKFAST'), pricing: onRequest(), packageInclusions: [inclusion('VPO', 1, { perNight: true })] }),
+    short: ['Every morning in your villa', 'Cada mañana en tu villa'], items: BREAKFAST_MENU },
+  // Daily breakfast is included for OTA, marketing-agency and VPO stays; direct Standard stays pay (ADR-015).
+  { ...dining('BREAKFAST'), pricing: onRequest(),
+    packageInclusions: (['OTA', 'MARKETING_AGENCY', 'DIRECT_VPO'] as const).map((s) => inclusion(s, 1, { perNight: true })) }),
   service({ key: 'fire-and-gather', aliases: ['Fire & Gather — Private Rooftop Grill'], order: 20,
     name: ['Fire & Gather Rooftop Grill', 'Fire & Gather: asador en la azotea'],
     short: ['A private grill dinner on your rooftop', 'Una cena privada al asador en tu azotea'] },
@@ -19,7 +21,7 @@ export const DINING_SERVICES: ProvisionedService[] = [
   { kind: 'EXPERIENCE', section: 'DINING', usageType: 'BOOKING', guestForm: { ...bookingForm, dietary: true },
     availability: { offeredWhen: 'DURING_STAY', minLeadHours: 24 },
     experience: { itinerary: [] as never[], languages: ['en', 'es'] as string[], minAge: null },
-    pricing: onRequest(), packageInclusions: [inclusion('VPO', 1)] }),
+    pricing: onRequest(), packageInclusions: [inclusion('DIRECT_VPO', 1)] }),
   service({ key: 'private-chef-dinner', aliases: ['Private chef dinner'], order: 30,
     name: ['Private-Chef Dinner', 'Cena con chef privado'], short: ['A tasting dinner in your villa', 'Una cena de degustación en tu villa'] },
   { ...dining('SPECIAL_MENU'), pricing: onRequest() }),
