@@ -1,3 +1,4 @@
+import { newStaySource, ratePlanOfSource } from '../../domain/stays/reservation-source';
 import { resolveRealtimeAdminChannel } from '../../common/config/realtime-channels';
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import * as crypto from 'crypto';
@@ -78,7 +79,9 @@ export class AdminService {
       now: new Date().toISOString(),
     });
     if (origin.pms) newStay.pms = { ...origin.pms };
-    newStay.packageEntitlements = await this.packages.entitlementsFor(newStay.ratePlan ?? 'STANDARD', newStay.nights);
+    newStay.source = newStaySource(dto, origin.pms ? { linked: true, origin: origin.pms.origin ?? null } : undefined);
+    newStay.ratePlan = ratePlanOfSource(newStay.source.source);
+    newStay.packageEntitlements = await this.packages.entitlementsFor(newStay.source.source, newStay.nights);
     const created = await this.stayRepo.createStay(newStay, newReservationAlert(newStay, staff));
     return { stay: created, magicLinkUrl };
   }

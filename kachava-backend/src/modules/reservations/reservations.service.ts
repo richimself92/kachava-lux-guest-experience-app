@@ -34,6 +34,12 @@ import { assertOccupancy } from '../../domain/villas/villa-policy';
 import { StayPackageService } from '../admin/stay-package.service';
 import { StayListQueryDto } from '../admin/dto/admin.dto';
 import { UpdateReservationDto } from './reservation.dto';
+import {
+  ratePlanOfSource, sourceFromRatePlan, staffSource, stayReservationSource, StaySourceInput,
+} from '../../domain/stays/reservation-source';
+import { RatePlan } from '../../domain/catalog/catalog.models';
+
+type SourceChange = Partial<StaySourceInput> & { ratePlan?: RatePlan };
 
 /** `checkIn` / `checkOut` order (and range) the list; `checkInDate` is kept as an alias. */
 export const RESERVATION_LIST_SPEC = {
@@ -94,7 +100,7 @@ export class ReservationsService {
   /** Field edits apply first, then the optional status move; both commit in one transaction. */
   async update(stayId: string, dto: UpdateReservationDto, actor: string): Promise<StayDetail> {
     const { action, reason, ...fields } = definedFields(dto);
-    const patch = await this.withPackage(stayId, fields as StayAdminPatch);
+    const patch = await this.withPackage(stayId, fields as UpdateReservationDto);
     const hasFields = Object.keys(patch).length > 0;
     if (!hasFields && !action) throw new BusinessRuleError('Nothing to update');
     const at = this.clock.now().toISOString();
@@ -105,14 +111,32 @@ export class ReservationsService {
     return this.detail(updated);
   }
 
-  /** Checks a new party against the villa and builds the entitlements of a new rate plan. */
-  private async withPackage(stayId: string, patch: StayAdminPatch): Promise<StayAdminPatch> {
-    const touchesParty = patch.adultsCount !== undefined || patch.childrenUnder3Count !== undefined;
-    if (!touchesParty && patch.ratePlan === undefined) return patch;
+  /**
+   * Checks a new party against the villa; a new reservation source (or legacy rate plan) gets that
+   * source's entitlements, and a staff override replaces the stay's list (usage is kept either way).
+   */
+  private async withPackage(stayId: string, fields: UpdateReservationDto): Promise<StayAdminPatch> {
+    const { source, otaChannel, agencyName, ratePlan, packageEntitlements: override, ...rest } = fields;
+    const patch: StayAdminPatch = rest;
+    const touchesParty = rest.adultsCount !== undefined || rest.childrenUnder3Count !== undefined;
+    const touchesSource = !!source || !!ratePlan || otaChannel !== undefined || agencyName !== undefined;
+    if (!touchesParty && !touchesSource && !override) return patch;
     const stay = await this.require(stayId);
-    if (touchesParty) await this.assertPartyFits(stay, patch);
-    if (patch.ratePlan === undefined) return patch;
-    return { ...patch, packageEntitlements: await this.packages.entitlementsFor(patch.ratePlan, stay.nights) };
+    if (touchesParty) await this.assertPartyFits(stay, rest);
+    if (touchesSource) Object.assign(patch, await this.sourcePatch(stay, { source, otaChannel, agencyName, ratePlan }));
+    if (override) patch.packageEntitlements = await this.packages.staffEntitlements(override);
+    return patch;
+  }
+
+  /** Choosing a source (or plan) rebuilds the entitlements; only renaming the agency or OTA keeps overrides. */
+  private async sourcePatch(stay: StayAggregate, input: SourceChange): Promise<StayAdminPatch> {
+    const current = stayReservationSource(stay);
+    const next = input.source || !input.ratePlan
+      ? staffSource({ ...input, source: input.source ?? current.source })
+      : sourceFromRatePlan(input.ratePlan);
+    const patch: StayAdminPatch = { source: next, ratePlan: ratePlanOfSource(next.source) };
+    if (!input.source && !input.ratePlan) return patch;
+    return { ...patch, packageEntitlements: await this.packages.entitlementsFor(next.source, stay.nights) };
   }
 
   private async assertPartyFits(stay: StayAggregate, patch: StayAdminPatch): Promise<void> {
@@ -152,6 +176,7 @@ export class ReservationsService {
       status: dto.status,
       villaId: dto.villaId,
       origin: dto.origin,
+      source: dto.source,
       from: dto.from,
       to: dto.to,
       q: query.q,

@@ -330,7 +330,7 @@ describe('Cloudbeds reservation sync', () => {
     });
 
     it('test_sync_ratePlanMovedToVpoInCloudbeds_movesTheStayAndItsEntitlements', async () => {
-      expect((await createPackageService([{ ratePlan: 'VPO', quantity: 2 }])).status).toBe(201);
+      expect((await createPackageService([{ source: 'DIRECT_VPO', quantity: 2 }])).status).toBe(201);
       await setVpoRule({ ratePlanNames: ['KACHAVA LUX VACATION PACKAGE'] });
       pms.reservations = [cloudbedsReservation({
         reservationID: 'CB-1',
@@ -346,7 +346,7 @@ describe('Cloudbeds reservation sync', () => {
     });
 
     it('test_sync_newNights_rebuildThePerNightPackageEntitlements', async () => {
-      const breakfast = await createPackageService([{ ratePlan: 'STANDARD', quantity: 1, perNight: true }]);
+      const breakfast = await createPackageService([{ source: 'DIRECT_STANDARD', quantity: 1, perNight: true }]);
       expect(breakfast.status).toBe(201);
       await request(t.server()).patch(`${ADMIN}/stays/${stayId}`).set(admin).send({ ratePlan: 'STANDARD' });
       const included = async () => (await stayDetail(stayId)).packageEntitlements.map((e: { includedQuantity: number }) => e.includedQuantity);

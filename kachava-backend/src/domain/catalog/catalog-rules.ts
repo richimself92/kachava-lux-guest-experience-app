@@ -1,3 +1,4 @@
+import { ratePlanOfSource, ReservationSource } from '../stays/reservation-source';
 import { BusinessRuleError, EntityNotFoundError } from '../domain-errors';
 import {
   CatalogImage,
@@ -278,6 +279,8 @@ export interface GuestCatalogItem {
   portionOzOptions: number[];
   /** Rate plans whose package inclusion names this very item (e.g. the VPO-included vehicle). */
   includedIn: RatePlan[];
+  /** Reservation sources whose inclusion names this very item (ADR-015). */
+  includedInSources: ReservationSource[];
 }
 
 export type GuestCatalogService = Pick<
@@ -295,7 +298,7 @@ export type GuestCatalogService = Pick<
 };
 
 export function toGuestCatalogItem(
-  stored: CatalogItem, urlOf: ImageUrlResolver, includedIn: RatePlan[] = [],
+  stored: CatalogItem, urlOf: ImageUrlResolver, includedInSources: ReservationSource[] = [],
 ): GuestCatalogItem {
   const item = withItemDefaults(stored);
   return structuredClone({
@@ -317,13 +320,14 @@ export function toGuestCatalogItem(
     order: item.order,
     pricingUnit: item.pricingUnit,
     portionOzOptions: item.portionOzOptions,
-    includedIn,
+    includedIn: [...new Set(includedInSources.map(ratePlanOfSource))],
+    includedInSources,
   });
 }
 
-function plansIncluding(service: CatalogService, itemId: string): RatePlan[] {
-  const plans = (service.packageInclusions ?? []).filter((i) => i.itemId === itemId).map((i) => i.ratePlan);
-  return [...new Set(plans)];
+function sourcesIncluding(service: CatalogService, itemId: string): ReservationSource[] {
+  const sources = (service.packageInclusions ?? []).filter((i) => i.itemId === itemId).map((i) => i.source);
+  return [...new Set(sources)];
 }
 
 /** Guest-safe allow-list projection: no operation block, no audit, no internal notes. */
@@ -363,6 +367,6 @@ export function toGuestCatalogService(
     transport: s.transport,
     items: [...activeItems]
       .sort((a, b) => a.order - b.order)
-      .map((item) => toGuestCatalogItem(item, urlOf, plansIncluding(s, item.itemId))),
+      .map((item) => toGuestCatalogItem(item, urlOf, sourcesIncluding(s, item.itemId))),
   };
 }

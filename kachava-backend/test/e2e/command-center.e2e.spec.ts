@@ -93,6 +93,7 @@ describe('Command center operations (phases 6-8)', () => {
         id: ana.stayId, guestName: 'Ana Peña', villaId: ana.villaId, villaName: 'Villa 1', checkIn: '2026-12-01',
         checkOut: '2026-12-09', status: 'PRE_ARRIVAL', resortHostName: null,
         magicLinkUrl: `http://localhost:3000/?guestId=${ana.guestTokenUuid}`, pms: null, origin: { channel: 'MANUAL', label: 'Kachava' },
+        source: { source: 'DIRECT_STANDARD', otaChannel: null, agencyName: null, needsReview: false, setByStaff: true },
       });
       expect(byDeparture.body.data.map((r: { guestName: string }) => r.guestName)).toEqual(['Ana Peña', 'Bruno Test']);
       expect(range.body.data.map((r: { guestName: string }) => r.guestName)).toEqual(['Ana Peña']);

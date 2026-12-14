@@ -1,3 +1,4 @@
+import type { ReservationSource } from '../stays/reservation-source';
 import type { ServiceQuestion } from './service-questions';
 import { Department } from '../models/stay.models';
 
@@ -48,12 +49,12 @@ export type RatePlan = (typeof RATE_PLANS)[number];
 export const PACKAGE_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,39}$/;
 
 /**
- * Staff-set: this service is included in stays of `ratePlan`. `quantity` units (per night when
- * `perNight`; transport counts round trips), optionally only `itemId`, optionally as one
- * `choiceOption` of a `choiceGroup` (alternatives such as golf OR massages).
+ * Staff-set: this service is included in stays whose reservation came from `source` (ADR-015).
+ * `quantity` units (per night when `perNight`; transport counts round trips), optionally only
+ * `itemId`, optionally as one `choiceOption` of a `choiceGroup` (alternatives such as golf OR massages).
  */
 export interface PackageInclusion {
-  ratePlan: RatePlan;
+  source: ReservationSource;
   quantity: number;
   perNight: boolean;
   choiceGroup: string | null;

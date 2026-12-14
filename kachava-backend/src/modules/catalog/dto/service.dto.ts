@@ -1,3 +1,4 @@
+import { RESERVATION_SOURCES, ReservationSource } from '../../../domain/stays/reservation-source';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -58,7 +59,8 @@ import {
   WellnessDetailsDto,
 } from './service-blocks.dto';
 
-export const PACKAGE_INCLUSIONS_MAX = 4;
+/** One per reservation source and choice option (e.g. breakfast for OTA, agencies and VPO). */
+export const PACKAGE_INCLUSIONS_MAX = 16;
 const PACKAGE_QUANTITY_MAX = 30;
 const PACKAGE_CODE_MESSAGE = 'must be an UPPER_SNAKE code such as BESPOKE_CHOICE';
 
@@ -122,8 +124,8 @@ export class ServiceQuestionDto {
 }
 
 export class PackageInclusionDto {
-  @IsIn(RATE_PLANS)
-  ratePlan!: RatePlan;
+  @IsIn(RESERVATION_SOURCES)
+  source!: ReservationSource;
 
   @IsInt() @Min(1) @Max(PACKAGE_QUANTITY_MAX)
   quantity!: number;
@@ -203,7 +205,7 @@ class ServiceFieldsDto {
   @IsOptional() @IsIn(CATALOG_STATUSES)
   status?: CatalogStatus;
 
-  /** Replaces the whole list on PATCH; [] = included in no rate plan. */
+  /** Replaces the whole list on PATCH; [] = included for no reservation source. */
   @IsOptional() @IsArray() @ArrayMaxSize(PACKAGE_INCLUSIONS_MAX)
   @ValidateNested({ each: true }) @Type(() => PackageInclusionDto)
   packageInclusions?: PackageInclusionDto[];

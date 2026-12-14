@@ -1,4 +1,5 @@
-import { LocalizedText, PackageInclusion, RatePlan } from '../../domain/catalog/catalog.models';
+import { LocalizedText, PackageInclusion } from '../../domain/catalog/catalog.models';
+import { ReservationSource } from '../../domain/stays/reservation-source';
 import { ItemSpec, ProvisionedService, ServiceSpec, t } from './branding.types';
 
 type Text = [string, string];
@@ -16,17 +17,18 @@ export const included = (note: Text = ['', '']) =>
 export const byItem = (note: Text = ['', '']) =>
   ({ mode: 'FIXED', amount: null, chargeToFolio: true, note: tx(note) }) as const;
 
+/** Included for stays from `source` (ADR-015). */
 export function inclusion(
-  ratePlan: RatePlan,
+  source: ReservationSource,
   quantity: number,
-  extra: Partial<Omit<PackageInclusion, 'ratePlan' | 'quantity'>> = {},
+  extra: Partial<Omit<PackageInclusion, 'source' | 'quantity'>> = {},
 ): PackageInclusion {
-  return { ratePlan, quantity, perNight: false, choiceGroup: null, choiceOption: null, itemId: null, ...extra };
+  return { source, quantity, perNight: false, choiceGroup: null, choiceOption: null, itemId: null, ...extra };
 }
 
 /** VPO "bespoke choice": golf OR massages. */
 export const bespokeChoice = (option: 'GOLF' | 'MASSAGE', quantity: number) =>
-  inclusion('VPO', quantity, { choiceGroup: 'BESPOKE_CHOICE', choiceOption: option });
+  inclusion('DIRECT_VPO', quantity, { choiceGroup: 'BESPOKE_CHOICE', choiceOption: option });
 
 export const item = (sku: string, name: Text, priceUSD: number | null, order: number): ItemSpec => ({
   sku, name: tx(name), priceUSD, order,

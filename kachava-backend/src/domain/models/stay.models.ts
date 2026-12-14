@@ -2,6 +2,7 @@ import type { GuestCelebration, GuestPets } from '../stays/guest-extras';
 import { RatePlan } from '../catalog/catalog.models';
 import { StayPmsLink } from '../pms/pms.models';
 import { PackageEntitlement } from '../stays/package-entitlements';
+import type { StaySource } from '../stays/reservation-source';
 export type StayLifecycleStatus =
   | 'PRE_ARRIVAL'
   | 'ACTIVE_STAY'
@@ -216,8 +217,10 @@ export interface StayRecord {
   completedTaskIds?: string[];
   /** Cloudbeds reservation this stay was created from; absent on stays created in Kachava. */
   pms?: StayPmsLink;
-  /** Rate plan (absent on older stays = STANDARD). */
+  /** Rate plan (absent on older stays = STANDARD); follows `source` (DIRECT_VPO = VPO). */
   ratePlan?: RatePlan;
+  /** Where the reservation came from (ADR-015); absent on older stays (see stayReservationSource). */
+  source?: StaySource;
   /** Party split checked against the villa policy; `guestsCount` = adults + children under 3. */
   adultsCount?: number;
   childrenUnder3Count?: number;

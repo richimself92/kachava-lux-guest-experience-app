@@ -19,15 +19,16 @@ export const TRANSPORTATION_SERVICES: ProvisionedService[] = [
   service({
     key: 'airport-standard', aliases: ['Airport transfer'], order: 10,
     name: ['Standard Round-Trip Airport Transportation', 'Transporte redondo estándar al aeropuerto'],
-    short: ['One round trip included with every stay', 'Un viaje redondo incluido en cada estancia'],
+    short: ['A private round trip to and from the airport', 'Un viaje redondo privado al aeropuerto'],
   }, { ...transport, usageType: 'TRIP', pricing: onRequest(), availability: { offeredWhen: 'BOTH', minLeadHours: 24 },
-    transport: AIRPORTS, packageInclusions: [inclusion('STANDARD', 1)] }),
+    // Included for no source since ADR-015 (Standard stays pay; VPO gets the luxury one).
+    transport: AIRPORTS, packageInclusions: [] }),
   service({
     key: 'airport-luxury', order: 20,
     name: ['Luxury Round-Trip Airport Transportation', 'Transporte redondo de lujo al aeropuerto'],
     short: ['Included with the VPO package; an upgrade on other stays', 'Incluido en el paquete VPO; mejora con cargo en otras estancias'],
   }, { ...transport, usageType: 'TRIP', pricing: onRequest(), availability: { offeredWhen: 'BOTH', minLeadHours: 24 },
-    transport: AIRPORTS, packageInclusions: [inclusion('VPO', 1)] }),
+    transport: AIRPORTS, packageInclusions: [inclusion('DIRECT_VPO', 1)] }),
   service({
     key: 'local-transportation', aliases: ['Private local transport'], order: 30,
     name: ['Local Transportation & Rentals', 'Transporte local y rentas'],
