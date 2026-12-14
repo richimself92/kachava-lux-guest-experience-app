@@ -7,6 +7,7 @@ import 'package:kachava_guest_portal/data/guest_api.dart';
 import 'package:kachava_guest_portal/domain/catalog.dart';
 import 'package:kachava_guest_portal/domain/journey.dart';
 import 'package:kachava_guest_portal/domain/trip.dart';
+import 'package:kachava_guest_portal/presentation/common/widgets.dart';
 import 'package:kachava_guest_portal/presentation/forms/booking_form.dart';
 import 'package:kachava_guest_portal/presentation/forms/order_form.dart';
 import 'package:kachava_guest_portal/presentation/forms/preference_forms.dart';
@@ -487,6 +488,51 @@ void main() {
         'scheduledDate': '2026-11-03'
       });
       expect(find.text('Choice saved'), findsOneWidget);
+    });
+
+    testWidgets('choice photos are medium squares and descriptions read whole',
+        (tester) async {
+      const desc = 'Warm amber and pink pepper layered over rose, jasmine, '
+          'cardamom, vanilla, and incense—an enveloping, sensual evening ritual.';
+      final api = FakeGuestApi(
+          stay: stayJson(checkIn: '2026-11-03'),
+          catalog: [
+            serviceJson(
+              id: 'aroma',
+              section: 'IN_VILLA',
+              usageType: 'PREFERENCE',
+              kind: 'PREFERENCE',
+              nameEn: 'Sleep Well Aromatherapy',
+              pricing: const {'mode': 'INCLUDED'},
+              preference: const {'selection': 'SINGLE'},
+              items: [
+                {
+                  ...itemJson('moon', nameEn: 'Moon Ritual'),
+                  'description': const {'en': desc, 'es': desc},
+                  'image': const {
+                    'storagePath': 'catalog/items/moon.jpg',
+                    'url': 'https://img.test/moon.jpg',
+                    'alt': {'en': 'Amber and rose', 'es': 'Ámbar y rosa'},
+                    'usageRightsConfirmed': true,
+                  },
+                },
+              ],
+            ),
+          ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          PreferenceForm(
+              controller: c,
+              service: _svc(c, 'aroma'),
+              title: 'Sleep Well Aromatherapy'));
+      final photo = tester.getSize(find.descendant(
+          of: find.byKey(const Key('choice-moon')),
+          matching: find.byType(ServicePhoto)));
+      expect(photo.width, greaterThanOrEqualTo(112));
+      expect(photo.height, greaterThanOrEqualTo(112));
+      expect(tester.widget<Text>(find.text(desc)).maxLines,
+          greaterThanOrEqualTo(4));
     });
 
     testWidgets('changing a single choice replaces the saved one',

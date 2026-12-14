@@ -268,7 +268,15 @@ class ChoiceCard extends StatelessWidget {
     this.leading,
     this.multiple = false,
     this.enabled = true,
+    this.leadingWidth = 72,
+    this.subtitleLines = 1,
   });
+
+  /// Width of the [leading] photo (preference menus show medium squares).
+  final double leadingWidth;
+
+  /// Lines of [subtitle] before it is cut (menus read their description whole).
+  final int subtitleLines;
 
   final bool selected;
   final String title;
@@ -314,7 +322,7 @@ class ChoiceCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 if (leading != null) ...[
-                  SizedBox(width: 72, child: leading),
+                  SizedBox(width: leadingWidth, child: leading),
                   const SizedBox(width: 10)
                 ],
                 Expanded(
@@ -328,7 +336,7 @@ class ChoiceCard extends StatelessWidget {
                               fontSize: 16, fontWeight: FontWeight.w500)),
                       if (subtitle != null && subtitle!.isNotEmpty)
                         Text(subtitle!,
-                            maxLines: 1,
+                            maxLines: subtitleLines,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 14, color: KachavaColors.muted)),
