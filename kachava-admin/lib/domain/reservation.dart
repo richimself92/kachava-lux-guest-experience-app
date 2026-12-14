@@ -57,6 +57,7 @@ class ReservationRow {
     required this.resortHostName,
     required this.magicLinkUrl,
     this.origin,
+    this.source = const StaySource(),
   });
 
   factory ReservationRow.fromJson(Map<String, dynamic> json) => ReservationRow(
@@ -70,6 +71,7 @@ class ReservationRow {
         resortHostName: JsonRead.textOrNull(json, 'resortHostName'),
         magicLinkUrl: JsonRead.text(json, 'magicLinkUrl'),
         origin: BookingOrigin.tryParse(json['origin']),
+        source: StaySource.fromJson(json['source']),
       );
 
   final String id;
@@ -88,6 +90,9 @@ class ReservationRow {
 
   /// Top-level `origin`; `null` until a Cloudbeds stay is re-synced.
   final BookingOrigin? origin;
+
+  /// What the stay includes depends on it (ADR-015).
+  final StaySource source;
 
   bool get isOpen => StayValues.isOpen(status);
 }
@@ -238,13 +243,22 @@ class ReservationPatch {
     this.wifiPassword,
     this.action,
     this.reason,
-    this.ratePlan,
+    this.source,
+    this.otaChannel,
+    this.agencyName,
+    this.packageEntitlements,
     this.adultsCount,
     this.childrenUnder3Count,
     this.reservationCode,
   });
 
-  final RatePlan? ratePlan;
+  /// Rebuilds the stay's entitlements from the catalog (usage is kept).
+  final ReservationSource? source;
+  final OtaChannel? otaChannel;
+  final String? agencyName;
+
+  /// Staff override of what the stay includes.
+  final List<EntitlementOverride>? packageEntitlements;
   final int? adultsCount;
   final int? childrenUnder3Count;
   final String? reservationCode;
@@ -269,7 +283,13 @@ class ReservationPatch {
           },
         if (action != null) 'action': action,
         if (reason != null) 'reason': reason,
-        if (ratePlan != null) 'ratePlan': ratePlan!.wire,
+        if (source != null) 'source': source!.wire,
+        if (otaChannel != null) 'otaChannel': otaChannel!.wire,
+        if (agencyName != null) 'agencyName': agencyName!.trim(),
+        if (packageEntitlements != null)
+          'packageEntitlements': [
+            for (final e in packageEntitlements!) e.toJson()
+          ],
         if (adultsCount != null) 'adultsCount': adultsCount,
         if (childrenUnder3Count != null)
           'childrenUnder3Count': childrenUnder3Count,
@@ -289,13 +309,21 @@ class NewReservation {
     this.phone = '',
     this.language,
     this.occasion = '',
-    this.ratePlan = RatePlan.standard,
+    this.source = ReservationSource.directStandard,
+    this.otaChannel,
+    this.agencyName = '',
     this.adultsCount,
     this.childrenUnder3Count,
     this.reservationCode = '',
   });
 
-  final RatePlan ratePlan;
+  final ReservationSource source;
+
+  /// OTA stays only.
+  final OtaChannel? otaChannel;
+
+  /// Marketing-agency stays only.
+  final String agencyName;
 
   /// With [childrenUnder3Count], replaces [guestsCount] (server sums them).
   final int? adultsCount;
@@ -321,7 +349,12 @@ class NewReservation {
         if (phone.trim().isNotEmpty) 'phone': phone.trim(),
         if (language != null) 'language': language,
         if (occasion.trim().isNotEmpty) 'celebration': occasion.trim(),
-        'ratePlan': ratePlan.wire,
+        'source': source.wire,
+        if (source == ReservationSource.ota && otaChannel != null)
+          'otaChannel': otaChannel!.wire,
+        if (source == ReservationSource.marketingAgency &&
+            agencyName.trim().isNotEmpty)
+          'agencyName': agencyName.trim(),
         if (adultsCount != null) 'adultsCount': adultsCount,
         if (adultsCount != null)
           'childrenUnder3Count': childrenUnder3Count ?? 0,

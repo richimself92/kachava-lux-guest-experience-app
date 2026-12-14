@@ -152,7 +152,7 @@ void main() {
         'checkOut': '2026-11-07',
         'guestsCount': 2,
         'language': 'es',
-        'ratePlan': 'STANDARD',
+        'source': 'DIRECT_STANDARD',
       });
     });
 

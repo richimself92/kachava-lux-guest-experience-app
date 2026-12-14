@@ -63,6 +63,7 @@ describe('Inclusions by reservation source (ADR-015)', () => {
       ratePlan: 'STANDARD',
       source: { source: 'OTA', otaChannel: 'BOOKING_COM', agencyName: null, needsReview: false, setByStaff: true },
     });
+    expect(detail.packageEntitlements[0]).toMatchObject({ serviceId: breakfast, serviceName: { en: 'Breakfast', es: 'Breakfast' } });
   });
 
   it('test_aLegacyRatePlan_isStillAccepted_asTheDirectSources', async () => {

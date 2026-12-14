@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_admin_dashboard/application/list_query_store.dart';
 import 'package:kachava_admin_dashboard/core/admin_theme.dart';
 import 'package:kachava_admin_dashboard/domain/admin_villa.dart';
+import 'package:kachava_admin_dashboard/domain/catalog_values.dart';
 import 'package:kachava_admin_dashboard/domain/reservation.dart';
 import 'package:kachava_admin_dashboard/presentation/operations/reservations/reservations_screen.dart';
 
@@ -22,8 +23,21 @@ final AdminVilla _villa101 = AdminVilla.fromJson({
   'isActive': true,
 });
 
-StayDetail _vpoDetail(ReservationRow row) => StayDetail(
-      row: row,
+StayDetail _vpoDetail(ReservationRow row, {bool review = false}) =>
+    StayDetail(
+      row: ReservationRow(
+        id: row.id,
+        guestName: row.guestName,
+        villaId: row.villaId,
+        villaName: row.villaName,
+        checkIn: row.checkIn,
+        checkOut: row.checkOut,
+        status: row.status,
+        resortHostName: row.resortHostName,
+        magicLinkUrl: row.magicLinkUrl,
+        source: StaySource(
+            source: ReservationSource.directVpo, needsReview: review),
+      ),
       nights: 4,
       guestsCount: 3,
       email: '',
@@ -43,11 +57,13 @@ StayDetail _vpoDetail(ReservationRow row) => StayDetail(
       packageEntitlements: const [
         PackageEntitlement(
             serviceId: 'yacht',
+            serviceName: LocalizedText(en: 'Yacht', es: 'Yate'),
             includedQuantity: 1,
             usedQuantity: 1,
             remainingQuantity: 0),
         PackageEntitlement(
             serviceId: 'breakfast',
+            serviceName: LocalizedText(en: 'Breakfast', es: 'Desayuno'),
             includedQuantity: 4,
             usedQuantity: 1,
             remainingQuantity: 3),
@@ -105,7 +121,7 @@ void main() {
   }
 
   testWidgets(
-      'new reservation: rate plan, adults, under 3 and code; '
+      'new reservation: source, adults, under 3 and code; '
       'occupancy checked against the villa', (tester) async {
     await pump(tester);
     await tapKey(tester, 'primary-reservations');
@@ -114,7 +130,8 @@ void main() {
     await type(tester, 'reservation-check-out', '2026-12-24');
     await tester.pumpAndSettle();
     await pick(tester, 'reservation-villa', 'Villa 101');
-    await pick(tester, 'reservation-rate-plan', 'VPO package');
+    await pick(tester, 'reservation-source', 'Marketing agency');
+    await type(tester, 'reservation-source-agency', 'Lux Travel');
     await type(tester, 'reservation-adults', '7');
     await type(tester, 'reservation-infants', '2');
     await type(tester, 'reservation-code', 'KL-9');
@@ -130,29 +147,73 @@ void main() {
       'villaId': 'v101',
       'checkIn': '2026-12-20',
       'checkOut': '2026-12-24',
-      'ratePlan': 'VPO',
+      'source': 'MARKETING_AGENCY',
+      'agencyName': 'Lux Travel',
       'adultsCount': 6,
       'childrenUnder3Count': 2,
       'reservationCode': 'KL-9',
     });
   });
 
-  testWidgets('summary shows the package; rate plan and party are editable',
-      (tester) async {
+  Future<void> openStay(WidgetTester tester) async {
     await pump(tester);
     await tester.tap(find.byKey(const Key('row-reservations-stay_a')));
     await tester.pumpAndSettle();
+  }
 
-    expect(find.byKey(const Key('reservation-package')), findsOneWidget);
-    expect(find.text('2 of 5 used'), findsOneWidget);
+  testWidgets('summary shows the source and each inclusion with its usage',
+      (tester) async {
+    await openStay(tester);
+
+    expect(find.text('Direct · VPO package'), findsWidgets);
+    expect(find.byKey(const Key('reservation-source-review')), findsNothing);
+    expect(find.text('Yacht'), findsOneWidget);
+    expect(find.text('1 of 1 used'), findsOneWidget);
+    expect(find.text('1 of 4 used'), findsOneWidget);
     expect(find.text('KL-1'), findsOneWidget);
+  });
 
-    await pick(tester, 'reservation-rate-plan-edit', 'Standard rate');
+  testWidgets('a new source and party are saved; quantities are not sent',
+      (tester) async {
+    await openStay(tester);
+
+    await pick(tester, 'reservation-source-edit', 'OTA');
+    await pick(tester, 'reservation-source-edit-ota-channel', 'Airbnb');
+    await type(tester, 'stay-inclusion-breakfast', '2');
     await type(tester, 'reservation-adults-edit', '3');
     await tapKey(tester, 'reservation-save');
 
-    expect(
-        reservations.patches.single.$2, containsPair('ratePlan', 'STANDARD'));
-    expect(reservations.patches.single.$2, containsPair('adultsCount', 3));
+    final patch = reservations.patches.single.$2;
+    expect(patch, containsPair('source', 'OTA'));
+    expect(patch, containsPair('otaChannel', 'AIRBNB'));
+    expect(patch, containsPair('adultsCount', 3));
+    expect(patch.containsKey('packageEntitlements'), isFalse);
+  });
+
+  testWidgets('changing a quantity overrides this stay\'s inclusions',
+      (tester) async {
+    await openStay(tester);
+
+    await type(tester, 'stay-inclusion-breakfast', '2');
+    await tapKey(tester, 'reservation-save');
+
+    expect(reservations.patches.single.$2, {
+      'packageEntitlements': [
+        {'serviceId': 'yacht', 'itemId': null, 'includedQuantity': 1, 'choiceGroup': null, 'choiceOption': null},
+        {'serviceId': 'breakfast', 'itemId': null, 'includedQuantity': 2, 'choiceGroup': null, 'choiceOption': null},
+      ],
+    });
+  });
+
+  testWidgets('an unmapped Cloudbeds source asks for review; saving confirms it',
+      (tester) async {
+    reservations.details['stay_a'] =
+        _vpoDetail(reservations.rows.single, review: true);
+    await openStay(tester);
+
+    expect(find.byKey(const Key('reservation-source-review')), findsOneWidget);
+    await tapKey(tester, 'reservation-source-confirm');
+
+    expect(reservations.patches.single.$2, {'source': 'DIRECT_VPO'});
   });
 }

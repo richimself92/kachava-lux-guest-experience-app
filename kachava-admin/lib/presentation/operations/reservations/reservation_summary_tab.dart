@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/admin_i18n.dart';
 import '../../../core/pms_strings.dart';
+import '../../../core/reservation_source_strings.dart';
 import '../../../core/stay_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
 import '../../../domain/reservation.dart';
@@ -11,7 +12,9 @@ import '../../components/components.dart';
 import '../ops_fields.dart';
 import 'reservation_checkin_badges.dart';
 import 'reservation_party_guests.dart';
+import 'stay_inclusions_section.dart';
 import 'stay_pms_line.dart';
+import 'stay_source_fields.dart';
 
 /// Summary tab: guest link (Copy), stay facts, the rate plan package, Resort
 /// Host, party, Wi-Fi and internal notes. Edits are saved with one "Save"
@@ -50,7 +53,9 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
   late final TextEditingController _notes =
       TextEditingController(text: widget.detail.internalNotes);
   late String? _hostId = widget.detail.resortHostStaffId;
-  late RatePlan _ratePlan = widget.detail.ratePlan;
+  late StaySource _source = widget.detail.row.source;
+  bool _sourceTouched = false;
+  List<EntitlementOverride>? _override;
   late final TextEditingController _adults =
       TextEditingController(text: _countText(widget.detail.adultsCount));
   late final TextEditingController _infants = TextEditingController(
@@ -79,6 +84,7 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
 
   ReservationPatch _patch() {
     final host = widget.staff.where((m) => m.staffId == _hostId).firstOrNull;
+    final source = _sourceFields();
     return ReservationPatch(
       resortHostStaffId: host?.staffId,
       resortHostName: host?.fullName,
@@ -86,11 +92,42 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
           _notes.text.trim() == _d.internalNotes ? null : _notes.text.trim(),
       wifiSsid: _ssid.text.trim() == _d.wifiSsid ? null : _ssid.text.trim(),
       wifiPassword: _password.text == _d.wifiPassword ? null : _password.text,
-      ratePlan: _ratePlan == _d.ratePlan ? null : _ratePlan,
       adultsCount: _changedCount(_adults, _d.adultsCount),
       childrenUnder3Count: _changedCount(_infants, _d.childrenUnder3Count),
+      source: source.source,
+      otaChannel: source.otaChannel,
+      agencyName: source.agencyName,
+      packageEntitlements: source.packageEntitlements,
     );
   }
+
+  /// A new source (or confirming one under review) rebuilds the inclusions,
+  /// so quantity overrides are only sent when the source stays the same.
+  ({
+    ReservationSource? source,
+    OtaChannel? otaChannel,
+    String? agencyName,
+    List<EntitlementOverride>? packageEntitlements,
+  }) _sourceFields() {
+    final changed = _sourceTouched && !_sameSource(_source, _d.row.source);
+    final send = changed || _d.row.source.needsReview;
+    final s = _source.source;
+    return (
+      source: send ? s : null,
+      otaChannel: send && s == ReservationSource.ota
+          ? _source.otaChannel ?? OtaChannel.otherOta
+          : null,
+      agencyName: send && s == ReservationSource.marketingAgency
+          ? _source.agencyName ?? ''
+          : null,
+      packageEntitlements: changed ? null : _override,
+    );
+  }
+
+  static bool _sameSource(StaySource a, StaySource b) =>
+      a.source == b.source &&
+      a.otaChannel == b.otaChannel &&
+      (a.agencyName ?? '').trim() == (b.agencyName ?? '').trim();
 
   static String _countText(int? count) => count == null ? '' : '$count';
 
@@ -162,32 +199,30 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
         ),
       ]);
 
-  /// Rate plan, code and how much of the package is used (all services).
-  List<Widget> _package() {
-    final entitlements = _d.packageEntitlements;
-    final used = entitlements.fold<int>(0, (n, e) => n + e.usedQuantity);
-    final included =
-        entitlements.fold<int>(0, (n, e) => n + e.includedQuantity);
-    return [
-      _ratePlanFact(),
-      if (_d.reservationCode case final code?)
-        FactRow(label: _s.reservationCode, value: code),
-      if (entitlements.isNotEmpty)
-        KeyedSubtree(
-          key: const Key('reservation-package'),
-          child: FactRow(
-              label: _s.package, value: _s.packageUsage(used, included)),
+  /// Source (with the review flag), code and each inclusion with its usage.
+  List<Widget> _package() => [
+        _sourceFact(),
+        if (_d.row.source.needsReview) _reviewFlag(),
+        if (_d.reservationCode case final code?)
+          FactRow(label: _s.reservationCode, value: code),
+        StayInclusionsSection(
+          entitlements: _d.packageEntitlements,
+          editable: _editable,
+          onOverride: (list) => _override = list,
+          isEs: widget.isEs,
         ),
-    ];
-  }
+      ];
 
-  /// Linked stays: "Set in Cloudbeds" next to the read-only rate plan.
-  Widget _ratePlanFact() {
-    final fact =
-        FactRow(label: _s.ratePlan, value: _s.ratePlanLabel(_d.ratePlan));
-    if (_d.pms == null) return fact;
+  /// Linked stays whose source staff never set: "Set in Cloudbeds".
+  Widget _sourceFact() {
+    final strings = ReservationSourceStrings(widget.isEs);
+    final fact = FactRow(
+        label: strings.sourceShort, value: strings.describe(_d.row.source));
+    if (_d.pms == null || _d.row.source.setByStaff) {
+      return KeyedSubtree(key: const Key('reservation-source'), child: fact);
+    }
     return Row(
-      key: const Key('reservation-rate-plan-cloudbeds'),
+      key: const Key('reservation-source-cloudbeds'),
       children: [
         Expanded(child: fact),
         InfoTooltip(PmsStrings(widget.isEs).setInCloudbeds),
@@ -195,21 +230,43 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
     );
   }
 
+  Widget _reviewFlag() {
+    final strings = ReservationSourceStrings(widget.isEs);
+    return Row(
+      key: const Key('reservation-source-review'),
+      children: [
+        const Icon(Icons.warning_amber_outlined,
+            size: 18, color: KachavaTokens.danger),
+        const SizedBox(width: KachavaTokens.space2),
+        Expanded(
+          child: Text(strings.needsReview,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: KachavaTokens.danger)),
+        ),
+        InfoTooltip(strings.needsReviewInfo),
+        if (_editable)
+          TextButton(
+            key: const Key('reservation-source-confirm'),
+            onPressed: _saving ? null : _save,
+            child: Text(strings.confirm),
+          ),
+      ],
+    );
+  }
+
   List<Widget> _editor() => [
         _hostField(),
-        if (_d.pms == null)
-          AdminDropdownFormField<RatePlan>(
-            label: _s.ratePlan,
-            info: _s.ratePlanInfo,
-            fieldKey: const Key('reservation-rate-plan-edit'),
-            initialValue: _ratePlan,
-            choices: [
-              for (final p in RatePlan.values)
-                AdminChoice(p, _s.ratePlanLabel(p))
-            ],
-            onChanged: (v) => setState(() => _ratePlan = v ?? _ratePlan),
-            isEs: widget.isEs,
-          ),
+        StaySourceFields(
+          initial: _source,
+          keyPrefix: 'reservation-source-edit',
+          onChanged: (v) => setState(() {
+            _source = v;
+            _sourceTouched = true;
+          }),
+          isEs: widget.isEs,
+        ),
         _count(_s.adults, _adults, 'reservation-adults-edit'),
         _count(_s.childrenUnder3, _infants, 'reservation-infants-edit'),
         AdminTextFormField(

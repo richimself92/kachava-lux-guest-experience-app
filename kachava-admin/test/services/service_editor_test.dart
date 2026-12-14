@@ -362,19 +362,19 @@ void main() {
     await pumpEditor(tester, service: service);
 
     await tapKey(tester, 'svc-package');
-    await tapKey(tester, 'svc-package-VPO');
+    await tapKey(tester, 'svc-package-DIRECT_VPO');
     await tester.enterText(
-        find.byKey(const Key('svc-package-VPO-quantity')), '2');
+        find.byKey(const Key('svc-package-DIRECT_VPO-quantity')), '2');
     await tester.enterText(
-        find.byKey(const Key('svc-package-VPO-group')), 'bespoke_choice');
+        find.byKey(const Key('svc-package-DIRECT_VPO-group')), 'bespoke_choice');
     await tester.enterText(
-        find.byKey(const Key('svc-package-VPO-option')), 'MASSAGE');
-    await pick(tester, 'svc-package-VPO-item', '60 min');
+        find.byKey(const Key('svc-package-DIRECT_VPO-option')), 'MASSAGE');
+    await pick(tester, 'svc-package-DIRECT_VPO-item', '60 min');
     await save(tester);
 
     expect(repo.patches.single['packageInclusions'], [
       {
-        'ratePlan': 'VPO',
+        'source': 'DIRECT_VPO',
         'quantity': 2,
         'perNight': false,
         'choiceGroup': 'BESPOKE_CHOICE',
@@ -384,15 +384,15 @@ void main() {
     ]);
   });
 
-  testWidgets('package: per-night inclusion for STANDARD, then removed',
+  testWidgets('package: per-night inclusion for OTA, then removed',
       (tester) async {
     final service = testService(3, withCover: true);
     repo.seed([service]);
     await pumpEditor(tester, service: service);
 
     await tapKey(tester, 'svc-package');
-    await tapKey(tester, 'svc-package-STANDARD');
-    await tapKey(tester, 'svc-package-STANDARD-per-night');
+    await tapKey(tester, 'svc-package-OTA');
+    await tapKey(tester, 'svc-package-OTA-per-night');
     await save(tester);
     expect(repo.patches.last['packageInclusions'], [
       containsPair('perNight', true),
@@ -400,9 +400,31 @@ void main() {
 
     // Saving rebuilds the form: the section opens folded again.
     await tapKey(tester, 'svc-package');
-    await tapKey(tester, 'svc-package-STANDARD');
+    await tapKey(tester, 'svc-package-OTA');
     await save(tester);
     expect(repo.patches.last['packageInclusions'], isEmpty);
+  });
+
+  testWidgets('package: a second inclusion of the same source is kept',
+      (tester) async {
+    final service = AdminService.fromJson({
+      ...testService(3, withCover: true).toDraftJson(),
+      'packageInclusions': [
+        {'source': 'DIRECT_VPO', 'quantity': 1, 'itemId': 'suv'},
+        {'source': 'DIRECT_VPO', 'quantity': 1, 'itemId': 'van'},
+      ],
+    });
+    repo.seed([service]);
+    await pumpEditor(tester, service: service);
+
+    await tapKey(tester, 'svc-package');
+    await tapKey(tester, 'svc-package-OTA');
+    await save(tester);
+
+    expect(
+        (repo.patches.single['packageInclusions'] as List)
+            .map((i) => '${i['source']} ${i['itemId']}'),
+        ['OTA null', 'DIRECT_VPO suv', 'DIRECT_VPO van']);
   });
 
   testWidgets('a new service has no delete', (tester) async {

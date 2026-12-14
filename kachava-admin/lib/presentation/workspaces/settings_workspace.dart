@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../application/list_query_store.dart';
 import '../../application/resort_settings_controller.dart';
+import '../../core/reservation_source_strings.dart';
 import '../../core/admin_list_strings.dart';
 import '../../core/pms_strings.dart';
 import '../../core/portal_strings.dart';
@@ -11,12 +12,14 @@ import '../../core/resort_time.dart';
 import '../../core/staff_strings.dart';
 import '../../core/theme/kachava_tokens.dart';
 import '../../core/time_zone_catalog.dart';
+import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_settings.dart';
 import '../../domain/staff_member.dart';
 import '../components/components.dart';
 import 'settings_airports.dart';
 import 'settings_checkin.dart';
 import 'settings_cloudbeds.dart';
+import '../services/source_inclusions_matrix.dart';
 import 'settings_portal.dart';
 import 'staff_tab.dart';
 
@@ -27,6 +30,8 @@ import 'staff_tab.dart';
 /// - Staff: the roster that feeds every owner picker ([StaffTab]).
 /// - Cloudbeds: auto-sync and the last sync ([SettingsCloudbedsSection]).
 /// - Guest portal: the guest Home content ([SettingsPortalTab]).
+/// - Source inclusions (HOST_ADMIN): what each reservation source includes
+///   ([SourceInclusionsMatrix], ADR-015).
 class SettingsWorkspace extends StatefulWidget {
   const SettingsWorkspace({
     super.key,
@@ -38,6 +43,7 @@ class SettingsWorkspace extends StatefulWidget {
     this.queries,
     this.zoneResolver,
     this.loadServiceOptions,
+    this.inclusions,
   });
 
   final ResortSettingsController settings;
@@ -57,13 +63,18 @@ class SettingsWorkspace extends StatefulWidget {
   /// Catalog services a featured slide can open (Guest portal tab).
   final Future<List<ServiceOption>> Function()? loadServiceOptions;
 
+  /// The catalog behind the Source inclusions tab; `null` hides the tab
+  /// (only HOST_ADMIN edits what each reservation source includes).
+  final ServiceCatalogRepository? inclusions;
+
   @override
   State<SettingsWorkspace> createState() => _SettingsWorkspaceState();
 }
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 4, vsync: this)
+  late final TabController _tabs = TabController(
+      length: widget.inclusions == null ? 4 : 5, vsync: this)
     ..addListener(_onTab);
 
   void _onTab() {
@@ -102,6 +113,10 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
               Tab(
                   key: const Key('settings-tab-portal'),
                   text: PortalStrings(widget.isEs).guestPortal),
+              if (widget.inclusions != null)
+                Tab(
+                    key: const Key('settings-tab-inclusions'),
+                    text: ReservationSourceStrings(widget.isEs).matrix),
             ],
           ),
           Expanded(
@@ -109,7 +124,9 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
             0 => _general(),
             1 => _staff(s),
             2 => _cloudbeds(),
-            _ => _portal(),
+            3 => _portal(),
+            _ => SourceInclusionsMatrix(
+                repository: widget.inclusions!, isEs: widget.isEs),
           }),
         ],
       ),

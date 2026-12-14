@@ -57,8 +57,16 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
 
 ## Phases
 1. **Backend:** this document.
-2. **Command Center:** the source on the reservation form, detail and filter; the "Review source" flag;
-   the inclusion matrix; the per-stay override.
+2. **Command Center** (built on `feat/source-inclusions-command-center`):
+   - the source (with OTA channel or agency) on the new-reservation form and the stay summary;
+   - a `source=` list filter;
+   - a "Review source" flag in the row and the summary, with **Confirm**;
+   - "Included in for <source>" per service;
+   - Settings › **Source inclusions** (HOST_ADMIN) as a services × sources matrix;
+   - per-stay quantities ("Yacht · 0 of 1 used").
+
+   Changing the source rebuilds the inclusions, so quantity edits are sent only when the source is
+   unchanged. The stay detail adds `serviceName` to each entitlement.
 3. **Guest app:** one codebase with two experience modes (package itinerary vs. à la carte), and a
    welcome modal per mode.
 4. **Provisioner defaults, docs and sample guest links per source.**

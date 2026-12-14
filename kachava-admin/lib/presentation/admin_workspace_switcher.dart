@@ -304,6 +304,10 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           queries: controller.listQueries,
           zoneResolver: zoneResolver,
           loadServiceOptions: _serviceOptions(context),
+          // Only HOST_ADMIN (the same check as the Cloudbeds sync) edits inclusions.
+          inclusions: (ops?.canSyncPms?.call() ?? false)
+              ? ServiceCatalogScope.maybeOf(context)?.services
+              : null,
         );
     }
   }

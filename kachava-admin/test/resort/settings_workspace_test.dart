@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_admin_dashboard/application/resort_settings_controller.dart';
 import 'package:kachava_admin_dashboard/core/admin_theme.dart';
+import 'package:kachava_admin_dashboard/domain/admin_catalog_repositories.dart';
 import 'package:kachava_admin_dashboard/domain/admin_settings.dart';
 import 'package:kachava_admin_dashboard/presentation/workspaces/settings_workspace.dart';
 
 import '../support/fake_resort_repositories.dart';
+import '../support/fake_service_catalog.dart';
 
 Future<ResortSettingsController> _pump(WidgetTester tester,
     {FakeSettingsRepository? repo,
     bool isEs = false,
+    ServiceCatalogRepository? inclusions,
     Size size = const Size(1440, 900)}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -21,7 +24,10 @@ Future<ResortSettingsController> _pump(WidgetTester tester,
     theme: KachavaAdminTheme.build(),
     home: Scaffold(
       body: SettingsWorkspace(
-          settings: controller, timeZones: testTimeZones, isEs: isEs),
+          settings: controller,
+          timeZones: testTimeZones,
+          isEs: isEs,
+          inclusions: inclusions),
     ),
   ));
   await tester.pumpAndSettle();
@@ -62,6 +68,19 @@ Future<void> _addAirport(
 }
 
 void main() {
+  testWidgets('no catalog (not a host admin): no Source inclusions tab',
+      (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const Key('settings-tab-inclusions')), findsNothing);
+  });
+
+  testWidgets('Source inclusions tab opens the matrix', (tester) async {
+    await _pump(tester, inclusions: FakeServiceCatalogRepository());
+    await tester.tap(find.byKey(const Key('settings-tab-inclusions')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('source-inclusions-matrix')), findsOneWidget);
+  });
+
   testWidgets('an empty database shows "Not set" and one airports line',
       (tester) async {
     await _pump(tester);

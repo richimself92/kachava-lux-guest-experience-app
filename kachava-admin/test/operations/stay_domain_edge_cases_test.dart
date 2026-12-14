@@ -13,9 +13,34 @@ void main() {
     });
   });
 
+  group('ReservationSource', () {
+    test('unknown or missing values read as DIRECT_STANDARD', () {
+      expect(ReservationSource.parse(null), ReservationSource.directStandard);
+      expect(ReservationSource.parse('ota'), ReservationSource.directStandard);
+      expect(ReservationSource.parse('OTA'), ReservationSource.ota);
+      expect(ReservationSource.parse('MARKETING_AGENCY'),
+          ReservationSource.marketingAgency);
+    });
+
+    test('a stay source keeps only the detail of its source', () {
+      final source = StaySource.fromJson({
+        'source': 'OTA',
+        'otaChannel': 'AIRBNB',
+        'agencyName': null,
+        'needsReview': true,
+        'setByStaff': false,
+      });
+      expect(source.source, ReservationSource.ota);
+      expect(source.otaChannel, OtaChannel.airbnb);
+      expect(source.needsReview, isTrue);
+      expect(StaySource.fromJson(null).source, ReservationSource.directStandard);
+    });
+  });
+
   group('PackageInclusion', () {
     test('missing quantity is 1 and flags default to off', () {
-      final inclusion = PackageInclusion.fromJson({'ratePlan': 'VPO'});
+      final inclusion = PackageInclusion.fromJson({'source': 'DIRECT_VPO'});
+      expect(inclusion.source, ReservationSource.directVpo);
       expect(inclusion.quantity, 1);
       expect(inclusion.perNight, isFalse);
       expect(inclusion.choiceGroup, isNull);
@@ -23,17 +48,49 @@ void main() {
 
     test('choice codes are trimmed and upper-cased; blank codes are null', () {
       const inclusion = PackageInclusion(
-          ratePlan: RatePlan.vpo,
+          source: ReservationSource.directVpo,
           choiceGroup: ' bespoke_choice ',
           choiceOption: '   ');
       final json = inclusion.toJson();
       expect(json['choiceGroup'], 'BESPOKE_CHOICE');
       expect(json['choiceOption'], isNull);
-      expect(json['ratePlan'], 'VPO');
+      expect(json['source'], 'DIRECT_VPO');
+      expect(json.containsKey('ratePlan'), isFalse);
     });
 
     test('a list without packageInclusions is empty', () {
       expect(PackageInclusion.listFrom(const {}), isEmpty);
+    });
+  });
+
+  group('source inclusion matrix cell', () {
+    const breakfastVpo =
+        PackageInclusion(source: ReservationSource.directVpo, perNight: true);
+
+    test('a new source copies the shape of the service inclusion', () {
+      final list = PackageInclusion.withSourceQuantity(
+          [breakfastVpo], ReservationSource.ota, 1);
+      expect(list.map((i) => '${i.source.wire} ${i.quantity} ${i.perNight}'),
+          ['DIRECT_VPO 1 true', 'OTA 1 true']);
+    });
+
+    test('a quantity updates the first inclusion of the source; 0 removes all',
+        () {
+      const golf = PackageInclusion(
+          source: ReservationSource.directVpo,
+          quantity: 2,
+          choiceGroup: 'BESPOKE_CHOICE',
+          choiceOption: 'GOLF');
+      final three = PackageInclusion.withSourceQuantity(
+          [golf], ReservationSource.directVpo, 3);
+      expect(three.single.quantity, 3);
+      expect(three.single.choiceOption, 'GOLF');
+      expect(
+          PackageInclusion.withSourceQuantity(
+              [golf, golf], ReservationSource.directVpo, 0),
+          isEmpty);
+      expect(PackageInclusion.quantityFor([golf], ReservationSource.ota), 0);
+      expect(PackageInclusion.quantityFor([golf], ReservationSource.directVpo), 2);
     });
   });
 

@@ -43,7 +43,10 @@ void main() {
     reservations = FakeReservationRepository()
       ..rows.addAll([
         testRow('stay_a', guest: 'Ana Ruiz', origin: _expedia),
-        testRow('stay_b', guest: 'Bruno Diaz', origin: _walkIn),
+        testRow('stay_b',
+            guest: 'Bruno Diaz',
+            origin: _walkIn,
+            source: const StaySource(needsReview: true)),
         testRow('stay_c', guest: 'Carla Gomez', origin: _manual),
         testRow('stay_d', guest: 'Dora Paz'),
       ]);
@@ -112,6 +115,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(reservations.queries.last.filters['origin'], 'VPO');
       expect(reservations.queries.last.toQueryParameters()['origin'], 'VPO');
+    });
+
+    testWidgets('an unmapped Cloudbeds source is flagged in its row',
+        (tester) async {
+      await pump(tester);
+      expect(find.byKey(const Key('source-review-stay_b')), findsOneWidget);
+      expect(find.byKey(const Key('source-review-stay_a')), findsNothing);
+      expect(find.byTooltip('Review source'), findsOneWidget);
+    });
+
+    testWidgets('source filter sends source=', (tester) async {
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('filters-reservations')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('filter-sheet-source')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marketing agency').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('filter-sheet-apply')));
+      await tester.pumpAndSettle();
+      expect(reservations.queries.last.filters['source'], 'MARKETING_AGENCY');
     });
 
     testWidgets('Spanish: Directo and Origen', (tester) async {

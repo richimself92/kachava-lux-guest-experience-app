@@ -92,9 +92,13 @@ export class ReservationsService {
   }
 
   /** The detail plus the villa's housekeeping status (CLEAN, DIRTY, IN_PROGRESS). */
+  /** Adds the villa housekeeping and the name of each included service (staff read "Yacht · 0 of 1"). */
   private async detail(stay: StayAggregate): Promise<StayDetail> {
     const villa = await this.villas.findById(stay.villaId);
-    return { ...toStayDetail(stay, magicLinkBase()), villaHousekeepingStatus: villa?.housekeepingStatus ?? null };
+    const detail = toStayDetail(stay, magicLinkBase());
+    const names = detail.packageEntitlements.length > 0 ? await this.packages.serviceNames() : new Map();
+    const packageEntitlements = detail.packageEntitlements.map((e) => ({ ...e, serviceName: names.get(e.serviceId) ?? null }));
+    return { ...detail, packageEntitlements, villaHousekeepingStatus: villa?.housekeepingStatus ?? null };
   }
 
   /** Field edits apply first, then the optional status move; both commit in one transaction. */

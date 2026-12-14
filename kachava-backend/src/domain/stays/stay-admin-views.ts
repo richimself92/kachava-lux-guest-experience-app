@@ -67,8 +67,8 @@ export interface StayDetail extends ReservationRow {
   adultsCount: number | null;
   childrenUnder3Count: number | null;
   reservationCode: string | null;
-  /** With `remainingQuantity` (choice groups counted). */
-  packageEntitlements: GuestEntitlementView[];
+  /** With `remainingQuantity` (choice groups counted) and, from the service, the catalog name. */
+  packageEntitlements: Array<GuestEntitlementView & { serviceName?: LocalizedText | null }>;
   /** Digital check-in (ID path hidden: `idDocumentUploaded`), waiver and express check-out request. */
   digitalCheckIn: ReturnType<typeof toAdminCheckInView>;
   releaseWaiver: ReturnType<typeof toWaiverView>;
