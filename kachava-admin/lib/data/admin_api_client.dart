@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/app_config.dart';
+import '../core/staff_sign_in_port.dart';
 import '../domain/admin_access_denied.dart';
 import 'admin_session.dart';
 import 'admin_staff_mapper.dart';
@@ -8,7 +9,11 @@ import 'admin_write_gateway.dart';
 
 /// REST API client for `/api/v1/admin/*` protected by `AdminAuthGuard`.
 ///
-/// Authentication is silent: before the first call (and whenever [session]
+/// With [signIn] (production, ADR-014) the session comes from exchanging the
+/// staff member's Firebase ID token (Microsoft sign-in) at
+/// `POST /admin/auth/microsoft`; with nobody signed in, calls throw
+/// [AdminSignInRequiredException]. Without it (local emulators) authentication
+/// is silent: before the first call (and whenever [session]
 /// holds no token) it logs in as [staffEmail] via `POST /admin/auth/login`,
 /// then sends `Authorization: Bearer <token>`. Concurrent callers share one
 /// in-flight login. A 401 expires the token, logs in again and retries the
@@ -21,6 +26,7 @@ class AdminApiClient implements AdminWriteGateway {
     AdminSession? session,
     Duration? timeout,
     http.Client? httpClient,
+    this.signIn,
   })  : session = session ?? AdminSession(),
         timeout = timeout ??
             (httpClient == null
@@ -36,11 +42,17 @@ class AdminApiClient implements AdminWriteGateway {
 
   final String baseUrl;
   final String staffEmail;
+
+  /// Microsoft sign-in (ADR-014); null = the silent local login.
+  final StaffSignInPort? signIn;
   final AdminSession session;
   final Duration timeout;
   final bool _ownsClient;
   final http.Client _client;
   Future<String>? _loginInFlight;
+
+  /// The next exchange asks Firebase for a fresh ID token (after a 401).
+  bool _freshIdTokenNext = false;
 
   /// `realtime.adminChannel` of the last login, and the session token when
   /// the channel was last handed to the listener.
@@ -70,6 +82,14 @@ class AdminApiClient implements AdminWriteGateway {
   }
 
   Future<String> _login() async {
+    final signIn = this.signIn;
+    if (signIn != null) {
+      final fresh = _freshIdTokenNext;
+      _freshIdTokenNext = false;
+      final idToken = await signIn.currentIdToken(forceRefresh: fresh);
+      if (idToken == null) throw const AdminSignInRequiredException();
+      return _exchange(idToken);
+    }
     final response = await _client
         .post(_resolveUri('/auth/login'),
             headers: _jsonHeaders, body: jsonEncode({'email': staffEmail}))
@@ -86,12 +106,72 @@ class AdminApiClient implements AdminWriteGateway {
           statusCode: response.statusCode,
           message: 'Admin API login response carried no token.');
     }
+    return _openSession(body, token);
+  }
+
+  String _openSession(Map<String, dynamic> body, String token) {
     _realtimeChannel = switch (body['realtime']) {
       {'adminChannel': final String channel} when channel.isNotEmpty => channel,
       _ => null,
     };
     session.open(token, staff: AdminStaffMapper.tryMap(body['staff']));
     return token;
+  }
+
+  /// `POST /admin/auth/microsoft`: Firebase ID token -> staff session. A 401
+  /// or 403 (not in Settings › Staff) is terminal.
+  Future<String> _exchange(String idToken) async {
+    final response = await _client
+        .post(_resolveUri('/auth/microsoft'),
+            headers: _jsonHeaders, body: jsonEncode({'idToken': idToken}))
+        .timeout(timeout);
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw AdminLoginRejectedException(_messageOf(response));
+    }
+    final body = _decodeResponse(response);
+    final token = body['token'];
+    if (token is! String || token.isEmpty) {
+      throw AdminApiException(
+          statusCode: response.statusCode,
+          message: 'Admin API sign-in response carried no token.');
+    }
+    return _openSession(body, token);
+  }
+
+  static String _messageOf(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map && body['message'] is String)
+        return body['message'] as String;
+    } catch (_) {}
+    return 'Sign-in rejected (HTTP ${response.statusCode})';
+  }
+
+  /// Opens the session from the account already signed in on this browser
+  /// (or the silent login); false when someone has to sign in.
+  Future<bool> restoreSession() async {
+    try {
+      await _ensureToken();
+      return true;
+    } on AdminSignInRequiredException {
+      return false;
+    }
+  }
+
+  /// The Microsoft popup, then the exchange (throws [AdminAccessDenied] for
+  /// an account that is not staff, [StaffSignInCancelled] when closed).
+  Future<void> signInWithMicrosoft() async {
+    final signIn = this.signIn;
+    if (signIn == null) throw StateError('Microsoft sign-in is not enabled');
+    final idToken = await signIn.signInWithMicrosoft();
+    _loginInFlight =
+        _exchange(idToken).whenComplete(() => _loginInFlight = null);
+    await _loginInFlight;
+  }
+
+  Future<void> signOut() async {
+    session.expire();
+    await signIn?.signOut();
   }
 
   /// Sends an authorized request; on a 401 re-authenticates and retries once.
@@ -103,7 +183,10 @@ class AdminApiClient implements AdminWriteGateway {
     if (response.statusCode == 401) {
       // Only drop the token this call used; a concurrent re-login may have
       // already replaced it.
-      if (session.token == token) session.expire();
+      if (session.token == token) {
+        session.expire();
+        _freshIdTokenNext = true;
+      }
       token = await _ensureToken();
       response = await request(_bearer(token)).timeout(timeout);
       if (response.statusCode == 401 && session.token == token) {
@@ -231,4 +314,13 @@ class AdminForbiddenException extends AdminApiException
     implements AdminAccessDenied {
   const AdminForbiddenException(String message)
       : super(statusCode: 403, message: message);
+}
+
+/// Microsoft sign-in mode with nobody signed in on this browser: the sign-in
+/// screen has to be shown (not a failure to retry).
+class AdminSignInRequiredException implements AdminAccessDenied {
+  const AdminSignInRequiredException();
+
+  @override
+  String toString() => 'Sign in with your Kachava Microsoft account.';
 }

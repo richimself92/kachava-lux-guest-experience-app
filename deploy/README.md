@@ -57,6 +57,26 @@ gcloud scheduler jobs create http kachava-pms-sync \
 `<API>` is the Cloud Run URL; the token comes from secret `kachava-pms-sync-token` (same value the service
 mounts as `PMS_SYNC_TOKEN`). If the schedule changes, deploy with the matching `PMS_SCHEDULER_EVERY_MINUTES`.
 
+## Staff sign-in with Microsoft (ADR-014)
+One-time setup (owner):
+1. **Microsoft Entra ID** › App registrations › New: "Kachava Command Center", *Accounts in this
+   organizational directory only*. Redirect URI (Web):
+   `https://kachava-lux-guest-experience.firebaseapp.com/__/auth/handler`. Create a client secret and
+   note the **Application (client) ID** and the **Directory (tenant) ID**.
+2. **Firebase console** › Authentication › Sign-in method › Microsoft: enable it with that client ID and
+   secret. Settings › Authorized domains: add `kachava-lux-admin.web.app`.
+3. **Command Center** › Settings › Staff: register every staff member with the email exactly as in
+   Microsoft 365 and their role (at least one active HOST_ADMIN).
+
+Rollout (each step with owner approval):
+1. Deploy the backend from this feature: `POST /admin/auth/microsoft` is added, and the silent login is
+   still on.
+2. Set `kachava-admin/config/prod.json` `ADMIN_AUTH_MODE` to `"microsoft"` and `MICROSOFT_TENANT_ID` to the
+   tenant id, and remove `ADMIN_STAFF_EMAIL`. Then deploy hosting and sign in with a registered account.
+3. Turn the silent login off: add `ADMIN_SILENT_LOGIN=false` to the backend env vars
+   (`deploy/cloudbuild.yaml` `--update-env-vars`) and deploy the backend. Check that
+   `POST /admin/auth/login` answers 401.
+
 ## Storage CORS
 Admin photo uploads PUT directly to Cloud Storage with `Content-Type` and `x-goog-content-length-range`
 (signed size limit), so both headers must be allowed. Apply after creating a bucket:

@@ -4,8 +4,10 @@ import '../../application/notification_bell_controller.dart';
 import '../../core/admin_i18n.dart';
 import '../../core/ops_strings.dart';
 import '../../core/admin_theme.dart';
+import '../../core/auth_strings.dart';
 import '../../core/responsive_breakpoints.dart';
 import '../../domain/admin_enums.dart';
+import '../auth/staff_sign_in_gate.dart';
 import '../components/focus_ring.dart';
 import 'admin_refresh_button.dart';
 
@@ -68,6 +70,13 @@ class TopCommandBar extends StatelessWidget {
                 builder: (context, _) => _buildNotificationBell(isCompact),
               ),
               _buildSettingsButton(),
+              if (StaffSignOutScope.of(context) case final signOut?)
+                IconButton(
+                  key: const Key('sign-out'),
+                  tooltip: AuthStrings(controller.isEs).signOut,
+                  icon: const Icon(Icons.logout),
+                  onPressed: signOut,
+                ),
             ],
           );
         },

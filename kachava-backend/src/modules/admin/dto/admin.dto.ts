@@ -24,6 +24,14 @@ import { StayLifecycleStatus } from '../../../domain/models/domain.models';
 
 const STAY_STATUSES: StayLifecycleStatus[] = ['PRE_ARRIVAL', 'ACTIVE_STAY', 'CHECKED_OUT', 'EXPIRED', 'CANCELLED'];
 
+/** `POST /admin/auth/microsoft`: the Firebase ID token of a Microsoft (Entra ID) sign-in. */
+export class MicrosoftSignInDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(8192)
+  idToken!: string;
+}
+
 export class AdminLoginDto {
   @IsEmail()
   @MaxLength(EMAIL_MAX)

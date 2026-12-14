@@ -20,6 +20,7 @@ import { SystemClock } from './infrastructure/time/system-clock';
 import { AdminFulfillmentService } from './modules/admin/admin-fulfillment.service';
 import { AdminController } from './modules/admin/admin.controller';
 import { AdminService } from './modules/admin/admin.service';
+import { StaffSignInService } from './modules/admin/staff-sign-in.service';
 import { StayPackageService } from './modules/admin/stay-package.service';
 import { GuestCheckInService } from './modules/guest/guest-checkin.service';
 import { CatalogAdminService } from './modules/catalog/catalog-admin.service';
@@ -108,6 +109,7 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     GuestService,
     AdminFulfillmentService,
     AdminService,
+    StaffSignInService,
     StayPackageService,
     GuestCheckInService,
     SettingsService,

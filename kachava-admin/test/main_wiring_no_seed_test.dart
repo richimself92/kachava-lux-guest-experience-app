@@ -71,9 +71,11 @@ void main() {
     expect(offenders, isEmpty);
   });
 
-  test('main.dart wires the HTTP repositories to one silent API client', () {
+  test('main.dart wires the HTTP repositories to one API client, signed in',
+      () {
     final main = File('lib/main.dart').readAsStringSync();
-    expect(main, contains('final api = AdminApiClient();'));
+    expect(main, contains('final api = AdminApiClient(signIn: signIn);'));
+    expect(main, contains('runApp(StaffSignInGate('));
     for (final repo in [
       'HttpDashboardRepository(api)',
       'HttpReservationRepository(api)',

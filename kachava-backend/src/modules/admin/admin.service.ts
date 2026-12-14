@@ -3,6 +3,7 @@ import { Inject, Injectable, NotFoundException, UnauthorizedException } from '@n
 import * as crypto from 'crypto';
 import {
   buildAdminServiceStaff,
+  isSilentLoginEnabled,
   resolveAdminServiceEmail,
 } from '../../common/config/admin-identity';
 import { guestPortalBaseUrl } from '../../common/config/guest-portal';
@@ -46,7 +47,7 @@ export class AdminService {
    */
   loginStaff(dto: AdminLoginDto): { token: string; staff: StaffMember; realtime: { adminChannel: string } } {
     const configured = resolveAdminServiceEmail();
-    if (!configured || dto.email.trim().toLowerCase() !== configured) {
+    if (!isSilentLoginEnabled() || !configured || dto.email.trim().toLowerCase() !== configured) {
       throw new UnauthorizedException('Invalid staff credentials.');
     }
     const staff = buildAdminServiceStaff(configured);

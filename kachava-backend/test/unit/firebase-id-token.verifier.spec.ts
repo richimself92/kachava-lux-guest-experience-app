@@ -30,8 +30,40 @@ describe('FirebaseIdTokenVerifier', () => {
   it('test_verify_validIdTokenWithVerifiedEmail_returnsUidAndEmail', async () => {
     mockVerifyIdToken.mockResolvedValue({ uid: 'uid_1', email: 'staff@kachavalux.com', email_verified: true });
 
-    await expect(verifier.verify('id-token')).resolves.toEqual({ uid: 'uid_1', email: 'staff@kachavalux.com' });
+    await expect(verifier.verify('id-token')).resolves.toEqual({ uid: 'uid_1', email: 'staff@kachavalux.com', signInProvider: null });
     expect(mockVerifyIdToken).toHaveBeenCalledWith('id-token');
+  });
+
+  describe('Microsoft (Entra ID) sign-in', () => {
+    const originalDomains = process.env.STAFF_EMAIL_DOMAINS;
+    afterEach(() => {
+      if (originalDomains === undefined) delete process.env.STAFF_EMAIL_DOMAINS;
+      else process.env.STAFF_EMAIL_DOMAINS = originalDomains;
+    });
+    const microsoft = (email: string, verified?: boolean) => ({
+      uid: 'uid_ms', email, email_verified: verified, firebase: { sign_in_provider: 'microsoft.com' },
+    });
+
+    it('test_verify_microsoftAccountOfAStaffDomain_keepsTheEmailEvenIfNotMarkedVerified', async () => {
+      mockVerifyIdToken.mockResolvedValue(microsoft('Ana.Ruiz@KachavaLux.com'));
+
+      await expect(verifier.verify('id-token')).resolves.toEqual({
+        uid: 'uid_ms', email: 'ana.ruiz@kachavalux.com', signInProvider: 'microsoft.com',
+      });
+    });
+
+    it('test_verify_microsoftAccountOfAnotherDomain_hasNoEmail', async () => {
+      mockVerifyIdToken.mockResolvedValue(microsoft('someone@outlook.com'));
+
+      await expect(verifier.verify('id-token')).resolves.toEqual({ uid: 'uid_ms', signInProvider: 'microsoft.com' });
+    });
+
+    it('test_verify_staffDomains_comeFromTheEnvironment', async () => {
+      process.env.STAFF_EMAIL_DOMAINS = 'kachavalux.com, kachava.mx';
+      mockVerifyIdToken.mockResolvedValue(microsoft('lia@kachava.mx'));
+
+      await expect(verifier.verify('id-token')).resolves.toMatchObject({ email: 'lia@kachava.mx' });
+    });
   });
 
   it.each([false, undefined])(
@@ -39,7 +71,7 @@ describe('FirebaseIdTokenVerifier', () => {
     async (emailVerified) => {
       mockVerifyIdToken.mockResolvedValue({ uid: 'uid_2', email: 'staff@kachavalux.com', email_verified: emailVerified });
 
-      await expect(verifier.verify('id-token')).resolves.toEqual({ uid: 'uid_2' });
+      await expect(verifier.verify('id-token')).resolves.toEqual({ uid: 'uid_2', signInProvider: null });
     },
   );
 
@@ -84,6 +116,7 @@ describe('FirebaseIdTokenVerifier production flag', () => {
     await expect(new FirebaseIdTokenVerifier().verify('id-token')).resolves.toEqual({
       uid: 'uid_prod',
       email: 'staff@kachavalux.com',
+      signInProvider: null,
     });
   });
 });
