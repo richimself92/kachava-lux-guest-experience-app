@@ -211,10 +211,12 @@ class ServicePhoto extends StatelessWidget {
       {super.key,
       required this.image,
       required this.l10n,
-      this.radius = KachavaTheme.radius});
+      this.radius = KachavaTheme.radius,
+      this.aspectRatio = 16 / 9});
   final CatalogImage? image;
   final L10n l10n;
   final double radius;
+  final double aspectRatio;
 
   /// Largest decode width (physical pixels) of any photo.
   static const int maxDecodeWidth = 960;
@@ -230,7 +232,7 @@ class ServicePhoto extends StatelessWidget {
     final img = image;
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     return AspectRatio(
-      aspectRatio: 16 / 9,
+      aspectRatio: aspectRatio,
       child: ClipRRect(
         borderRadius: BorderRadius.all(Radius.circular(radius)),
         child: Container(

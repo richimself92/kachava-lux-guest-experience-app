@@ -14,6 +14,8 @@ import {
   assertValidService,
   ResolvedImage,
   withImageUrl,
+  ResolvedCategoryCover,
+  withCoverUrls,
 } from '../../domain/catalog/catalog-rules';
 import {
   CatalogImage,
@@ -40,7 +42,8 @@ import { CreateItemDto, ItemListQueryDto, UpdateItemDto } from './dto/item.dto';
 import { CreateServiceDto, ServiceListQueryDto, UpdateServiceDto } from './dto/service.dto';
 
 /** Wire shape: the entity plus `id` and resolved image URLs. */
-export type AdminServiceView = Omit<CatalogService, 'cover' | 'gallery'> & {
+export type AdminServiceView = Omit<CatalogService, 'cover' | 'gallery' | 'categoryCovers'> & {
+  categoryCovers: ResolvedCategoryCover[];
   id: string;
   cover: ResolvedImage | null;
   gallery: ResolvedImage[];
@@ -181,6 +184,7 @@ export class CatalogAdminService {
       ...service,
       cover: withImageUrl(service.cover, urlOf),
       gallery: service.gallery.map((image: CatalogImage) => withImageUrl(image, urlOf) as ResolvedImage),
+      categoryCovers: withCoverUrls(service.categoryCovers, urlOf),
     };
   }
 

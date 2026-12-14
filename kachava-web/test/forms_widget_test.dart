@@ -103,7 +103,18 @@ void main() {
               'category': 'Snacks & Sweet Treats | Snacks y dulces',
             },
           ],
-        )..['questions'] = [
+        )
+          ..['categoryCovers'] = [
+            {
+              'category': 'Snacks & Sweet Treats | Snacks y dulces',
+              'image': {
+                'storagePath': 'catalog/branding/services/prestocking/snacks.jpg',
+                'url': 'https://img.test/snacks.jpg',
+                'alt': {'en': 'Popcorn', 'es': 'Palomitas'},
+              },
+            },
+          ]
+          ..['questions'] = [
             {
               'id': 'substitution',
               'label': {'en': 'Substitution preference', 'es': 'Preferencia'},
@@ -148,6 +159,11 @@ void main() {
 
       expect(find.textContaining(' | '), findsNothing,
           reason: 'a bilingual category never shows raw');
+      expect(
+          find.byKey(const Key(
+              'order-cover-Snacks & Sweet Treats | Snacks y dulces')),
+          findsOneWidget,
+          reason: 'the category cover heads its items');
       await tester.tap(find.byTooltip('+ Potato crisps'));
       await tester.pump();
       expect(find.text('1 items selected'), findsOneWidget);

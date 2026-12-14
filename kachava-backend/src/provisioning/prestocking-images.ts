@@ -1,41 +1,36 @@
-import { CatalogImage, CatalogItem } from '../domain/catalog/catalog.models';
+import { CatalogItem, CategoryCover } from '../domain/catalog/catalog.models';
 import { CategoryPhoto } from './branding/prestocking-official.data';
 
-export interface PrestockingImagePlan {
-  /** Items that get (or move to) their category photo. */
-  assign: Array<{ itemId: string; name: string; image: CatalogImage }>;
+export interface PrestockingCoverPlan {
+  /** The service's category covers, in catalog order. */
+  covers: CategoryCover[];
+  /** Items still showing a category photo: their image is removed (items go without photo). */
+  clearItems: Array<{ itemId: string; name: string }>;
   /** Items with a photo uploaded by staff: kept. */
   keptOwn: string[];
-  /** Active items whose category has no photo. */
-  noPhoto: string[];
+  /** Categories of active items that have no cover. */
+  categoriesWithoutCover: string[];
 }
 
 /**
- * Which pre-stocking items show their category photo: every ACTIVE item without its own photo. A photo
- * outside `categoryPrefix` was uploaded by staff and always wins.
+ * Villa Pre-Stocking photos live on the service, one cover per category, and items carry none. A photo
+ * outside `categoryPrefix` was uploaded by staff and is kept.
  */
-export function planPrestockingImages(
+export function planPrestockingCovers(
   items: CatalogItem[],
   photos: Record<string, CategoryPhoto>,
   storagePathOf: (photo: CategoryPhoto) => string,
   categoryPrefix: string,
-): PrestockingImagePlan {
-  const plan: PrestockingImagePlan = { assign: [], keptOwn: [], noPhoto: [] };
-  for (const item of items.filter((i) => i.status === 'ACTIVE')) {
-    const current = item.image?.storagePath ?? null;
-    if (current && !current.startsWith(categoryPrefix)) {
-      plan.keptOwn.push(item.name.en);
-      continue;
-    }
-    const photo = item.category ? photos[item.category] : undefined;
-    if (!photo) {
-      plan.noPhoto.push(item.name.en);
-      continue;
-    }
-    const storagePath = storagePathOf(photo);
-    if (current !== storagePath) {
-      plan.assign.push({ itemId: item.itemId, name: item.name.en, image: { storagePath, alt: { ...photo.alt }, usageRightsConfirmed: true } });
-    }
-  }
-  return plan;
+): PrestockingCoverPlan {
+  const covers = Object.entries(photos).map(([category, photo]) => ({
+    category, image: { storagePath: storagePathOf(photo), alt: { ...photo.alt }, usageRightsConfirmed: true },
+  }));
+  const path = (i: CatalogItem) => i.image?.storagePath ?? '';
+  const active = items.filter((i) => i.status === 'ACTIVE');
+  return {
+    covers,
+    clearItems: items.filter((i) => path(i).startsWith(categoryPrefix)).map((i) => ({ itemId: i.itemId, name: i.name.en })),
+    keptOwn: items.filter((i) => path(i) && !path(i).startsWith(categoryPrefix)).map((i) => i.name.en),
+    categoriesWithoutCover: [...new Set(active.map((i) => i.category ?? '').filter((c) => c && !photos[c]))],
+  };
 }

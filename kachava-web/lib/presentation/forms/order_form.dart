@@ -218,6 +218,12 @@ class _OrderFormState extends State<OrderForm> {
       const SizedBox(height: 8),
       if (groups.isEmpty) OneLineState(message: l10n.noResults),
       for (final MapEntry(key: category, value: items) in groups.entries) ...[
+        if (widget.service.categoryCovers[category] case final cover?)
+          Padding(
+            key: Key('order-cover-$category'),
+            padding: const EdgeInsets.only(top: 12),
+            child: ServicePhoto(image: cover, l10n: l10n, aspectRatio: 3),
+          ),
         if (category.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 4),
