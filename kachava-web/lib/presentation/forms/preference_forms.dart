@@ -93,9 +93,12 @@ class PreferenceChoices extends StatelessWidget {
             selected: selected.contains(item.id),
             title: l10n.text(item.name),
             subtitle: l10n.text(item.description),
+            subtitleLines: 4,
+            leadingWidth: 112,
             leading: item.image == null
                 ? null
-                : ServicePhoto(image: item.image, l10n: l10n, radius: 8),
+                : ServicePhoto(
+                    image: item.image, l10n: l10n, radius: 8, aspectRatio: 1),
             onTap: () {
               if (service.multipleChoice) {
                 final next = {...selected};
