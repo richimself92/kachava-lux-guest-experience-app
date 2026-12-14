@@ -461,6 +461,28 @@ void main() {
       expect(find.text('Choice saved'), findsOneWidget);
     });
 
+    testWidgets('changing a single choice replaces the saved one',
+        (tester) async {
+      final api = FakeGuestApi(
+          stay: stayJson(checkIn: '2026-11-03', bookings: [
+            bookingJson('b-soft', 'pillow',
+                usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+          ]),
+          catalog: fullCatalog());
+      final c = await _controller(api);
+      await _open(
+          tester,
+          PreferenceForm(
+              controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
+      await tester.tap(find.byKey(const Key('choice-firm')));
+      await tester.pump();
+      await _primary(tester);
+      expect(api.writes.map((w) => w.$1), ['booking', 'cancelBooking'],
+          reason: 'Firm is booked, then the earlier Soft choice is withdrawn');
+      expect(api.writes.last.$2, 'b-soft');
+      expect(find.text('Choice saved'), findsOneWidget);
+    });
+
     Future<void> chooseDiet(WidgetTester tester, String label) async {
       await tester.tap(find.byKey(const Key('diet-select')));
       await tester.pumpAndSettle();
