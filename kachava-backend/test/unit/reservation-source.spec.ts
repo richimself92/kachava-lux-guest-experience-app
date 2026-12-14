@@ -29,6 +29,12 @@ describe('reservation source (ADR-015)', () => {
       expect(sourceFromOrigin({ channel: 'WEBSITE', label: 'kachavalux.com' })).toMatchObject({ source: 'DIRECT_STANDARD', needsReview: false });
     });
 
+    it('test_agency_isMarketingAgency_namedAfterTheSource', () => {
+      expect(sourceFromOrigin({ channel: 'AGENCY', label: 'SAIL' })).toEqual({
+        source: 'MARKETING_AGENCY', otaChannel: null, agencyName: 'SAIL', needsReview: false, setByStaff: false,
+      });
+    });
+
     it('test_otherSourcesOrNone_areDirectStandard_flaggedForReview', () => {
       expect(sourceFromOrigin({ channel: 'DIRECT', label: 'Phone' })).toMatchObject({ source: 'DIRECT_STANDARD', needsReview: true });
       expect(sourceFromOrigin(null)).toMatchObject({ source: 'DIRECT_STANDARD', needsReview: true });

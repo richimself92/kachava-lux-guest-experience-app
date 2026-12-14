@@ -71,7 +71,7 @@ describe('Cloudbeds reservation sync', () => {
       expect((await settings()).pms).toEqual({
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, configured: true, lastSyncAt: NOW, lastSyncStatus: 'OK',
         lastSyncSummary: { fetched: 2, newPending: 1, updated: 0, cancelled: 0, conflicts: 0, dismissed: 1 },
-        lastError: null, vpoRule: { ratePlanNames: [], promoCodes: [] },
+        lastError: null, vpoRule: { ratePlanNames: [], promoCodes: [] }, agencyRule: { sourceNames: [] },
       });
     });
 
@@ -638,6 +638,23 @@ describe('Cloudbeds reservation sync', () => {
 
     it('test_settings_withoutVpoRule_returnsEmptyLists', async () => {
       expect((await settings()).pms.vpoRule).toEqual({ ratePlanNames: [], promoCodes: [] });
+      expect((await settings()).pms.agencyRule).toEqual({ sourceNames: [] });
+    });
+
+    it('test_patchSettings_agencyRule_isTrimmedDedupedIgnoringCase_andKeepsTheVpoRule', async () => {
+      await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { vpoRule: { ratePlanNames: [], promoCodes: ['KACHAVAVPO'] } } });
+      const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin)
+        .send({ pms: { agencyRule: { sourceNames: [' SAIL ', 'sail', '', 'Lux  Travel'] } } });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.pms.agencyRule).toEqual({ sourceNames: ['SAIL', 'Lux Travel'] });
+      expect(res.body.data.pms.vpoRule.promoCodes).toEqual(['KACHAVAVPO']);
+    });
+
+    it('test_patchSettings_agencyRule_rejectsMoreThan20Names', async () => {
+      const sourceNames = Array.from({ length: 21 }, (_, i) => `Agency ${i}`);
+      const res = await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { agencyRule: { sourceNames } } });
+      expect(res.status).toBe(400);
     });
 
     it('test_patchSettings_partialPms_keepsTheOtherField', async () => {

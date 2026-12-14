@@ -1,14 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
-import { mergeVpoRateIds } from '../../domain/pms/booking-origin';
+import { mergeVpoRateIds, sourceNameKey } from '../../domain/pms/booking-origin';
 import { stayReservationSource } from '../../domain/stays/reservation-source';
 import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import { planStaySync, StaySyncOutcome, StaySyncPlan, syncedStaySource } from '../../domain/pms/pms-stay-sync';
 import { nightsBetween } from '../../domain/stays/stay-dates';
 import { StayPackageService } from '../admin/stay-package.service';
-import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeVpoRule } from '../../domain/pms/pms.models';
+import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeAgencyRule, normalizeVpoRule } from '../../domain/pms/pms.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
   PMS_RESERVATION_REPOSITORY_PORT,
@@ -75,7 +75,8 @@ export class PmsSyncService {
     const vpoRateIds = mergeVpoRateIds(current.pms.vpoRateIds, await this.vpoRateIds(fetched, rule, today));
     run.summary.fetched = fetched.length;
     const vpo: VpoMatch = { rateIds: new Set(vpoRateIds), ratePlanNames: new Set(rule.ratePlanNames.map(vpoNameKey)) };
-    for (const raw of fetched) await this.syncOne(raw, run, vpo);
+    const agencies = new Set(normalizeAgencyRule(current.pms.agencyRule).sourceNames.map(sourceNameKey));
+    for (const raw of fetched) await this.syncOne(raw, run, vpo, agencies);
     await this.recordOutcome({
       lastSyncAt: run.at, lastSyncStatus: 'OK', lastSyncSummary: run.summary, lastError: null, vpoRateIds,
       ...(mode === 'SCHEDULED' ? { lastScheduledSyncAt: run.at } : {}),
@@ -151,13 +152,13 @@ export class PmsSyncService {
     return { modifiedFrom: `${resortWallTime(since, timeZone).replace('T', ' ')}:00` };
   }
 
-  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpo: VpoMatch): Promise<void> {
+  private async syncOne(raw: CloudbedsReservation, run: SyncRun, vpo: VpoMatch, agencies: ReadonlySet<string>): Promise<void> {
     const reservationId = String(raw.reservationID);
     const [previous, stay] = await Promise.all([
       this.reservations.findById(reservationId),
       this.stays.findByPmsReservationId(reservationId),
     ]);
-    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpo);
+    const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpo, agencies);
     if (stay) count(run, await this.applyToStay(stay, next, run));
     else countInbox(run, previous, next);
     await this.reservations.save(next);

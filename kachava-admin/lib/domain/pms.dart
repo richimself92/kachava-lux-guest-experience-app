@@ -70,6 +70,20 @@ class VpoRule {
       {'ratePlanNames': ratePlanNames, 'promoCodes': promoCodes};
 }
 
+/// `settings.pms.agencyRule`: a Cloudbeds booking comes from a marketing
+/// agency when its source name is listed (case aside); empty = none. The
+/// server trims and de-duplicates.
+class AgencyRule {
+  const AgencyRule({this.sourceNames = const []});
+
+  factory AgencyRule.fromJson(Map<String, dynamic> json) =>
+      AgencyRule(sourceNames: JsonRead.strings(json, 'sourceNames'));
+
+  final List<String> sourceNames;
+
+  Map<String, dynamic> toJson() => {'sourceNames': sourceNames};
+}
+
 /// `settings.pms`: auto-sync choice and the last run. [configured] is
 /// read-only (the API key lives in Secret Manager).
 class PmsSettings {
@@ -83,6 +97,7 @@ class PmsSettings {
     this.configured = false,
     this.checkEveryMinutes = defaultCheckEveryMinutes,
     this.vpoRule = const VpoRule(),
+    this.agencyRule = const AgencyRule(),
   });
 
   factory PmsSettings.fromJson(Map<String, dynamic> json) {
@@ -100,6 +115,7 @@ class PmsSettings {
       checkEveryMinutes: JsonRead.intOrNull(json, 'checkEveryMinutes') ??
           defaultCheckEveryMinutes,
       vpoRule: VpoRule.fromJson(JsonRead.object(json, 'vpoRule')),
+      agencyRule: AgencyRule.fromJson(JsonRead.object(json, 'agencyRule')),
     );
   }
 
@@ -125,6 +141,9 @@ class PmsSettings {
   /// How staff recognise a VPO booking (editable).
   final VpoRule vpoRule;
 
+  /// Cloudbeds sources that are marketing agencies (editable).
+  final AgencyRule agencyRule;
+
   /// [intervals] the scheduler can honour; at least [checkEveryMinutes].
   List<int> get frequencyOptions {
     final options = [
@@ -135,21 +154,27 @@ class PmsSettings {
   }
 }
 
-/// `PATCH /admin/settings {pms: {autoSync, intervalMinutes, vpoRule?}}`;
-/// [vpoRule] replaces both lists and is sent only when given.
+/// `PATCH /admin/settings {pms: {autoSync, intervalMinutes, vpoRule?,
+/// agencyRule?}}`; each rule replaces its lists and is sent only when given.
 class PmsSettingsPatch {
-  const PmsSettingsPatch(
-      {required this.autoSync, required this.intervalMinutes, this.vpoRule});
+  const PmsSettingsPatch({
+    required this.autoSync,
+    required this.intervalMinutes,
+    this.vpoRule,
+    this.agencyRule,
+  });
 
   final bool autoSync;
   final int intervalMinutes;
   final VpoRule? vpoRule;
+  final AgencyRule? agencyRule;
 
   Map<String, dynamic> toJson() => {
         'pms': {
           'autoSync': autoSync,
           'intervalMinutes': intervalMinutes,
           if (vpoRule case final rule?) 'vpoRule': rule.toJson(),
+          if (agencyRule case final rule?) 'agencyRule': rule.toJson(),
         }
       };
 }

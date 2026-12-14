@@ -10,6 +10,7 @@ const NOW = '2026-11-20T12:00:00.000Z';
 const EXPEDIA = { sourceID: 'ss-949071-1', sourceName: 'Expedia' };
 const WEBSITE = { sourceID: 's-1', sourceName: 'Website/Booking Engine' };
 const WALK_IN = { sourceID: 's-2', sourceName: 'Walk-In' };
+const SAIL = { sourceID: 's-9', sourceName: 'SAIL' };
 const ON_VPO_RATE = { guestList: { '76': { guestEmail: 'v@example.com', isMainGuest: true, rooms: [{ rateID: '901', ratePlanName: 'VPO' }] } } };
 
 describe('Booking origin of Cloudbeds reservations and stays', () => {
@@ -72,6 +73,31 @@ describe('Booking origin of Cloudbeds reservations and stays', () => {
 
     expect(res.body.data).toMatchObject({ updated: 1 });
     expect((await stayDetail(stayId)).origin).toEqual({ channel: 'WEBSITE', label: 'kachavalux.com' });
+  });
+
+  it('test_listedAgencySource_isAnAgencyOrigin_andAMarketingAgencyStay', async () => {
+    await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { agencyRule: { sourceNames: ['sail'] } } });
+    pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', ...SAIL })];
+    await sync();
+
+    const stayId = await assign('CB-1', await createVilla('Villa Uno'));
+
+    const detail = await stayDetail(stayId);
+    expect(detail.origin).toEqual({ channel: 'AGENCY', label: 'SAIL' });
+    expect(detail.source).toMatchObject({ source: 'MARKETING_AGENCY', agencyName: 'SAIL', needsReview: false });
+    expect((await stays('?origin=AGENCY')).body.data.map((r: { origin: { label: string } }) => r.origin.label)).toEqual(['SAIL']);
+  });
+
+  it('test_agencyListedLater_theNextSyncMovesTheStayToMarketingAgency', async () => {
+    pms.reservations = [cloudbedsReservation({ reservationID: 'CB-1', ...SAIL })];
+    await sync();
+    const stayId = await assign('CB-1', await createVilla('Villa Uno'));
+    expect((await stayDetail(stayId)).source).toMatchObject({ source: 'DIRECT_STANDARD', needsReview: true });
+    await request(t.server()).patch(`${ADMIN}/settings`).set(admin).send({ pms: { agencyRule: { sourceNames: ['SAIL'] } } });
+
+    await sync();
+
+    expect((await stayDetail(stayId)).source).toMatchObject({ source: 'MARKETING_AGENCY', agencyName: 'SAIL' });
   });
 
   it('test_manualStay_isKachavaManual', async () => {

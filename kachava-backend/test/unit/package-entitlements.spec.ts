@@ -112,6 +112,23 @@ describe('consume / release', () => {
     expect(oneLeg.consumed).toBe(false);
   });
 
+  it('test_vpoTransferChoice_luxuryOrAPrivateVehicle_onlyOneRoundTrip', () => {
+    const transfers: PackageServiceInput[] = [
+      { serviceId: 'svc-lux-airport', kind: 'TRANSPORT',
+        packageInclusions: [once('DIRECT_VPO', { choiceGroup: 'VPO_TRANSFER', choiceOption: 'LUXURY' })] },
+      { serviceId: 'svc-private', kind: 'TRANSPORT', packageInclusions: [
+        once('DIRECT_VPO', { choiceGroup: 'VPO_TRANSFER', choiceOption: 'SUV', itemId: 'suv' }),
+        once('DIRECT_VPO', { choiceGroup: 'VPO_TRANSFER', choiceOption: 'HIACE', itemId: 'hiace' }),
+      ] },
+    ];
+    const list = buildPackageEntitlements('DIRECT_VPO', transfers, 4);
+    expect(remaining(list, 'svc-lux-airport')).toEqual([2]);
+    const suv = consumeEntitlement(list, 'svc-private', 'suv', 2).entitlements;
+    expect(remaining(suv, 'svc-lux-airport')).toEqual([0]);
+    expect(remaining(suv, 'svc-private')).toEqual([0, 0]);
+    expect(consumeEntitlement(suv, 'svc-lux-airport', null).consumed).toBe(false);
+  });
+
   it('test_release_returnsTheUnit_andFreesTheChoice', () => {
     const golf = consumeEntitlement(vpo(), 'svc-golf', null).entitlements;
     const released = releaseEntitlement(golf, 'svc-golf', null);

@@ -213,10 +213,11 @@ describe('Branding data: service catalog', () => {
     expect(local.service.packageInclusions ?? []).toEqual([]);
   });
 
-  it('test_airportTransfers_onlyVpoIncludesOne_luxury_noStandardSourceDoes', () => {
+  it('test_airportTransfers_onlyVpoIncludesOne_luxury_asATransferChoice_noStandardSourceDoes', () => {
     expect(byKey('airport-standard').service.packageInclusions ?? []).toEqual([]);
+    // VPO guests pick one transfer: this one or a private vehicle option of the same group.
     expect(byKey('airport-luxury').service.packageInclusions).toEqual([
-      expect.objectContaining({ source: 'DIRECT_VPO', quantity: 1 }),
+      { source: 'DIRECT_VPO', quantity: 1, perNight: false, choiceGroup: 'VPO_TRANSFER', choiceOption: 'LUXURY', itemId: null },
     ]);
     expect(byKey('airport-standard').service.usageType).toBe('TRIP');
   });

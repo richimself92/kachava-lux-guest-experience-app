@@ -145,6 +145,16 @@ void main() {
     });
   });
 
+  /// The focused multi-line field keeps scrolling itself into view: blur it first.
+  Future<void> tapAgencySave(WidgetTester tester) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    final save = find.byKey(const Key('settings-pms-agency-save'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+  }
+
   group('settings › Cloudbeds', () {
     Future<FakeSettingsRepository> pump(WidgetTester tester, PmsSettings pms,
         {bool isEs = false}) async {
@@ -336,9 +346,62 @@ void main() {
       final repo = await pump(tester, const PmsSettings(configured: true));
       await tester.tap(find.byKey(const Key('settings-pms-auto')));
       await tester.pumpAndSettle();
+      final sent = repo.pmsUpdates.last.toJson()['pms'] as Map;
+      expect(sent.containsKey('vpoRule'), isFalse);
+      expect(sent.containsKey('agencyRule'), isFalse);
+    });
+
+    testWidgets('agency sources: shows the stored names, one per line',
+        (tester) async {
+      await pump(
+          tester,
+          const PmsSettings(
+              agencyRule: AgencyRule(sourceNames: ['SAIL', 'Lux Travel'])));
+      expect(find.text('Marketing agencies'), findsOneWidget);
       expect(
-          (repo.pmsUpdates.last.toJson()['pms'] as Map).containsKey('vpoRule'),
-          isFalse);
+          find.byTooltip('A Cloudbeds booking comes from a marketing agency '
+              'when its source is listed here.'),
+          findsOneWidget);
+      final names = tester.widget<TextField>(find.descendant(
+          of: find.byKey(const Key('settings-pms-agency-names')),
+          matching: find.byType(TextField)));
+      expect(names.controller?.text, 'SAIL\nLux Travel');
+    });
+
+    testWidgets('agency sources: Save sends the list with the current choice',
+        (tester) async {
+      final repo = await pump(
+          tester, const PmsSettings(configured: true, autoSync: true));
+      await tester.enterText(
+          find.byKey(const Key('settings-pms-agency-names')), ' SAIL \n\n');
+      await tapAgencySave(tester);
+      await tester.pumpAndSettle();
+      expect(repo.pmsUpdates.last.toJson(), {
+        'pms': {
+          'autoSync': true,
+          'intervalMinutes': 1440,
+          'agencyRule': {
+            'sourceNames': ['SAIL'],
+          },
+        }
+      });
+      expect(repo.stored.pms?.agencyRule.sourceNames, ['SAIL']);
+      expect(find.text('Saved'), findsOneWidget);
+    });
+
+    testWidgets('agency sources: more than 20 names is refused locally',
+        (tester) async {
+      final repo = await pump(tester, const PmsSettings(configured: true));
+      await tester.enterText(find.byKey(const Key('settings-pms-agency-names')),
+          List.generate(21, (i) => 'A$i').join('\n'));
+      await tapAgencySave(tester);
+      await tester.pumpAndSettle();
+      expect(repo.pmsUpdates, isEmpty);
+    });
+
+    testWidgets('agency sources in Spanish', (tester) async {
+      await pump(tester, const PmsSettings(), isEs: true);
+      expect(find.text('Agencias de marketing'), findsOneWidget);
     });
   });
 }

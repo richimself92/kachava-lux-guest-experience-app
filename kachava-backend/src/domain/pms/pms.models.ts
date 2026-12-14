@@ -144,6 +144,20 @@ export interface PmsSettings {
   vpoRateIds?: string[];
   /** How staff recognise a VPO booking (editable in Settings; absent = nothing is VPO). */
   vpoRule?: VpoRule;
+  /** Cloudbeds sources that are marketing agencies (editable in Settings; absent = none). */
+  agencyRule?: AgencyRule;
+}
+
+/** A booking comes from a marketing agency when its Cloudbeds source name is listed here (ADR-015). */
+export interface AgencyRule {
+  sourceNames: string[];
+}
+
+/** Trimmed, single-spaced, blank-free; names differing only in case count once (the first wins). */
+export function normalizeAgencyRule(rule: Partial<AgencyRule> | undefined): AgencyRule {
+  const names = (rule?.sourceNames ?? []).map((v) => v.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  const seen = new Set<string>();
+  return { sourceNames: names.filter((n) => !seen.has(n.toUpperCase()) && !!seen.add(n.toUpperCase())) };
 }
 
 /** A booking is VPO when a room's rate plan name or promo code is listed here. */
@@ -163,10 +177,11 @@ export function normalizeVpoRule(rule: Partial<VpoRule> | undefined): VpoRule {
  * Wire shape: stored settings plus read-only `configured` (the API key is present) and
  * `checkEveryMinutes` (how often the Cloud Scheduler calls the sync route).
  */
-export interface PmsSettingsView extends Omit<PmsSettings, 'vpoRateIds' | 'vpoRule'> {
+export interface PmsSettingsView extends Omit<PmsSettings, 'vpoRateIds' | 'vpoRule' | 'agencyRule'> {
   configured: boolean;
   checkEveryMinutes: number;
   vpoRule: VpoRule;
+  agencyRule: AgencyRule;
 }
 
 export function defaultPmsSettings(): PmsSettings {

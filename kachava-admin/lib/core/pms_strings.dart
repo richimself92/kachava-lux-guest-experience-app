@@ -178,6 +178,14 @@ class PmsStrings {
           'promocional está en esta lista.');
   String get vpoRatePlans => _t('Rate plan names', 'Planes de tarifa');
   String get vpoPromoCodes => _t('Promo codes', 'Códigos promocionales');
+  String get agencyRule => _t('Marketing agencies', 'Agencias de marketing');
+  String get agencyRuleInfo => _t(
+      'A Cloudbeds booking comes from a marketing agency when its source is '
+          'listed here.',
+      'Una reserva de Cloudbeds viene de una agencia de marketing cuando su '
+          'fuente está en esta lista.');
+  String get agencySourceNames =>
+      _t('Cloudbeds source names', 'Fuentes de Cloudbeds');
   String get onePerLine => _t('One per line', 'Uno por línea');
   String tooMany(int max) => _t('Up to $max', 'Máximo $max');
   String get saveRule => _t('Save rule', 'Guardar regla');

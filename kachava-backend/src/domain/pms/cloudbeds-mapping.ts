@@ -1,4 +1,4 @@
-import { bookingOriginOf } from './booking-origin';
+import { bookingOriginOf, sourceNameKey } from './booking-origin';
 import {
   CloudbedsGuest,
   CloudbedsGuestRoom,
@@ -29,14 +29,14 @@ export interface VpoMatch {
 const NO_VPO: VpoMatch = { rateIds: new Set(), ratePlanNames: new Set() };
 
 /** Case and spacing never decide a rate plan name match. */
-export function vpoNameKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toUpperCase();
-}
+export const vpoNameKey = sourceNameKey;
 
 export function toPmsReservation(
   raw: CloudbedsReservation,
   link: { syncedAt: string; stayId: string | null },
   vpo: VpoMatch = NO_VPO,
+  /** Marketing agency source names, keyed with `sourceNameKey`. */
+  agencySourceNames: ReadonlySet<string> = new Set(),
 ): PmsReservation {
   const { name, guest, holder } = stayingGuest(raw);
   const plan = ratePlanOf(raw, vpo);
@@ -55,7 +55,7 @@ export function toPmsReservation(
     roomTypeName: textOrNull(raw.rooms?.[0]?.roomTypeName),
     sourceName: textOrNull(raw.sourceName),
     sourceId: textOrNull(raw.sourceID),
-    origin: bookingOriginOf(raw, plan.ratePlan ?? 'STANDARD'),
+    origin: bookingOriginOf(raw, plan.ratePlan ?? 'STANDARD', agencySourceNames),
     modifiedAt: toIsoInstant(raw.dateModified, link.syncedAt),
     syncedAt: link.syncedAt,
     stayId: link.stayId,

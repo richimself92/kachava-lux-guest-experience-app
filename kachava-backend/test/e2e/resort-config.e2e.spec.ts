@@ -36,6 +36,7 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
       pms: {
         autoSync: false, intervalMinutes: 1440, checkEveryMinutes: 1440, lastSyncAt: null, lastSyncStatus: null,
         lastSyncSummary: null, lastError: null, configured: false, vpoRule: { ratePlanNames: [], promoCodes: [] },
+        agencyRule: { sourceNames: [] },
       },
       // Digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
       checkInDaysBeforeArrival: 2,
