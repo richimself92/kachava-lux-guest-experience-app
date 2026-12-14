@@ -35,22 +35,26 @@ const HOUSE_RULES = t(
   ].join('\n'),
 );
 
+/** Official release waiver (owner, 2026-12-14), one paragraph per entry. */
 const RELEASE_WAIVER = t(
   [
-    'I acknowledge that my stay at Kachava Lux includes the use of private pools, jacuzzis, rooftops, a gym and',
-    'optional activities that carry inherent risks. I agree to follow the house rules and the instructions of the',
-    'resort staff, to supervise the minors and pets in my party, and to use the facilities at my own risk. I',
-    'release Kachava Lux, its owners and staff from liability for injury, loss or damage that is not caused by',
-    'their negligence. I accept responsibility for damage caused by my party to the villa and its contents.',
-  ].join(' '),
+    'I acknowledge that my stay at Kachava Lux Residence & Spa, including the use of private villas, pools, Jacuzzis, rooftops, balconies, staircases, fitness facilities, and participation in experiences both on and off the property, involves inherent risks.',
+    'I agree to use all facilities responsibly, comply with house rules and safety instructions, consume alcohol responsibly, and ensure continuous supervision of minors and pets under my care.',
+    'I accept responsibility for my actions and any damage caused by myself, my accompanying guests, visitors, or pets. I agree to disclose any relevant allergies, dietary restrictions, or medical conditions before receiving applicable services.',
+    'I understand that certain experiences and services may be operated by independent third-party providers and may be subject to their own terms and conditions.',
+    "By signing this waiver, I voluntarily assume the inherent risks associated with my stay and participation in activities and experiences. To the extent permitted by applicable law, I release Kachava Lux Residence & Spa, its owners, management, employees, and representatives from liability for accidents, injuries, illness, death, theft, loss, or damage arising from my own actions, misuse of facilities, failure to follow safety instructions, or risks beyond the property's reasonable control.",
+    'I agree to promptly report any accident, injury, or unsafe condition to the resort staff.',
+    'By signing below, I confirm that I have read, understood, and voluntarily accepted this acknowledgment.',
+  ].join('\n\n'),
   [
-    'Reconozco que mi estancia en Kachava Lux incluye el uso de albercas privadas, jacuzzis, azoteas, gimnasio y',
-    'actividades opcionales que conllevan riesgos inherentes. Me comprometo a seguir las reglas de la casa y las',
-    'indicaciones del personal, a supervisar a los menores y mascotas de mi grupo y a usar las instalaciones bajo mi',
-    'propio riesgo. Libero a Kachava Lux, a sus propietarios y a su personal de responsabilidad por lesiones,',
-    'pérdidas o daños que no sean causados por su negligencia. Acepto la responsabilidad por los daños que mi grupo',
-    'cause a la villa y a su contenido.',
-  ].join(' '),
+    'Reconozco que mi estancia en Kachava Lux Residence & Spa, incluido el uso de villas privadas, albercas, jacuzzis, azoteas, balcones, escaleras, instalaciones deportivas y la participación en experiencias dentro y fuera de la propiedad, implica riesgos inherentes.',
+    'Me comprometo a usar todas las instalaciones de manera responsable, a cumplir las reglas de la casa y las indicaciones de seguridad, a consumir alcohol con responsabilidad y a supervisar en todo momento a los menores y mascotas a mi cargo.',
+    'Acepto la responsabilidad por mis actos y por cualquier daño causado por mí, por mis acompañantes, visitantes o mascotas. Me comprometo a informar cualquier alergia, restricción alimentaria o condición médica relevante antes de recibir los servicios correspondientes.',
+    'Entiendo que algunas experiencias y servicios pueden ser operados por proveedores externos independientes y estar sujetos a sus propios términos y condiciones.',
+    'Al firmar esta exención, asumo voluntariamente los riesgos inherentes a mi estancia y a mi participación en actividades y experiencias. En la medida en que lo permita la ley aplicable, libero a Kachava Lux Residence & Spa, a sus propietarios, administración, empleados y representantes de toda responsabilidad por accidentes, lesiones, enfermedades, muerte, robo, pérdida o daños derivados de mis propios actos, del mal uso de las instalaciones, de no seguir las indicaciones de seguridad o de riesgos fuera del control razonable de la propiedad.',
+    'Me comprometo a informar de inmediato al personal del resort sobre cualquier accidente, lesión o condición insegura.',
+    'Al firmar a continuación, confirmo que he leído, comprendido y aceptado voluntariamente este reconocimiento.',
+  ].join('\n\n'),
 );
 
 const slide = (key: string, title: [string, string], subtitle: [string, string]) => ({

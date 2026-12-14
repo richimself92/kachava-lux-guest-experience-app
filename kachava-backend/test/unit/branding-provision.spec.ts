@@ -160,6 +160,16 @@ describe('Branding data: settings', () => {
     ]);
     expect(BRANDING_SETTINGS.releaseWaiverText?.en && BRANDING_SETTINGS.releaseWaiverText?.es).toBeTruthy();
   });
+
+  it('test_releaseWaiver_isTheOfficialText_inEnglishAndSpanish_byParagraph', () => {
+    const waiver = BRANDING_SETTINGS.releaseWaiverText!;
+    expect(waiver.en).toMatch(/^I acknowledge that my stay at Kachava Lux Residence & Spa, including the use of private villas/);
+    expect(waiver.en).toMatch(/voluntarily accepted this acknowledgment\.$/);
+    expect((waiver.en ?? '').split('\n\n')).toHaveLength(7);
+    expect((waiver.es ?? '').split('\n\n')).toHaveLength(7);
+    expect(waiver.es).toMatch(/^Reconozco que mi estancia en Kachava Lux Residence & Spa/);
+    expect(errorsOf(UpdateSettingsDto, { releaseWaiverText: waiver })).toEqual([]);
+  });
 });
 
 describe('Branding data: service catalog', () => {
