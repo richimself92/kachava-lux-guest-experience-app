@@ -42,6 +42,12 @@ abstract final class ServiceQuestionRules {
     };
   }
 
+  /// Helper text, or null when both languages are blank.
+  static Map<String, String>? _help(Object? raw) {
+    final text = _text(raw);
+    return text['en']!.isEmpty && text['es']!.isEmpty ? null : text;
+  }
+
   static int? _int(Object? raw) =>
       raw is num ? raw.toInt() : int.tryParse('${raw ?? ''}'.trim());
 
@@ -64,9 +70,11 @@ abstract final class ServiceQuestionRules {
                     'id': '${o['id'] ?? ''}'.trim(),
                     'label': _text(o['label']),
                     'minVillaBedrooms': _int(o['minVillaBedrooms']),
+                    'help': _help(o['help']),
                   }
             ],
       'perGuest': q['perGuest'] == true,
+      'help': _help(q['help']),
       'required': q['required'] == true,
       'showIf': parent.isEmpty
           ? null

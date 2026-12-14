@@ -1,3 +1,5 @@
+import { PRESTOCKING_ITEMS, PRESTOCKING_QUESTIONS, PRESTOCKING_QUOTE_NOTE } from './prestocking-official.data';
+import { AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from './in-villa-items.data';
 import { ProvisionedService } from './branding.types';
 import { bookingForm, included, inclusion, item, onRequest, service } from './service-builders';
 
@@ -44,11 +46,13 @@ export const TRANSPORTATION_SERVICES: ProvisionedService[] = [
 
 export const IN_VILLA_SERVICES: ProvisionedService[] = [
   service({ key: 'pillow-menu', aliases: ['Pillow menu'], order: 10,
-    name: ['Pillow Menu', 'Menú de almohadas'], short: ['Choose your pillow before arrival', 'Elige tu almohada antes de llegar'] },
+    name: ['Pillow Menu', 'Menú de almohadas'], short: ['Choose your pillow before arrival', 'Elige tu almohada antes de llegar'],
+    items: PILLOW_ITEMS },
   preference(10)),
   service({ key: 'sleep-aromatherapy', aliases: ['Aromatherapy'], order: 20,
     name: ['Nightly Sleep Well Aromatherapy', 'Aromaterapia nocturna Sleep Well'],
-    short: ['A calming scent at turndown every night', 'Un aroma relajante en el servicio de cortesía cada noche'] },
+    short: ['A calming scent at turndown every night', 'Un aroma relajante en el servicio de cortesía cada noche'],
+    items: AROMA_ITEMS },
   preference(20)),
   service({ key: 'housekeeping-schedule', order: 30,
     name: ['Housekeeping & Turndown Schedule', 'Horario de limpieza y servicio de cortesía'],
@@ -58,15 +62,21 @@ export const IN_VILLA_SERVICES: ProvisionedService[] = [
     name: ['Fur Baby Welcome Kit', 'Kit de bienvenida para mascotas'],
     short: ['A bed, bowls and treats waiting for your pet', 'Cama, platos y premios esperando a tu mascota'] },
   { ...inVillaRequest, pricing: included(), availability: { offeredWhen: 'BEFORE_ARRIVAL' } }),
-  service({ key: 'villa-prestocking', aliases: ['Villa stocking'], order: 50, prestockingItems: true,
+  service({ key: 'villa-prestocking', aliases: ['Villa stocking'], order: 50,
     name: ['Villa Pre-Stocking', 'Surtido previo de la villa'],
-    short: ['Groceries and drinks waiting in your villa', 'Despensa y bebidas esperándote en tu villa'] },
-  { kind: 'VILLA_STOCKING', section: 'IN_VILLA', usageType: 'ORDER', pricing: { mode: 'PER_UNIT', amount: null },
+    short: ['Groceries and drinks waiting in your villa', 'Despensa y bebidas esperándote en tu villa'],
+    items: PRESTOCKING_ITEMS },
+  { kind: 'VILLA_STOCKING', section: 'IN_VILLA', usageType: 'ORDER',
+    pricing: { mode: 'ON_REQUEST', amount: null, chargeToFolio: false, note: PRESTOCKING_QUOTE_NOTE },
     availability: { offeredWhen: 'BEFORE_ARRIVAL' },
-    stocking: { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: true } }),
+    stocking: { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false },
+    questions: PRESTOCKING_QUESTIONS }),
   service({ key: 'lux-bar', aliases: ['Lux bar'], order: 60,
     name: ['Lux Bar', 'Lux Bar'],
-    short: ['By the bottle, with 6 mixers and ice', 'Por botella, con 6 mezcladores y hielo'] },
+    short: ['By the bottle, with 6 mixers and ice', 'Por botella, con 6 mezcladores y hielo'],
+    description: ['Premium bottles delivered to your villa. Every order includes 6 mixers or soft drinks of your choice and ice.',
+      'Botellas premium entregadas en tu villa. Cada pedido incluye 6 mezcladores o refrescos a elegir y hielo.'],
+    items: LUX_BAR_ITEMS },
   { kind: 'BAR', section: 'IN_VILLA', usageType: 'ORDER', pricing: onRequest(),
     availability: { offeredWhen: 'DURING_STAY' }, bar: { ageConfirmationRequired: true } }),
   service({ key: 'laundry', order: 70,

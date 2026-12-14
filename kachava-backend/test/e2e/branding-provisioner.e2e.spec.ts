@@ -45,7 +45,7 @@ describe('Master Branding Provisioner', () => {
     expect(report.mode).toBe('apply');
     const villas = await get('/villas?pageSize=50');
     expect(villas).toHaveLength(8);
-    expect(villas.find((v: any) => v.category === 'Ka’an VIP')).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    expect(villas.map((v: any) => [v.bedrooms, v.maxAdults, v.maxChildrenUnder3])).toEqual(Array(8).fill([3, 6, 2]));
     const settings = await get('/settings');
     expect(settings).toMatchObject({ checkInTime: '15:00', timeZone: 'America/Cancun', requireReleaseWaiver: true });
     expect(settings.stayPolicies.serviceFeePercent).toBe(5);
@@ -139,17 +139,17 @@ describe('Master Branding Provisioner', () => {
 
   it('test_leftOverVilla_isReported_andNoNinthVillaIsCreated', async () => {
     for (const [name, category] of [
-      ['Villa 101', "Ka'an"], ['Villa 104', "Ka'an"], ['Villa 107', "Ka'an"],
-      ['Villa 102', 'Kuhul'], ['Villa 105', 'Kuhul'], ['Villa 108', 'Kuhul'],
-      ['Villa 103', 'Náay'], ['Villa 106', 'Náay'],
+      ['Villa 101', "Ka'an"], ['Villa 107', "Ka'an"], ['Villa 108', "Ka'an"],
+      ['Villa 102', 'Kuhul'], ['Villa 105', 'Kuhul'],
+      ['Villa 103', 'Náay'], ['Villa 104', 'Náay'], ['Villa 106', 'Náay'],
     ]) {
       await villa(name, category);
     }
 
     const report = await provisioner.run({ apply: true });
 
-    expect(report.villas.conflicts).toEqual(["Villa 107 (Ka'an)"]);
-    expect(report.villas.missing).toEqual(['Ka’an VIP']);
+    expect(report.villas.conflicts).toEqual(["Villa 108 (Ka'an)"]);
+    expect(report.villas.missing).toEqual(['Náay']);
     expect(report.villas.created).toEqual([]);
     expect(await get('/villas?pageSize=50')).toHaveLength(8);
   });
@@ -318,7 +318,7 @@ describe('Master Branding Provisioner', () => {
     });
 
     it('test_villaWithAStaffHero_isKept', async () => {
-      const created = await villa('Villa 101', 'Ka’an VIP');
+      const created = await villa('Villa 101', 'K’uhul');
       await request(t.server()).patch(`${ADMIN}/villas/${created.body.data.id}`).set(await t.adminHeaders())
         .send({ heroImage: { storagePath: 'catalog/villas/own.jpg', alt: { en: 'Own', es: 'Propia' } } }).expect(200);
 
@@ -360,16 +360,18 @@ describe('Master Branding Provisioner', () => {
     });
   });
 
-  it('test_prestockingRows_upsertIntoTheStockingService', async () => {
-    const rows = [
-      { sku: 'PS-WATER', name: { en: 'Water', es: 'Agua' }, category: 'Drinks', priceUSD: 4, order: 1 },
-      { sku: 'PS-COFFEE', name: { en: 'Coffee', es: 'Café' }, category: 'Pantry', priceUSD: 12, order: 2 },
-    ];
-    const report = await provisioner.run({ apply: true, prestocking: rows });
+  it('test_theOfficialPrestockingCatalog_isProvisioned_onRequest_withoutPrices', async () => {
+    const report = await provisioner.run({ apply: true });
 
     const stocking = (await allServices()).find((s) => s.kind === 'VILLA_STOCKING')!;
-    const items = await get(`/services/${stocking.id}/items`);
-    expect(items.map((i: any) => i.sku).sort()).toEqual(['PS-COFFEE', 'PS-WATER']);
-    expect(report.items.created).toBeGreaterThanOrEqual(2);
+    expect(stocking.pricing).toMatchObject({ mode: 'ON_REQUEST', chargeToFolio: false });
+    expect(stocking.questions.map((q: any) => q.id)).toEqual(['substitution', 'special_requests']);
+    const items = [
+      ...(await get(`/services/${stocking.id}/items?pageSize=100&page=1`)),
+      ...(await get(`/services/${stocking.id}/items?pageSize=100&page=2`)),
+    ];
+    expect(items).toHaveLength(126);
+    expect(items.every((i: any) => i.priceUSD === null)).toBe(true);
+    expect(report.items.created).toBeGreaterThanOrEqual(126);
   });
 });

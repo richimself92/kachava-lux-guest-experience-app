@@ -6,41 +6,44 @@ import 'package:kachava_admin_dashboard/domain/villa_policy.dart';
 
 AdminVilla _villa(Map<String, dynamic> extra) => AdminVilla.fromJson({
       'id': 'v1',
-      'name': 'Ka’an VIP',
-      'category': 'KAAN_VIP',
-      'capacity': 6,
+      'name': 'Villa 101',
+      'category': 'KUHUL',
+      'capacity': 8,
       ...extra,
     });
 
 void main() {
   group('villa category presets', () {
-    test('8 villas in 4 configurations; only Ka’an VIP has 2 bedrooms', () {
-      expect(VillaCategoryPreset.all.map((p) => p.code),
-          ['KAAN', 'KAAN_VIP', 'KUHUL', 'NAAY']);
+    test('8 villas in 3 configurations, all 3 bedrooms for 6 adults + 2', () {
+      expect(VillaCategoryPreset.all.map((p) => [p.code, p.villaCount]), [
+        ['KAAN', 2],
+        ['KUHUL', 2],
+        ['NAAY', 4],
+      ]);
       expect(
           VillaCategoryPreset.all.fold<int>(0, (n, p) => n + p.villaCount), 8);
-      final vip = VillaCategoryPreset.of('KAAN_VIP')!;
-      expect([vip.bedrooms, vip.maxAdults, vip.maxChildrenUnder3, vip.capacity],
-          [2, 4, 2, 6]);
-      expect(VillaCategoryPreset.of('KAAN')!.capacity, 8);
-      expect(VillaCategoryPreset.of('NAAY')!.villaCount, 2);
+      for (final p in VillaCategoryPreset.all) {
+        expect([p.bedrooms, p.maxAdults, p.maxChildrenUnder3, p.capacity],
+            [3, 6, 2, 8]);
+      }
+      expect(VillaCategoryPreset.of('KAAN_VIP'), isNull);
       expect(VillaCategoryPreset.of('Ocean'), isNull);
     });
   });
 
   group('occupancy', () {
-    final vip = _villa({'maxAdults': 4, 'maxChildrenUnder3': 2});
+    final villa = _villa({'maxAdults': 6, 'maxChildrenUnder3': 2});
 
     test('fits within the policy', () {
-      expect(occupancyIssue(vip, adults: 4, childrenUnder3: 2), isNull);
+      expect(occupancyIssue(villa, adults: 6, childrenUnder3: 2), isNull);
     });
 
     test('names the broken limit', () {
-      expect(occupancyIssue(vip, adults: 5, childrenUnder3: 0),
-          (kind: OccupancyLimit.adults, max: 4));
-      expect(occupancyIssue(vip, adults: 1, childrenUnder3: 3),
+      expect(occupancyIssue(villa, adults: 7, childrenUnder3: 0),
+          (kind: OccupancyLimit.adults, max: 6));
+      expect(occupancyIssue(villa, adults: 1, childrenUnder3: 3),
           (kind: OccupancyLimit.childrenUnder3, max: 2));
-      expect(occupancyIssue(vip, adults: 0, childrenUnder3: 0),
+      expect(occupancyIssue(villa, adults: 0, childrenUnder3: 0),
           (kind: OccupancyLimit.noAdult, max: 1));
     });
 
@@ -55,21 +58,21 @@ void main() {
   group('villa JSON', () {
     test('reads and writes the residence fields', () {
       final villa = _villa({
-        'bedrooms': 2,
+        'bedrooms': 3,
         'bathrooms': 3.5,
         'areaSqFt': 2560,
-        'maxAdults': 4,
+        'maxAdults': 6,
         'maxChildrenUnder3': 2,
         'heroImage': {'storagePath': 'catalog/villas/vip.jpg'},
-        'highlights': {'en': 'Roman bath', 'es': 'Baño romano'},
+        'highlights': {'en': 'Walk-in closet', 'es': 'Vestidor'},
       });
       expect(villa.bathrooms, 3.5);
       expect(villa.heroImagePath, 'catalog/villas/vip.jpg');
       final json = villa.toWriteJson();
-      expect(json, containsPair('maxAdults', 4));
+      expect(json, containsPair('maxAdults', 6));
       expect(json, containsPair('bathrooms', 3.5));
       expect(json['heroImage'], 'catalog/villas/vip.jpg');
-      expect(json['highlights'], {'en': 'Roman bath', 'es': 'Baño romano'});
+      expect(json['highlights'], {'en': 'Walk-in closet', 'es': 'Vestidor'});
     });
 
     test('a bare hero path and missing fields are tolerated', () {

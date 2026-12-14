@@ -5,6 +5,8 @@ import { withServiceDefaults } from './service-defaults';
 export interface OrderConsentAnswers {
   substitutionsAllowed?: boolean;
   termsAccepted?: boolean;
+  /** Answers to the service's booking-level questions (substitution preference, special requests...). */
+  answers?: Record<string, unknown>;
 }
 
 /** What is stored with an order: null when the service did not ask. */

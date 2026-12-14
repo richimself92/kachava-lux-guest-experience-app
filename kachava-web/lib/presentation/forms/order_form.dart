@@ -7,9 +7,11 @@ import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
 import '../../domain/forms.dart';
+import '../../domain/service_questions.dart';
 import '../../domain/json_read.dart';
 import '../common/widgets.dart';
 import 'form_scaffold.dart';
+import 'question_fields.dart';
 import 'order_consent.dart';
 import 'order_item_rows.dart';
 
@@ -69,7 +71,10 @@ class _OrderFormState extends State<OrderForm> {
   Future<void> _submit() async {
     final l10n = widget.controller.l10n;
     final ageMissing = widget.service.ageConfirmationRequired && !_ageOk;
-    if (ageMissing || _cart.issues.isNotEmpty) {
+    final answersMissing = missingAnswers(
+            bookingQuestions(widget.service.questions), _cart.answers)
+        .isNotEmpty;
+    if (ageMissing || answersMissing || _cart.issues.isNotEmpty) {
       setState(() => _showIssues = true);
       return;
     }
@@ -99,7 +104,9 @@ class _OrderFormState extends State<OrderForm> {
   }
 
   Widget _pickPage(L10n l10n) {
-    final totalLabel = l10n.itemsTotal(_cart.count, l10n.money(_cart.total));
+    final totalLabel = _cart.isQuoted
+        ? l10n.itemsSelected(_cart.count)
+        : l10n.itemsTotal(_cart.count, l10n.money(_cart.total));
     return FormScaffold(
       l10n: l10n,
       title: widget.title,
@@ -144,16 +151,31 @@ class _OrderFormState extends State<OrderForm> {
         for (final item in widget.service.items)
           if (_cart.quantityOf(item.id) > 0) _reviewLine(item),
         const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.total,
-              style: const TextStyle(fontWeight: FontWeight.w500)),
-          trailing: Text(l10n.money(_cart.total),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 16,
-                  fontFeatures: KachavaTheme.tabular)),
-        ),
+        if (!l10n.text(widget.service.pricing.note).trim().isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(l10n.text(widget.service.pricing.note),
+                key: const Key('order-quote-note')),
+          ),
+        if (widget.service.questions.isNotEmpty)
+          QuestionFields(
+            l10n: l10n,
+            questions: bookingQuestions(widget.service.questions),
+            answers: _cart.answers,
+            showIssues: _showIssues,
+            onChanged: (a) => setState(() => _cart.answers = a),
+          ),
+        if (!_cart.isQuoted)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.total,
+                style: const TextStyle(fontWeight: FontWeight.w500)),
+            trailing: Text(l10n.money(_cart.total),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    fontFeatures: KachavaTheme.tabular)),
+          ),
         if (widget.service.ageConfirmationRequired) _ageCheck(l10n),
         OrderConsent(
           l10n: l10n,
@@ -196,11 +218,17 @@ class _OrderFormState extends State<OrderForm> {
       const SizedBox(height: 8),
       if (groups.isEmpty) OneLineState(message: l10n.noResults),
       for (final MapEntry(key: category, value: items) in groups.entries) ...[
+        if (widget.service.categoryCovers[category] case final cover?)
+          Padding(
+            key: Key('order-cover-$category'),
+            padding: const EdgeInsets.only(top: 12),
+            child: ServicePhoto(image: cover, l10n: l10n, aspectRatio: 3),
+          ),
         if (category.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child:
-                Text(category, style: Theme.of(context).textTheme.titleMedium),
+            child: Text(l10n.categoryText(category),
+                style: Theme.of(context).textTheme.titleMedium),
           ),
         for (final item in items) _itemRow(l10n, item),
       ],

@@ -9,6 +9,25 @@ import '../support/fake_uploads.dart';
 
 void main() {
   group('ServiceQuestionRules.wire', () {
+    test('keeps the question and option help texts', () {
+      final wire = ServiceQuestionRules.wire({
+        ...ServiceQuestionRules.blank(),
+        'id': 'substitution',
+        'type': 'CHOICE',
+        'help': {'en': 'Pick one', 'es': 'Elige una'},
+        'options': [
+          {
+            'id': 'exact',
+            'label': {'en': 'Exact', 'es': 'Exacto'},
+            'help': {'en': 'Omit it', 'es': 'Omitir'}
+          }
+        ],
+      });
+      expect(wire['help'], {'en': 'Pick one', 'es': 'Elige una'});
+      expect((wire['options'] as List).single['help'],
+          {'en': 'Omit it', 'es': 'Omitir'});
+    });
+
     test('choice keeps trimmed options; blank condition becomes null', () {
       expect(
           ServiceQuestionRules.wire({
@@ -34,10 +53,12 @@ void main() {
               {
                 'id': 'left',
                 'label': {'en': 'Left', 'es': 'Zurdo'},
-                'minVillaBedrooms': 3
+                'minVillaBedrooms': 3,
+                'help': null,
               },
             ],
             'perGuest': true,
+            'help': null,
             'required': true,
             'showIf': null,
           });
@@ -118,6 +139,7 @@ void main() {
         'type': 'YES_NO',
         'options': const [],
         'perGuest': true,
+        'help': null,
         'required': true,
         'showIf': null,
       }

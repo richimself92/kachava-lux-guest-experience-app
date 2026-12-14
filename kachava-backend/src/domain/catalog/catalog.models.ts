@@ -81,6 +81,15 @@ export interface CatalogImage {
 
 export const GALLERY_MAX_IMAGES = 8;
 
+/** The photo shown above the items of one item category (e.g. a Villa Pre-Stocking aisle). */
+export interface CategoryCover {
+  /** The item category exactly as stored on the items ("English | Español"). */
+  category: string;
+  image: CatalogImage;
+}
+
+export const CATEGORY_COVERS_MAX = 40;
+
 export interface ServicePricing {
   mode: PricingMode;
   /** USD amount; null for INCLUDED / ON_REQUEST or when every item carries its own price. */
@@ -238,6 +247,8 @@ export interface CatalogService extends ServiceKindDetails, AuditTrail {
   packageInclusions?: PackageInclusion[];
   /** Extra questions asked when booking (absent on older services = none). See service-questions.ts. */
   questions?: ServiceQuestion[];
+  /** One cover per item category (absent on older services = none); items then need no photo. */
+  categoryCovers?: CategoryCover[];
 }
 
 export interface VehicleCapacity {

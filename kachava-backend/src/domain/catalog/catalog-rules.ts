@@ -10,6 +10,7 @@ import {
   ServiceKind,
   ServiceKindDetails,
   ServiceSnapshot,
+  CategoryCover,
 } from './catalog.models';
 import { questionProblems, ServiceQuestion } from './service-questions';
 import { assertPortionFits, linePriceUSD, roundCents } from './item-pricing';
@@ -84,8 +85,17 @@ export function assertServiceConsistent(service: CatalogService): void {
 /** Every rule a saved service must satisfy (admin updates and scripts alike). */
 export function assertValidService(service: CatalogService): void {
   assertServiceConsistent(service);
-  assertCatalogImages([...(service.cover ? [service.cover] : []), ...service.gallery]);
+  const covers = service.categoryCovers ?? [];
+  assertCatalogImages([...(service.cover ? [service.cover] : []), ...service.gallery, ...covers.map((c) => c.image)]);
+  assertOneCoverPerCategory(covers.map((c) => c.category));
   assertServiceCanBeActive(service);
+}
+
+function assertOneCoverPerCategory(categories: string[]): void {
+  const repeated = [...new Set(categories.filter((c, i) => categories.indexOf(c) !== i))];
+  if (repeated.length > 0) {
+    throw new BusinessRuleError('Invalid category covers', repeated.map((c) => `${c} has more than one cover`));
+  }
 }
 
 /** Only the block matching the service kind may be provided. */
@@ -238,6 +248,15 @@ export function withImageUrl(image: CatalogImage | null, urlOf: ImageUrlResolver
   return image ? { ...structuredClone(image), url: urlOf(image.storagePath) } : null;
 }
 
+export interface ResolvedCategoryCover {
+  category: string;
+  image: ResolvedImage;
+}
+
+export function withCoverUrls(covers: CategoryCover[] | undefined, urlOf: ImageUrlResolver): ResolvedCategoryCover[] {
+  return (covers ?? []).map((c) => ({ category: c.category, image: withImageUrl(c.image, urlOf) as ResolvedImage }));
+}
+
 export interface GuestCatalogItem {
   id: string;
   itemId: string;
@@ -271,6 +290,7 @@ export type GuestCatalogService = Pick<
   questions: ServiceQuestion[];
   cover: ResolvedImage | null;
   gallery: ResolvedImage[];
+  categoryCovers: ResolvedCategoryCover[];
   items: GuestCatalogItem[];
 };
 
@@ -328,6 +348,7 @@ export function toGuestCatalogService(
     featured: s.featured,
     cover: withImageUrl(s.cover, urlOf),
     gallery: s.gallery.map((image) => withImageUrl(image, urlOf) as ResolvedImage),
+    categoryCovers: withCoverUrls(s.categoryCovers, urlOf),
     pricing: s.pricing,
     availability: s.availability,
     guestInfo: s.guestInfo,

@@ -2,6 +2,7 @@ import {
   activationProblems,
   assertCatalogImages,
   assertKindDetailsMatch,
+  assertValidService,
   buildServiceSnapshot,
   consistencyProblems,
   itemActivationProblems,
@@ -91,6 +92,15 @@ describe('image paths', () => {
 
   it('test_assertCatalogImages_traversal_isRejected', () => {
     expect(() => assertCatalogImages([image('catalog/services/../x.jpg')])).toThrow(BusinessRuleError);
+  });
+
+  it('test_categoryCovers_mustBeCatalogUploads_withOneCoverPerCategory', () => {
+    const cover = (category: string, path: string) => ({ category, image: image(path) });
+    expect(() => assertValidService(serviceFixture({ categoryCovers: [cover('Snacks', 'https://x/a.jpg')] }))).toThrow(BusinessRuleError);
+    expect(() => assertValidService(serviceFixture({
+      categoryCovers: [cover('Snacks', 'catalog/a.jpg'), cover('Snacks', 'catalog/b.jpg')],
+    }))).toThrow(/Snacks has more than one cover/);
+    expect(() => assertValidService(serviceFixture({ categoryCovers: [cover('Snacks', 'catalog/a.jpg')] }))).not.toThrow();
   });
 
   it('test_assertCatalogImages_catalogUpload_isAccepted', () => {
@@ -192,6 +202,14 @@ describe('toGuestCatalogService', () => {
       alt: { en: 'Cover', es: 'Portada' },
       usageRightsConfirmed: true,
     });
+  });
+
+  it('test_guestView_resolvesTheCategoryCovers', () => {
+    const image = { storagePath: 'catalog/branding/services/prestocking/snacks.jpg', alt: { en: 'Popcorn', es: 'Palomitas' }, usageRightsConfirmed: true };
+    const view = toGuestCatalogService(serviceFixture({ categoryCovers: [{ category: 'Snacks | Botanas', image }] }), [], (p) => `https://img/${p}`);
+
+    expect(view.categoryCovers).toEqual([{ category: 'Snacks | Botanas', image: { ...image, url: `https://img/${image.storagePath}` } }]);
+    expect(toGuestCatalogService(serviceFixture(), [], (p) => p).categoryCovers).toEqual([]);
   });
 
   it('test_guestItem_includedIn_listsThePlansWhoseInclusionNamesThatItem', () => {

@@ -20,7 +20,9 @@
     "import:prestocking": "ts-node src/scripts/import-prestocking.ts",
     "fake:cloudbeds": "ts-node test/tools/fake-cloudbeds.ts",
     "provision:branding": "ts-node src/scripts/provision-branding.ts",
-    "provision:branding:local": "USE_FIRESTORE=true NODE_ENV=development FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIRESTORE_DATABASE_ID='(default)' FIREBASE_STORAGE_BUCKET=demo-kachava.appspot.com ADMIN_SERVICE_EMAIL=admin@kachava.local ts-node src/scripts/provision-branding.ts --project demo-kachava"
+    "provision:branding:local": "USE_FIRESTORE=true NODE_ENV=development FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIRESTORE_DATABASE_ID='(default)' FIREBASE_STORAGE_BUCKET=demo-kachava.appspot.com ADMIN_SERVICE_EMAIL=admin@kachava.local ts-node src/scripts/provision-branding.ts --project demo-kachava",
+    "prestocking:images": "ts-node src/scripts/sync-prestocking-images.ts",
+    "prestocking:images:local": "USE_FIRESTORE=true NODE_ENV=development FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199 FIRESTORE_DATABASE_ID='(default)' FIREBASE_STORAGE_BUCKET=demo-kachava.appspot.com ADMIN_SERVICE_EMAIL=admin@kachava.local ts-node src/scripts/sync-prestocking-images.ts --project demo-kachava"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

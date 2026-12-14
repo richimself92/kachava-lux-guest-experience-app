@@ -100,4 +100,66 @@ describe('Service questions and option time windows', () => {
       'Birthday round\nGuest 1: Handicap 12 · Club rental No\nGuest 2: Club rental Yes · Hand Left-handed',
     );
   });
+
+  describe('orders (Villa Pre-Stocking: no prices, substitution preference, special requests)', () => {
+    let stockingId: string;
+    let chipsId: string;
+    const SUBSTITUTION = {
+      id: 'substitution', label: t2('Substitution preference', 'Preferencia de sustitución'), type: 'CHOICE',
+      perGuest: false, required: true, showIf: null,
+      options: [
+        { id: 'exact', label: t2('Exact products only', 'Solo productos exactos'), help: t2('Omit the item if it is unavailable.', 'Omitir el artículo si no está disponible.') },
+        { id: 'similar', label: t2('Similar alternatives accepted', 'Acepto alternativas similares') },
+        { id: 'contact', label: t2('Contact me first', 'Contáctame primero') },
+      ],
+    };
+    const SPECIAL = {
+      id: 'special_requests', label: t2('Special requests', 'Solicitudes especiales'), type: 'TEXT', perGuest: false,
+      required: false, showIf: null, options: [], help: t2('Brand, pack size and quantity.', 'Marca, presentación y cantidad.'),
+    };
+
+    beforeEach(async () => {
+      const svc = await request(t.server()).post(`${ADMIN}/services`).set(admin).send({
+        kind: 'VILLA_STOCKING', section: 'IN_VILLA', usageType: 'ORDER', name: t2('Villa Pre-Stocking'),
+        shortDescription: t2('Short'), cover: { storagePath: 'catalog/services/cover.jpg' }, status: 'ACTIVE',
+        pricing: { mode: 'ON_REQUEST', chargeToFolio: false, note: t2('No payment is charged now.', 'No se realiza ningún cargo.') },
+        stocking: { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false },
+        questions: [SUBSTITUTION, SPECIAL],
+      });
+      expect(svc.status).toBe(201);
+      stockingId = svc.body.data.id;
+      const item = await request(t.server()).post(`${ADMIN}/services/${stockingId}/items`).set(admin)
+        .send({ name: t2('Potato crisps', 'Papas fritas'), priceUSD: null, status: 'ACTIVE', category: 'Snacks | Botanas' });
+      expect(item.status).toBe(201);
+      chipsId = item.body.data.id;
+    });
+
+    const order = (body: Record<string, unknown>) =>
+      request(t.server()).put(`${stayPath}/orders/${stockingId}`).send({ items: [{ itemId: chipsId, quantity: 2 }], ...body });
+
+    it('test_theRequiredSubstitutionPreference_is422WhenMissing', async () => {
+      const res = await order({});
+
+      expect(res.status).toBe(422);
+      expect(res.body.message).toContain('"substitution" is required');
+    });
+
+    it('test_anOrderWithoutPrices_isAccepted_andStaffReadTheAnswers', async () => {
+      const res = await order({ answers: { substitution: 'contact', special_requests: 'Oat milk, Silk, 2 cartons' } });
+      expect(res.status).toBe(200);
+
+      const queue = await request(t.server()).get(`${ADMIN}/requests?section=IN_VILLA`).set(admin);
+      const row = queue.body.data.find((r: { serviceId: string }) => r.serviceId === stockingId);
+      expect(row.quantity).toBe(2);
+      expect(row.notes).toBe('Substitution preference Contact me first · Special requests Oat milk, Silk, 2 cartons');
+    });
+
+    it('test_theGuestCatalog_carriesTheQuestionAndOptionHelp', async () => {
+      const res = await request(t.server()).get('/api/v1/catalog/services');
+      const stocking = res.body.data.find((s: { id: string }) => s.id === stockingId);
+
+      expect(stocking.questions[0].options[0].help.es).toBe('Omitir el artículo si no está disponible.');
+      expect(stocking.questions[1].help.en).toBe('Brand, pack size and quantity.');
+    });
+  });
 });

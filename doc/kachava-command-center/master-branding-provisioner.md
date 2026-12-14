@@ -21,7 +21,7 @@ npm run provision:branding -- --project <id> [--apply] [--prestocking <json>] [-
 
 | Block | Source | Rules |
 |---|---|---|
-| Villas | `branding/villas.data.ts` | 2 Ka'an + Ka'an VIP (Villa 101, the only 2BR) + 3 Kuhul + 2 Náay. Only policy fields (bedrooms, baths, area, occupancy, highlights) are updated; names, Wi-Fi, statuses and the Cloudbeds room stay as staff set them. Left-over villas are reported as conflicts, never guessed. |
+| Villas | `branding/villas.data.ts` | 2 Ka'an + 2 K'uhul + 4 Náay, all 3 bedrooms for 6 adults + 2 children under 3 (no 2-bedroom villa since 2026-12-13). Only policy fields (bedrooms, baths, area, occupancy, highlights) are updated; names, Wi-Fi, statuses and the Cloudbeds room stay as staff set them. Left-over villas are reported as conflicts, never guessed. |
 | Settings | `branding/settings.data.ts` | Check-in 15:00 / out 11:00, America/Cancun, CUN + TQO, stay policies (5% service fee), release waiver, guest Home content, contacts and socials (Instagram, Facebook; TikTok/Spotify pending), and the welcome modal. |
 | Catalog | `branding/services.*.ts` | Transportation, In-villa, Dining, Wellness (incl. the boutique gym and the gym opening request, routed to the Resort Host / CONCIERGE), Experiences. New services start DISABLED; whale shark stays DISABLED until confirmed. |
 | Items | catalog data + `doc/catalog/prestocking-2027.json` | Matched by SKU (items created before SKUs match by name and take the SKU). |
