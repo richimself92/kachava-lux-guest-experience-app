@@ -5,6 +5,8 @@ import '../../../application/paged_list_controller.dart';
 import '../../../application/resort_settings_controller.dart';
 import '../../../core/admin_i18n.dart';
 import '../../../core/booking_origin_strings.dart';
+import '../../../core/theme/kachava_tokens.dart';
+import '../../../core/reservation_source_strings.dart';
 import '../../../core/resort_time.dart';
 import '../../../core/stay_strings.dart';
 import '../../../core/transport_strings.dart';
@@ -99,6 +101,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   StayStrings get _s => StayStrings(widget.isEs);
   BookingOriginStrings get _o => BookingOriginStrings(widget.isEs);
+  ReservationSourceStrings get _src => ReservationSourceStrings(widget.isEs);
 
   @override
   void initState() {
@@ -222,9 +225,24 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         AdminTableColumn(
             label: _o.origin,
             info: _o.info,
-            cell: (r) =>
-                BookingOriginCell(origin: r.origin, isEs: widget.isEs)),
+            cell: _originCell),
       ];
+
+  /// The Cloudbeds origin, plus a warning when its source needs review.
+  Widget _originCell(ReservationRow r) {
+    final cell = BookingOriginCell(origin: r.origin, isEs: widget.isEs);
+    if (!r.source.needsReview) return cell;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(child: cell),
+      const SizedBox(width: KachavaTokens.space2),
+      Tooltip(
+        key: Key('source-review-${r.id}'),
+        message: _src.needsReview,
+        child: const Icon(Icons.warning_amber_outlined,
+            size: 16, color: KachavaTokens.danger),
+      ),
+    ]);
+  }
 
   List<AdminListFilter> _filters() => [
         AdminListFilter(key: 'status', label: _s.status, options: [
@@ -238,6 +256,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         AdminListFilter(key: 'origin', label: _o.origin, options: [
           for (final c in BookingChannel.values)
             AdminFilterOption(c.wire, _o.channel(c)),
+        ]),
+        AdminListFilter(key: 'source', label: _src.sourceShort, options: [
+          for (final s in ReservationSource.values)
+            AdminFilterOption(s.wire, _src.label(s)),
         ]),
       ];
 

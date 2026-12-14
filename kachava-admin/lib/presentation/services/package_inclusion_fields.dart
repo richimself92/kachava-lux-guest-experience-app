@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/reservation_source_strings.dart';
 import '../../core/service_catalog_strings.dart';
 import '../../domain/admin_catalog_repositories.dart';
 import '../../domain/admin_service.dart';
@@ -8,9 +9,11 @@ import '../../domain/json_draft.dart';
 import '../../domain/list_query.dart';
 import '../components/components.dart';
 
-/// "Included in package": per rate plan, whether stays of that plan get this
-/// service free, how many times (per stay or per night), optionally only one
-/// item and as one option of a choice group. Writes `packageInclusions`.
+/// "Included in package": per reservation source (ADR-015), whether its
+/// stays get this service free, how many times (per stay or per night),
+/// optionally only one item and as one option of a choice group. Writes
+/// `packageInclusions`; further inclusions of the same source (e.g. one per
+/// vehicle) are kept as they are.
 class PackageInclusionFields extends StatefulWidget {
   const PackageInclusionFields({
     super.key,
@@ -28,9 +31,17 @@ class PackageInclusionFields extends StatefulWidget {
 }
 
 class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
-  late final Map<RatePlan, PackageInclusion> _byPlan = {
-    for (final i in PackageInclusion.listFrom(widget.draft.json)) i.ratePlan: i
+  late final List<PackageInclusion> _stored =
+      PackageInclusion.listFrom(widget.draft.json);
+  late final Map<ReservationSource, PackageInclusion> _bySource = {
+    for (final i in _stored.reversed) i.source: i
   };
+
+  /// Inclusions beyond the first of each source: never edited here.
+  late final List<PackageInclusion> _extras = [
+    for (final i in _stored)
+      if (!identical(_bySource[i.source], i)) i
+  ];
   List<ServiceItem> _items = const [];
 
   ServiceCatalogStrings get _s => ServiceCatalogStrings(widget.isEs);
@@ -55,30 +66,33 @@ class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
   }
 
   void _write() => widget.draft.set('packageInclusions', [
-        for (final p in RatePlan.values)
-          if (_byPlan[p] case final inclusion?) inclusion.toJson(),
+        for (final s in ReservationSource.values)
+          if (_bySource[s] case final inclusion?) inclusion.toJson(),
+        for (final extra in _extras) extra.toJson(),
       ]);
 
-  void _update(RatePlan plan, PackageInclusion? next) => setState(() {
+  void _update(ReservationSource source, PackageInclusion? next) =>
+      setState(() {
         if (next == null) {
-          _byPlan.remove(plan);
+          _bySource.remove(source);
+          _extras.removeWhere((e) => e.source == source);
         } else {
-          _byPlan[plan] = next;
+          _bySource[source] = next;
         }
         _write();
       });
 
   static const Object _keep = Object();
 
-  PackageInclusion _copy(RatePlan plan,
+  PackageInclusion _copy(ReservationSource source,
       {int? quantity,
       bool? perNight,
       String? group,
       String? option,
       Object? itemId = _keep}) {
-    final i = _byPlan[plan]!;
+    final i = _bySource[source]!;
     return PackageInclusion(
-      ratePlan: plan,
+      source: source,
       quantity: quantity ?? i.quantity,
       perNight: perNight ?? i.perNight,
       choiceGroup: group ?? i.choiceGroup,
@@ -90,27 +104,29 @@ class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (final plan in RatePlan.values) ..._plan(plan)],
+        children: [
+          for (final source in ReservationSource.values) ..._source(source)
+        ],
       );
 
-  List<Widget> _plan(RatePlan plan) {
-    final inclusion = _byPlan[plan];
+  List<Widget> _source(ReservationSource source) {
+    final inclusion = _bySource[source];
     return [
       CheckboxListTile(
-        key: Key('svc-package-${plan.wire}'),
+        key: Key('svc-package-${source.wire}'),
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: Text(_s.includedIn(plan)),
+        title: Text(ReservationSourceStrings(widget.isEs).includedFor(source)),
         value: inclusion != null,
-        onChanged: (on) =>
-            _update(plan, on == true ? PackageInclusion(ratePlan: plan) : null),
+        onChanged: (on) => _update(
+            source, on == true ? PackageInclusion(source: source) : null),
       ),
       if (inclusion != null) ..._details(inclusion),
     ];
   }
 
   List<Widget> _details(PackageInclusion i) {
-    final plan = i.ratePlan;
+    final plan = i.source;
     final key = 'svc-package-${plan.wire}';
     return [
       AdminTextFormField(
@@ -145,7 +161,7 @@ class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
           info: _s.choiceGroupTip,
           initialValue: i.choiceGroup ?? '',
           fieldKey: Key('$key-group'),
-          onChanged: (v) => _update(i.ratePlan, _copy(i.ratePlan, group: v)),
+          onChanged: (v) => _update(i.source, _copy(i.source, group: v)),
           isEs: widget.isEs,
         ),
         AdminTextFormField(
@@ -153,7 +169,7 @@ class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
           info: _s.choiceOptionTip,
           initialValue: i.choiceOption ?? '',
           fieldKey: Key('$key-option'),
-          onChanged: (v) => _update(i.ratePlan, _copy(i.ratePlan, option: v)),
+          onChanged: (v) => _update(i.source, _copy(i.source, option: v)),
           isEs: widget.isEs,
         ),
       ];
@@ -167,9 +183,12 @@ class _PackageInclusionFieldsState extends State<PackageInclusionFields> {
           AdminChoice('', _s.anyItem),
           for (final item in _items)
             AdminChoice(item.id, item.name.of(isEs: widget.isEs)),
+          // Items still loading (or deleted) keep their id as the label.
+          if (i.itemId != null && _items.every((item) => item.id != i.itemId))
+            AdminChoice(i.itemId!, i.itemId!),
         ],
-        onChanged: (v) => _update(i.ratePlan,
-            _copy(i.ratePlan, itemId: (v ?? '').isEmpty ? null : v)),
+        onChanged: (v) => _update(i.source,
+            _copy(i.source, itemId: (v ?? '').isEmpty ? null : v)),
         isEs: widget.isEs,
       );
 }

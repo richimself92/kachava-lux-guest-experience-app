@@ -253,7 +253,7 @@ void main() {
       'villaId': 'v1',
       'checkIn': '2026-11-10',
       'checkOut': '2026-11-12',
-      'ratePlan': 'STANDARD',
+      'source': 'DIRECT_STANDARD',
     });
     expect(find.text('Reservation created'), findsOneWidget);
   });

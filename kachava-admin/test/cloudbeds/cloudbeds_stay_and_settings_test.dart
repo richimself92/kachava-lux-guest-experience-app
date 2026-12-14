@@ -108,22 +108,22 @@ void main() {
           find.byKey(const Key('stay-pms-children-to-confirm')), findsNothing);
     });
 
-    testWidgets('linked stay: rate plan read-only, set in Cloudbeds',
+    testWidgets('linked stay: source set in Cloudbeds, staff can correct it',
         (tester) async {
       reservations.details['stay_a'] = _linked(null);
       await open(tester);
-      expect(find.byKey(const Key('reservation-rate-plan-edit')), findsNothing);
-      expect(find.byKey(const Key('reservation-rate-plan-cloudbeds')),
+      expect(find.byKey(const Key('reservation-source-cloudbeds')),
           findsOneWidget);
       expect(find.byTooltip('Set in Cloudbeds'), findsOneWidget);
+      expect(find.byKey(const Key('reservation-source-edit')), findsOneWidget);
     });
 
-    testWidgets('manual stay keeps the editable rate plan', (tester) async {
+    testWidgets('manual stay: editable source, no Cloudbeds hint',
+        (tester) async {
       await open(tester);
+      expect(find.byKey(const Key('reservation-source-edit')), findsOneWidget);
       expect(
-          find.byKey(const Key('reservation-rate-plan-edit')), findsOneWidget);
-      expect(find.byKey(const Key('reservation-rate-plan-cloudbeds')),
-          findsNothing);
+          find.byKey(const Key('reservation-source-cloudbeds')), findsNothing);
     });
 
     testWidgets('folio: payments managed in Cloudbeds when linked',

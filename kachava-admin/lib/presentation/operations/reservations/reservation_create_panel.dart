@@ -9,6 +9,7 @@ import '../../../domain/villa_policy.dart';
 import '../../components/components.dart';
 import '../ops_fields.dart';
 import 'available_villa_field.dart';
+import 'stay_source_fields.dart';
 
 /// "+ New reservation": guest, arrival, departure, a villa free on those
 /// nights, the rate plan and the party (adults, children under 3: checked
@@ -51,7 +52,7 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
   String _adults = '';
   String _infants = '';
   String _code = '';
-  RatePlan _ratePlan = RatePlan.standard;
+  StaySource _source = const StaySource(setByStaff: true);
   List<AdminVilla> _freeVillas = const [];
   String _email = '';
   String _phone = '';
@@ -81,7 +82,9 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
       villaId: _villaId!,
       checkIn: _checkIn.text.trim(),
       checkOut: _checkOut.text.trim(),
-      ratePlan: _ratePlan,
+      source: _source.source,
+      otaChannel: _source.otaChannel,
+      agencyName: _source.agencyName ?? '',
       adultsCount: int.tryParse(_adults.trim()),
       childrenUnder3Count: int.tryParse(_infants.trim()),
       reservationCode: _code,
@@ -184,17 +187,12 @@ class _ReservationCreatePanelState extends State<ReservationCreatePanel> {
         isEs: widget.isEs,
       );
 
-  /// Rate plan, party (validated against the villa) and reservation code.
+  /// Reservation source, party (validated against the villa) and code.
   List<Widget> _packageFields() => [
-        AdminDropdownFormField<RatePlan>(
-          label: _s.ratePlan,
-          info: _s.ratePlanInfo,
-          fieldKey: const Key('reservation-rate-plan'),
-          initialValue: _ratePlan,
-          choices: [
-            for (final p in RatePlan.values) AdminChoice(p, _s.ratePlanLabel(p))
-          ],
-          onChanged: (v) => _ratePlan = v ?? _ratePlan,
+        StaySourceFields(
+          initial: _source,
+          keyPrefix: 'reservation-source',
+          onChanged: (v) => _source = v,
           isEs: widget.isEs,
         ),
         _text(_s.adults, 'reservation-adults', (v) => _adults = v,

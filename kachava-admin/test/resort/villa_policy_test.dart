@@ -84,13 +84,14 @@ void main() {
   });
 
   group('stay package JSON', () {
-    test('new reservation sends rate plan, party and code', () {
+    test('new reservation sends the source, party and code', () {
       const r = NewReservation(
         guestName: 'Vera',
         villaId: 'v1',
         checkIn: '2026-12-20',
         checkOut: '2026-12-24',
-        ratePlan: RatePlan.vpo,
+        source: ReservationSource.marketingAgency,
+        agencyName: ' Lux Travel ',
         adultsCount: 2,
         childrenUnder3Count: 1,
         reservationCode: ' KL-1 ',
@@ -100,17 +101,34 @@ void main() {
         'villaId': 'v1',
         'checkIn': '2026-12-20',
         'checkOut': '2026-12-24',
-        'ratePlan': 'VPO',
+        'source': 'MARKETING_AGENCY',
+        'agencyName': 'Lux Travel',
         'adultsCount': 2,
         'childrenUnder3Count': 1,
         'reservationCode': 'KL-1',
       });
+      const ota = NewReservation(
+          guestName: 'O',
+          villaId: 'v1',
+          checkIn: '2026-12-20',
+          checkOut: '2026-12-24',
+          source: ReservationSource.ota,
+          otaChannel: OtaChannel.expedia);
+      expect(ota.toJson(), containsPair('otaChannel', 'EXPEDIA'));
+      expect(ota.toJson().containsKey('agencyName'), isFalse);
     });
 
     test('stay detail reads the package with remaining units', () {
       final detail = StayDetail.fromJson({
         'id': 's1',
         'ratePlan': 'VPO',
+        'source': {
+          'source': 'DIRECT_VPO',
+          'otaChannel': null,
+          'agencyName': null,
+          'needsReview': false,
+          'setByStaff': false,
+        },
         'adultsCount': 2,
         'childrenUnder3Count': 1,
         'reservationCode': 'KL-1',
@@ -132,6 +150,7 @@ void main() {
         ],
       });
       expect(detail.ratePlan, RatePlan.vpo);
+      expect(detail.row.source.source, ReservationSource.directVpo);
       expect(detail.adultsCount, 2);
       expect(detail.reservationCode, 'KL-1');
       expect(
@@ -142,9 +161,21 @@ void main() {
 
     test('patch sends only the changed package fields', () {
       expect(
-          const ReservationPatch(ratePlan: RatePlan.vpo, adultsCount: 3)
+          const ReservationPatch(
+                  source: ReservationSource.ota,
+                  otaChannel: OtaChannel.bookingCom,
+                  adultsCount: 3)
               .toJson(),
-          {'ratePlan': 'VPO', 'adultsCount': 3});
+          {'source': 'OTA', 'otaChannel': 'BOOKING_COM', 'adultsCount': 3});
+      expect(
+          const ReservationPatch(packageEntitlements: [
+            EntitlementOverride(serviceId: 'yacht', includedQuantity: 2),
+          ]).toJson(),
+          {
+            'packageEntitlements': [
+              {'serviceId': 'yacht', 'itemId': null, 'includedQuantity': 2, 'choiceGroup': null, 'choiceOption': null},
+            ],
+          });
     });
   });
 
@@ -157,7 +188,7 @@ void main() {
         'usageType': 'BOOKING',
         'packageInclusions': [
           {
-            'ratePlan': 'VPO',
+            'source': 'DIRECT_VPO',
             'quantity': 2,
             'perNight': false,
             'choiceGroup': 'BESPOKE_CHOICE',
@@ -167,11 +198,11 @@ void main() {
         ],
       });
       final inclusion = service.packageInclusions.single;
-      expect(inclusion.ratePlan, RatePlan.vpo);
+      expect(inclusion.source, ReservationSource.directVpo);
       expect(inclusion.quantity, 2);
       expect(service.toPatchJson()['packageInclusions'], [
         {
-          'ratePlan': 'VPO',
+          'source': 'DIRECT_VPO',
           'quantity': 2,
           'perNight': false,
           'choiceGroup': 'BESPOKE_CHOICE',
