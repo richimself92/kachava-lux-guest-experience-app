@@ -204,3 +204,28 @@ export const PRESTOCKING_QUESTIONS = [
     ),
   },
 ];
+
+export interface CategoryPhoto {
+  /** Bank file (`Kachava_lux_photo_bank_organized/`, licence and credits in its CREDITS.md), uploaded to `catalog/branding/services/prestocking/`. */
+  file: string;
+  alt: { en: string; es: string };
+}
+
+const photo = (slug: string, en: string, es: string): CategoryPhoto => ({
+  file: `services/prestocking/${slug}.jpg`, alt: { en, es },
+});
+
+/** One photo per category, shown on every item of it until staff upload a product photo. */
+export const PRESTOCKING_CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
+  [PRESTOCKING_CATEGORIES[0]]: photo('snacks', 'A glass bowl of popcorn', 'Un tazón de vidrio con palomitas'),
+  [PRESTOCKING_CATEGORIES[1]]: photo('bakery', 'Fresh croissants on white plates', 'Croissants recién horneados en platos blancos'),
+  [PRESTOCKING_CATEGORIES[2]]: photo('dairy', 'A glass of milk and two eggs', 'Un vaso de leche y dos huevos'),
+  [PRESTOCKING_CATEGORIES[3]]: photo('fruits', 'Baskets of fresh produce at a market', 'Canastas de productos frescos en un mercado'),
+  [PRESTOCKING_CATEGORIES[4]]: photo('vegetables', 'Fresh vegetables on a market stall', 'Verduras frescas en un puesto de mercado'),
+  [PRESTOCKING_CATEGORIES[5]]: photo('meat', 'A chef slicing a premium cut', 'Un chef cortando un corte premium'),
+  [PRESTOCKING_CATEGORIES[6]]: photo('pantry', 'Spices and a sauce in ceramic dishes', 'Especias y salsa en platos de cerámica'),
+  [PRESTOCKING_CATEGORIES[7]]: photo('appetizers', 'A charcuterie board with olives and cheese', 'Una tabla de carnes frías con aceitunas y quesos'),
+  [PRESTOCKING_CATEGORIES[8]]: photo('icecream', 'Two scoops of ice cream in a cup', 'Dos bolas de helado en una taza'),
+  [PRESTOCKING_CATEGORIES[9]]: photo('drinks', 'Water poured into glasses', 'Agua servida en vasos'),
+  [PRESTOCKING_CATEGORIES[10]]: photo('personal', 'Bath amenities by the tub', 'Amenidades de baño junto a la tina'),
+};
