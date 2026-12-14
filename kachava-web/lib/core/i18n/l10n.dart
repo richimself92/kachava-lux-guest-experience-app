@@ -211,6 +211,8 @@ class L10n {
   String get remove => _t('Remove', 'Quitar');
   String get petWeight => _t('Weight (lb)', 'Peso (lb)');
   String get addPet => _t('Add pet', 'Agregar mascota');
+  String get dateToConfirm =>
+      _t('Date to be confirmed', 'Fecha por confirmar');
   String get childSeatsQuestion =>
       _t('Child seats?', '¿Asientos para menores?');
   String get childSeats => _t('Child seats', 'Asientos para menores');

@@ -52,6 +52,11 @@ void main() {
 
     test('configured flags win over the kind rule', () {
       expect(_fieldsOf('EXPERIENCE', guestForm: const {'notes': true}),
+          [BookingField.notes],
+          reason: 'no date asked: the Resort Host confirms it');
+      expect(
+          _fieldsOf('EXPERIENCE',
+              guestForm: const {'date': true, 'notes': true}),
           [BookingField.date, BookingField.notes]);
     });
 
@@ -181,7 +186,7 @@ void main() {
     final spa = service(
       id: 'spa',
       section: 'WELLNESS',
-      guestForm: const {'time': true, 'guests': true, 'notes': true},
+      guestForm: const {'date': true, 'time': true, 'guests': true, 'notes': true},
       availability: const {
         'minGuests': 1,
         'maxGuests': 2,

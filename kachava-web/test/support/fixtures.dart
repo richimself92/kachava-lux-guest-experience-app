@@ -370,7 +370,7 @@ List<Json> fullCatalog() => [
         offeredWhen: 'BOTH',
         nameEn: 'Massage',
         pricing: const {'mode': 'PER_PERSON', 'amount': 120},
-        guestForm: const {'time': true, 'guests': true, 'notes': true},
+        guestForm: const {'date': true, 'time': true, 'guests': true, 'notes': true},
         availability: const {
           'minGuests': 1,
           'maxGuests': 2,

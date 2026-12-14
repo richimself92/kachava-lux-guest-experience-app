@@ -263,6 +263,34 @@ void main() {
   });
 
   group('BOOKING', () {
+    testWidgets('no date asked: date to be confirmed by the Resort Host',
+        (tester) async {
+      final api = FakeGuestApi(
+          stay: stayJson(checkIn: '2026-11-03'),
+          catalog: [
+            serviceJson(
+              id: 'tour',
+              section: 'EXPERIENCES',
+              usageType: 'BOOKING',
+              kind: 'EXPERIENCE',
+              nameEn: 'Sunset sail',
+              guestForm: const {'guests': true, 'notes': true},
+            ),
+          ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          BookingForm(
+              controller: c, service: _svc(c, 'tour'), title: 'Sunset sail'));
+      expect(find.byKey(const Key('booking-date')), findsNothing);
+      await _primary(tester);
+      expect(find.textContaining('Date to be confirmed'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['scheduledDate'], '2026-11-03', reason: 'arrival day');
+      expect((body['metadata'] as Map)['dateToConfirm'], isTrue);
+    });
+
     testWidgets('date → slot → people → notes → Review → Book', (tester) async {
       final api = FakeGuestApi(catalog: fullCatalog());
       final c = await _controller(api);

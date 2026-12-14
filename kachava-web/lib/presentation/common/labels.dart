@@ -70,7 +70,10 @@ String requestWhen(L10n l10n, GuestRequest r) {
         '${l10n.dayDate(ResortClock.dayOf(wall))} · ${l10n.clock(wall)}');
   }
   return [
-    if (r.day != null) l10n.dayDate(r.day!),
+    if (r.dateToConfirm)
+      l10n.dateToConfirm
+    else if (r.day != null)
+      l10n.dayDate(r.day!),
     if (r.time.isNotEmpty) l10n.time(r.time),
     if (r.people > 0) l10n.guests(r.people),
   ].join(' · ');

@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachava_guest_portal/core/i18n/l10n.dart';
+import 'package:kachava_guest_portal/domain/catalog.dart';
+import 'package:kachava_guest_portal/presentation/common/labels.dart';
 import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/domain/requests.dart';
 import 'package:kachava_guest_portal/domain/stay.dart';
@@ -7,6 +10,23 @@ import 'package:kachava_guest_portal/domain/trip.dart';
 import 'support/fixtures.dart';
 
 void main() {
+  test('a booking without an asked date reads Date to be confirmed', () {
+    final tour = CatalogService.fromJson(serviceJson(
+        id: 'tour',
+        section: 'EXPERIENCES',
+        usageType: 'BOOKING',
+        kind: 'EXPERIENCE',
+        nameEn: 'Sunset sail',
+        guestForm: const {'guests': true, 'notes': true}));
+    final stay = GuestStay.fromJson('g', {
+      ...stayJson(bookings: [bookingJson('b1', 'tour', party: 2, slot: '')]),
+    });
+    final r = composeRequests(stay: stay, trips: const [], catalog: [tour])
+        .single;
+    expect(r.dateToConfirm, isTrue);
+    expect(requestWhen(const L10n(Lang.en), r), 'Date to be confirmed · 2 guests');
+  });
+
   group('status mapping (never raw enums)', () {
     test('bookings and preferences', () {
       expect(bookingStatusOf('REQUESTED'), RequestStatus.received);
