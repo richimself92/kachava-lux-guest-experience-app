@@ -7,8 +7,7 @@
   "FIREBASE_MESSAGING_SENDER_ID": "753252020365",
   "FIRESTORE_DATABASE_ID": "kavacha-db",
   "FIRESTORE_EMULATOR_HOST": "",
-  "ADMIN_STAFF_EMAIL": "admin@kachavalux.com",
-  "ADMIN_AUTH_MODE": "silent",
+  "ADMIN_AUTH_MODE": "microsoft",
   "MICROSOFT_TENANT_ID": "5217322d-6937-4a9d-ae29-a91363f809b5",
   "FIREBASE_AUTH_DOMAIN": "kachava-lux-guest-experience.firebaseapp.com"
 }
