@@ -15,9 +15,18 @@ export function resolveAdminServiceEmail(env: RuntimeEnv = process.env): string 
   return email ? email : null;
 }
 
-/** Production refuses to start without a valid admin identity (fail closed). */
+/**
+ * The silent technical login (`POST /admin/auth/login`). Staff sign in with their Kachava Microsoft
+ * account (ADR-014); production turns the silent login off with `ADMIN_SILENT_LOGIN=false`, which
+ * also invalidates the tokens it issued. Local emulators, tests and Playwright keep it on.
+ */
+export function isSilentLoginEnabled(env: RuntimeEnv = process.env): boolean {
+  return env.ADMIN_SILENT_LOGIN?.trim().toLowerCase() !== 'false';
+}
+
+/** With the silent login on, production refuses to start without a valid admin identity (fail closed). */
 export function assertAdminIdentityConfigured(env: RuntimeEnv = process.env): void {
-  if (env.NODE_ENV !== 'production') return;
+  if (env.NODE_ENV !== 'production' || !isSilentLoginEnabled(env)) return;
   const email = resolveAdminServiceEmail(env);
   if (!email || !EMAIL_SHAPE.test(email)) {
     throw new Error('ADMIN_SERVICE_EMAIL must be set to a valid email in production.');

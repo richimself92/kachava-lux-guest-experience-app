@@ -7,7 +7,23 @@ class AdminAppConfig {
     defaultValue: 'http://localhost:3001/api/v1/admin',
   );
 
-  /// Rostered staff email the app silently signs in with (no login screen).
+  /// `microsoft`: staff sign in with their Kachava Microsoft account
+  /// (ADR-014). `silent` (local emulators only): the app signs in as
+  /// [adminStaffEmail] with no sign-in screen.
+  static const String authMode =
+      String.fromEnvironment('ADMIN_AUTH_MODE', defaultValue: 'silent');
+
+  static bool get usesMicrosoftSignIn => authMode == 'microsoft';
+
+  /// Entra ID tenant (GUID) the Microsoft sign-in is limited to.
+  static const String microsoftTenantId =
+      String.fromEnvironment('MICROSOFT_TENANT_ID');
+
+  /// Firebase Auth domain of the sign-in popup (`<project>.firebaseapp.com`).
+  static const String firebaseAuthDomain =
+      String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
+
+  /// Silent mode only: the technical identity the app signs in as.
   static const String adminStaffEmail = String.fromEnvironment(
     'ADMIN_STAFF_EMAIL',
     defaultValue: 'admin@kachavalux.com',

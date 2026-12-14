@@ -8,6 +8,7 @@ import {
 import {
   ADMIN_SERVICE_STAFF_ID,
   buildAdminServiceStaff,
+  isSilentLoginEnabled,
   resolveAdminServiceEmail,
 } from '../config/admin-identity';
 import { StaffMember } from '../../domain/models/domain.models';
@@ -20,8 +21,9 @@ import { SecurityTokenService } from '../services/security-token.service';
 
 /**
  * Authenticates `/api/v1/admin/*` callers. Accepts a staff token issued by
- * `POST /admin/auth/login` (the env-configured admin identity, or a rostered staff member)
- * or a Firebase ID token of a rostered staff member.
+ * `POST /admin/auth/microsoft` (a rostered staff member) or by the silent `POST /admin/auth/login`
+ * (the env-configured admin identity, only while `ADMIN_SILENT_LOGIN` is on), or a Firebase ID
+ * token of a rostered staff member.
  * Anything else (missing, unknown, forged, rejected) is a 401: there is no default identity.
  */
 @Injectable()
@@ -64,6 +66,7 @@ export class AdminAuthGuard implements CanActivate {
   private async resolveStaffIdentity(token: string): Promise<StaffMember | null> {
     const staffToken = this.securityTokenService.verifyStaffToken(token);
     if (staffToken?.staffId === ADMIN_SERVICE_STAFF_ID) {
+      if (!isSilentLoginEnabled()) return null;
       const configured = resolveAdminServiceEmail();
       return configured && staffToken.email === configured ? buildAdminServiceStaff(configured) : null;
     }

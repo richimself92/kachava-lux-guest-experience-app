@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -10,9 +12,11 @@ import 'application/resort_settings_controller.dart';
 import 'application/service_catalog_deps.dart';
 import 'core/admin_theme.dart';
 import 'core/alert_chime_port.dart';
+import 'core/app_config.dart';
 import 'core/image_file_picker.dart';
 import 'core/realtime_events_port.dart';
 import 'core/resort_time.dart';
+import 'core/staff_sign_in_port.dart';
 import 'core/time_zone_catalog.dart';
 import 'data/admin_api_client.dart';
 import 'data/http_catalog_repositories.dart';
@@ -26,6 +30,7 @@ import 'data/http_uploads.dart';
 import 'domain/admin_catalog_repositories.dart';
 import 'domain/staff_member.dart';
 import 'presentation/admin_command_shell.dart';
+import 'presentation/auth/staff_sign_in_gate.dart';
 import 'presentation/components/realtime_scope.dart';
 import 'presentation/operations/operations_scope.dart';
 import 'presentation/requests/request_inbox_scope.dart';
@@ -35,56 +40,64 @@ import 'presentation/workspaces/transportation/trip_scope.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SemanticsBinding.instance.ensureSemantics();
-  // One API client: one silent staff session for every repository.
-  final api = AdminApiClient();
-  runApp(ServiceCatalogScope(
-    deps: ServiceCatalogDeps(
-      services: HttpServiceCatalogRepository(api),
-      providers: HttpTransportProviderRepository(api),
-      signer: HttpUploadSigner(api),
-      transport: HttpSignedUploadTransport(),
-      picker: createImageFilePicker(),
-      requests: HttpServiceRequestRepository(api),
-    ),
-    child: TripScope(
-      deps: TripDeps(
-        trips: HttpTripRepository(api),
-        stays: HttpStayListRepository(api),
-      ),
-      child: KachavaAdminApp(
-        resort: AdminResortRepositories(
-          settings: HttpSettingsRepository(api),
-          villas: HttpVillaRepository(api),
-        ),
-        operations: OperationsDeps(
-          dashboard: HttpDashboardRepository(api),
-          reservations: HttpReservationRepository(api),
-          guests: HttpGuestRepository(api),
-          tasks: HttpTaskRepository(api),
-          notifications: HttpNotificationRepository(api),
-          conversations: HttpConversationRepository(api),
-          pms: HttpPmsRepository(api),
-          canSyncPms: () => api.session.staff?.rbacRole == StaffRole.hostAdmin,
-        ),
-        staff: HttpStaffDirectoryRepository(api),
-        staffRoster: HttpStaffRosterRepository(api),
-        timeZones: createTimeZoneCatalog(),
-        realtimePort: createRealtimeEventsPort(),
-        realtimeChannel: api.realtimeChannel,
-        inbox: RequestInboxDeps(
-          requests: HttpServiceRequestRepository(api),
-          trips: HttpTripRepository(api),
+  // One API client: one staff session for every repository. Production signs
+  // staff in with Microsoft (ADR-014); local emulators sign in silently.
+  final signIn =
+      AdminAppConfig.usesMicrosoftSignIn ? createStaffSignInPort() : null;
+  final api = AdminApiClient(signIn: signIn);
+  runApp(StaffSignInGate(
+      api: api,
+      enabled: signIn != null,
+      isEs: PlatformDispatcher.instance.locale.languageCode == 'es',
+      child: ServiceCatalogScope(
+        deps: ServiceCatalogDeps(
+          services: HttpServiceCatalogRepository(api),
           providers: HttpTransportProviderRepository(api),
+          signer: HttpUploadSigner(api),
+          transport: HttpSignedUploadTransport(),
+          picker: createImageFilePicker(),
+          requests: HttpServiceRequestRepository(api),
         ),
-      ),
-    ),
-  ));
+        child: TripScope(
+          deps: TripDeps(
+            trips: HttpTripRepository(api),
+            stays: HttpStayListRepository(api),
+          ),
+          child: KachavaAdminApp(
+            resort: AdminResortRepositories(
+              settings: HttpSettingsRepository(api),
+              villas: HttpVillaRepository(api),
+            ),
+            operations: OperationsDeps(
+              dashboard: HttpDashboardRepository(api),
+              reservations: HttpReservationRepository(api),
+              guests: HttpGuestRepository(api),
+              tasks: HttpTaskRepository(api),
+              notifications: HttpNotificationRepository(api),
+              conversations: HttpConversationRepository(api),
+              pms: HttpPmsRepository(api),
+              canSyncPms: () =>
+                  api.session.staff?.rbacRole == StaffRole.hostAdmin,
+            ),
+            staff: HttpStaffDirectoryRepository(api),
+            staffRoster: HttpStaffRosterRepository(api),
+            timeZones: createTimeZoneCatalog(),
+            realtimePort: createRealtimeEventsPort(),
+            realtimeChannel: api.realtimeChannel,
+            inbox: RequestInboxDeps(
+              requests: HttpServiceRequestRepository(api),
+              trips: HttpTripRepository(api),
+              providers: HttpTransportProviderRepository(api),
+            ),
+          ),
+        ),
+      )));
 }
 
 /// Root of the Kachava Lux staff Command Center.
 ///
-/// There is no sign-in: the API client authenticates silently, so the shell
-/// is always shown. No periodic polling (ADR-012): the bell and the open
+/// Shown once the staff member is signed in ([StaffSignInGate]); locally the
+/// API client authenticates silently. No periodic polling (ADR-012): the bell and the open
 /// screen refresh on load, after own writes, on real-time signals, when the
 /// tab becomes visible again and with the top-bar Refresh button.
 class KachavaAdminApp extends StatefulWidget {

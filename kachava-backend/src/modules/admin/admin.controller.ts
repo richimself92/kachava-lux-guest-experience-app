@@ -14,7 +14,8 @@ import { ListQueryDto } from '../../common/listing/list-query';
 import { StaffMember } from '../../domain/models/domain.models';
 import { AdminFulfillmentService } from './admin-fulfillment.service';
 import { AdminService } from './admin.service';
-import { AdminLoginDto, CreateReservationDto } from './dto/admin.dto';
+import { AdminLoginDto, CreateReservationDto, MicrosoftSignInDto } from './dto/admin.dto';
+import { StaffSignInService } from './staff-sign-in.service';
 
 /** Every list endpoint takes `?q=&page=&pageSize=&sort=field:asc|desc&<filters>`. */
 @Controller('admin')
@@ -22,12 +23,19 @@ export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly fulfillment: AdminFulfillmentService,
+    private readonly staffSignIn: StaffSignInService,
   ) {}
 
-  /** Silent login of the environment-configured admin identity (ADMIN_SERVICE_EMAIL). */
+  /** Silent login of the environment-configured admin identity (ADMIN_SERVICE_EMAIL); off with ADMIN_SILENT_LOGIN=false. */
   @Post('auth/login')
   login(@Body() dto: AdminLoginDto) {
     return this.adminService.loginStaff(dto);
+  }
+
+  /** Staff sign-in with their Kachava Microsoft account (ADR-014): Firebase ID token -> staff session. */
+  @Post('auth/microsoft')
+  signInWithMicrosoft(@Body() dto: MicrosoftSignInDto) {
+    return this.staffSignIn.signInWithMicrosoft(dto.idToken);
   }
 
   @Post('stays')

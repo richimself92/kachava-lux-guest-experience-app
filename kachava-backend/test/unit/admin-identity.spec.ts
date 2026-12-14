@@ -2,6 +2,7 @@ import {
   ADMIN_SERVICE_STAFF_ID,
   assertAdminIdentityConfigured,
   buildAdminServiceStaff,
+  isSilentLoginEnabled,
   resolveAdminServiceEmail,
 } from '../../src/common/config/admin-identity';
 
@@ -40,5 +41,18 @@ describe('admin identity from the environment', () => {
       rbacRole: 'HOST_ADMIN',
       isActive: true,
     });
+  });
+});
+
+describe('isSilentLoginEnabled (ADR-014)', () => {
+  it('test_onByDefault_offOnlyWhenSetToFalse', () => {
+    expect(isSilentLoginEnabled({})).toBe(true);
+    expect(isSilentLoginEnabled({ ADMIN_SILENT_LOGIN: 'true' })).toBe(true);
+    expect(isSilentLoginEnabled({ ADMIN_SILENT_LOGIN: ' FALSE ' })).toBe(false);
+  });
+
+  it('test_productionWithTheSilentLoginOff_startsWithoutAnAdminEmail', () => {
+    expect(() => assertAdminIdentityConfigured({ NODE_ENV: 'production', ADMIN_SILENT_LOGIN: 'false' })).not.toThrow();
+    expect(() => assertAdminIdentityConfigured({ NODE_ENV: 'production' })).toThrow('ADMIN_SERVICE_EMAIL');
   });
 });

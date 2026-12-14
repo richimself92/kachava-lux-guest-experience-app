@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../domain/realtime_change.dart';
 import 'app_config.dart';
+import 'firebase_app_web.dart';
 import 'realtime_events_port.dart';
 import 'realtime_events_stub.dart';
 
@@ -50,14 +51,7 @@ class FirestoreRealtimeEventsAdapter implements RealtimeEventsPort {
   }
 
   static Future<FirebaseFirestore> _openFirestore() async {
-    final app = await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: AdminAppConfig.firebaseApiKey,
-        appId: AdminAppConfig.firebaseAppId,
-        messagingSenderId: AdminAppConfig.firebaseMessagingSenderId,
-        projectId: AdminAppConfig.firebaseProjectId,
-      ),
-    );
+    final app = await ensureFirebaseApp();
     final db = FirebaseFirestore.instanceFor(
         app: app, databaseId: AdminAppConfig.firestoreDatabaseId);
     const emulator = AdminAppConfig.firestoreEmulatorHost;
