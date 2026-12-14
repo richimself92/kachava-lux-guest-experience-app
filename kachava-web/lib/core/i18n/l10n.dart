@@ -179,6 +179,15 @@ class L10n {
   String get dateLabel => _t('Date', 'Fecha');
   String get timeLabel => _t('Time', 'Hora');
   String get people => _t('People', 'Personas');
+
+  /// An item category written "English | Español" in the catalog, in the
+  /// current language (a single-language category is shown as is).
+  String categoryText(String raw) {
+    final parts = raw.split(' | ');
+    if (parts.length != 2) return raw;
+    return (es ? parts[1] : parts[0]).trim();
+  }
+
   String get yes => _t('Yes', 'Sí');
   String get celebrationQuestion =>
       _t('Celebrating something?', '¿Celebran algo?');
@@ -215,6 +224,8 @@ class L10n {
   String get health => _t('Health', 'Salud');
   String get pickDate => _t('Pick date', 'Elegir fecha');
   String get ageConfirm => _t('I am 18 or older', 'Tengo 18 años o más');
+  String itemsSelected(int n) =>
+      _t('$n items selected', '$n artículos seleccionados');
   String itemsTotal(int count, String total) =>
       _t('$count items · $total', '$count artículos · $total');
   String get termsTitle => _t('Terms & conditions', 'Términos y condiciones');

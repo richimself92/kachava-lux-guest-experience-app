@@ -185,7 +185,7 @@ function orderEntry(stay: StayAggregate, lines: LarderOrderItem[], timeZone: str
     status,
     open: isOpenRequestStatus(status),
     rank: requestRank(status),
-    notes: '',
+    notes: first.answerSummary ?? '',
     lines: lines.map(orderRequestLine),
     totalUSD: Math.round(lines.reduce((sum, l) => sum + l.lineTotalUSD, 0) * 100) / 100,
     substitutionsAllowed: first.substitutionsAllowed ?? null,

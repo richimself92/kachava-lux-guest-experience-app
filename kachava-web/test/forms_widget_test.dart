@@ -77,6 +77,99 @@ Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
 }
 
 void main() {
+  group('quoted ORDER (Villa Pre-Stocking: no prices)', () {
+    testWidgets(
+        'no money anywhere; count, substitution with help, quote note, answers',
+        (tester) async {
+      final catalog = fullCatalog()
+        ..add(serviceJson(
+          id: 'prestock-official',
+          section: 'IN_VILLA',
+          usageType: 'ORDER',
+          kind: 'VILLA_STOCKING',
+          pricing: const {
+            'mode': 'ON_REQUEST',
+            'amount': null,
+            'currency': 'USD',
+            'note': {
+              'en': 'No payment is charged now.',
+              'es': 'No se realiza ningún cargo en este momento.'
+            },
+          },
+          items: [
+            {
+              ...itemJson('chips', nameEn: 'Potato crisps'),
+              'priceUSD': null,
+              'category': 'Snacks & Sweet Treats | Snacks y dulces',
+            },
+          ],
+        )..['questions'] = [
+            {
+              'id': 'substitution',
+              'label': {'en': 'Substitution preference', 'es': 'Preferencia'},
+              'type': 'CHOICE',
+              'perGuest': false,
+              'required': true,
+              'options': [
+                {
+                  'id': 'exact',
+                  'label': {'en': 'Exact products only', 'es': 'Solo exactos'},
+                  'help': {
+                    'en': 'Omit the item if it is unavailable.',
+                    'es': 'Omitir.'
+                  },
+                },
+                {
+                  'id': 'contact',
+                  'label': {'en': 'Contact me first', 'es': 'Contáctame'},
+                },
+              ],
+            },
+            {
+              'id': 'special_requests',
+              'label': {'en': 'Special requests', 'es': 'Solicitudes'},
+              'type': 'TEXT',
+              'perGuest': false,
+              'required': false,
+              'help': {
+                'en': 'All medications are excluded.',
+                'es': 'Sin medicamentos.'
+              },
+            },
+          ]);
+      final api = FakeGuestApi(catalog: catalog);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          OrderForm(
+              controller: c,
+              service: _svc(c, 'prestock-official'),
+              title: 'Pre-stocking'));
+
+      expect(find.textContaining(' | '), findsNothing,
+          reason: 'a bilingual category never shows raw');
+      await tester.tap(find.byTooltip('+ Potato crisps'));
+      await tester.pump();
+      expect(find.text('1 items selected'), findsOneWidget);
+      expect(find.textContaining(r'$'), findsNothing);
+
+      await _primary(tester);
+      expect(find.textContaining(r'$'), findsNothing, reason: 'review');
+      expect(find.text('No payment is charged now.'), findsOneWidget);
+      expect(find.text('Omit the item if it is unavailable.'), findsOneWidget);
+      expect(find.text('All medications are excluded.'), findsOneWidget);
+      await _primary(tester);
+      expect(api.writes, isEmpty,
+          reason: 'the substitution preference is required');
+
+      await tester.tap(find.byKey(const Key('q-substitution-contact')));
+      await tester.pump();
+      await _primary(tester);
+      expect((api.writes.single.$2! as Map)['answers'],
+          {'substitution': 'contact'});
+    });
+  });
+
   group('ORDER', () {
     testWidgets(
         'steppers, sticky total, review, age check, Order after server OK',

@@ -1,4 +1,5 @@
 import 'catalog.dart';
+import 'service_questions.dart';
 import 'forms.dart' show FormIssue;
 import 'json_read.dart';
 import 'stay.dart';
@@ -161,6 +162,14 @@ class OrderCart {
           },
       };
 
+  /// Answers to the service's questions (substitution preference...).
+  Answers answers = {};
+
+  /// Quoted by the Resort Host (ON_REQUEST, no item prices): no money shown.
+  bool get isQuoted =>
+      service.pricing.mode == PricingMode.onRequest &&
+      service.items.every((i) => i.priceUSD == null);
+
   Json toPayload() => {
         'serviceId': service.id,
         'items': [
@@ -175,5 +184,7 @@ class OrderCart {
         if (service.askSubstitutions && substitutions != null)
           'substitutionsAllowed': substitutions,
         if (hasTerms && termsAccepted) 'termsAccepted': true,
+        if (service.questions.isNotEmpty)
+          'answers': cleanAnswers(bookingQuestions(service.questions), answers),
       };
 }

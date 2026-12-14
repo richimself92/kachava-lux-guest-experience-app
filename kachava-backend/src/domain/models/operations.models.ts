@@ -34,6 +34,9 @@ export interface LarderOrderItem {
   /** Order-level answers, copied on every line of the order (absent on older lines = not asked). */
   substitutionsAllowed?: boolean | null;
   termsAcceptedAt?: string | null;
+  /** Answers to the service questions and their staff summary (absent = not asked). */
+  answers?: Record<string, unknown>;
+  answerSummary?: string;
   storageType: string;
   provisioningStatus: string;
   assignedStaffId: string | null;

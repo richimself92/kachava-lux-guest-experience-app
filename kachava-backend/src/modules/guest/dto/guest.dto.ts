@@ -192,6 +192,12 @@ export class UpdateServiceOrderDto {
   @IsOptional()
   @IsBoolean()
   termsAccepted?: boolean;
+
+  /** Answers to the service questions (substitution preference, special requests...). */
+  @IsOptional()
+  @IsObject()
+  @MaxJsonBytes(METADATA_MAX_BYTES)
+  answers?: Record<string, unknown>;
 }
 
 /** Journey task ids such as `1:core:flight` or `2:section:DINING`. */
