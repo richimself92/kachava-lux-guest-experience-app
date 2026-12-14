@@ -98,8 +98,12 @@ export function capacityProblems(trip: Trip): string[] {
   ];
 }
 
+function childSeatProblems(trip: Trip): string[] {
+  return (trip.childSeats ?? 0) > trip.passengers ? ['childSeats cannot exceed passengers'] : [];
+}
+
 export function assertValidTrip(trip: Trip): void {
-  const problems = [...tripShapeProblems(trip), ...capacityProblems(trip)];
+  const problems = [...tripShapeProblems(trip), ...capacityProblems(trip), ...childSeatProblems(trip)];
   if (problems.length > 0) throw new BusinessRuleError('Invalid trip', problems);
 }
 

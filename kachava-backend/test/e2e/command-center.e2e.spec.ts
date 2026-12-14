@@ -216,6 +216,25 @@ describe('Command center operations (phases 6-8)', () => {
       expect(profile.body.data.pets).toBe('1 pet: Dog Luna (12 lb)');
     });
 
+    it('test_eachPreferencesStep_keepsWhatEarlierStepsSaved', async () => {
+      const ana = await createVillaAndStay(t, { villaName: 'Villa 1', guestName: 'Ana Peña' });
+      const personalize = (body: object) =>
+        request(t.server()).patch(`/api/v1/stays/${ana.guestTokenUuid}/personalization`).send(body);
+
+      expect((await personalize({ dietary: 'None', dietaryAllergies: ['Peanuts'] })).status).toBe(200);
+      expect((await personalize({ celebration: { type: 'NONE' } })).status).toBe(200);
+      const last = await personalize({ pets: { travelling: false } });
+
+      expect(last.status).toBe(200);
+      expect(last.body.data).toMatchObject({
+        dietary: 'None',
+        dietaryAllergies: ['Peanuts'],
+        allergies: 'Peanuts',
+        celebration: { type: 'NONE' },
+        pets: { travelling: false },
+      });
+    });
+
     it('test_guestRoutes_areStaffOnly', async () => {
       const coordinator = await t.staffHeaders('DEPARTMENT_COORDINATOR');
 

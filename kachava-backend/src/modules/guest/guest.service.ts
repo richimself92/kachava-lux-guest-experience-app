@@ -48,35 +48,28 @@ export class GuestService {
     return { ...(celebration ? { celebration } : {}), ...(pets ? { pets } : {}) };
   }
 
+  /** One 1.2 Preferences step: only the fields it sends change; earlier steps are kept. */
   async updatePersonalization(
     stay: StayAggregate,
     dto: UpdatePersonalizationDto,
   ): Promise<Personalization> {
-    const allergiesList =
-      dto.dietaryAllergies !== undefined
-        ? dto.dietaryAllergies
-        : dto.allergies
-          ? [dto.allergies]
-          : [];
-    const allergiesLabel = (allergiesList.join(', ') || dto.allergies || '').trim();
+    const allergies = allergiesPatch(dto);
     const extras = await this.guestExtras(dto);
+    const current = stay.personalization;
     return this.stayRepo.updatePersonalization(
       stay.stayId,
       {
-        ...withoutExtras(dto),
+        ...definedOnly(withoutExtras(dto)),
+        ...allergies,
         ...extras,
-        pillowType: dto.pillowType || dto.pillowSelection || stay.personalization.pillowType,
-        pillowSelection:
-          dto.pillowSelection || dto.pillowType || stay.personalization.pillowSelection,
-        villaScent: dto.villaScent || dto.scentProfile || stay.personalization.villaScent,
-        scentProfile: dto.scentProfile || dto.villaScent || stay.personalization.scentProfile,
-        housekeepingCadence:
-          dto.housekeepingCadence ?? stay.personalization.housekeepingCadence ?? '',
-        dietaryAllergies: allergiesList,
-        allergies: allergiesLabel,
+        pillowType: dto.pillowType || dto.pillowSelection || current.pillowType,
+        pillowSelection: dto.pillowSelection || dto.pillowType || current.pillowSelection,
+        villaScent: dto.villaScent || dto.scentProfile || current.villaScent,
+        scentProfile: dto.scentProfile || dto.villaScent || current.scentProfile,
+        housekeepingCadence: dto.housekeepingCadence ?? current.housekeepingCadence ?? '',
       },
-      allergiesLabel || undefined,
-      (updated) => this.personalizationAlert(stay, updated, allergiesLabel),
+      allergies.allergies || undefined,
+      (updated) => this.personalizationAlert(stay, updated, (updated.allergies ?? '').trim()),
     );
   }
 
@@ -139,6 +132,22 @@ export class GuestService {
     return this.conciergeService.submitMidStayCheckIn(stay, dto);
   }
 
+}
+
+/** Allergies only when the step sends them (list, or the legacy single text). */
+function allergiesPatch(dto: UpdatePersonalizationDto): Pick<Personalization, 'dietaryAllergies' | 'allergies'> | Record<string, never> {
+  if (dto.dietaryAllergies !== undefined) {
+    return { dietaryAllergies: dto.dietaryAllergies, allergies: dto.dietaryAllergies.join(', ').trim() };
+  }
+  if (dto.allergies !== undefined) {
+    return { dietaryAllergies: dto.allergies ? [dto.allergies] : [], allergies: dto.allergies.trim() };
+  }
+  return {};
+}
+
+/** Drops fields the request did not send, so they never overwrite saved answers. */
+function definedOnly<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /** The plain personalization fields (celebration and pets are stored normalized). */

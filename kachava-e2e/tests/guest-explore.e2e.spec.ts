@@ -69,7 +69,7 @@ for (const width of [1440, 375]) {
       // Home journey.
       await page.goto(`${GUEST_URL}/?guestId=${world.guestId}`);
       await waitForFlutterSemantics(page, world.villaName);
-      await waitForFlutterSemantics(page, '1.1 Flight & transfer');
+      await waitForFlutterSemantics(page, 'Flight & transfer');
       await check(page, all());
       await shot('home');
 

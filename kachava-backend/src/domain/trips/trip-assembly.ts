@@ -82,6 +82,7 @@ export interface TripDetailsInput {
   waitMinutes?: number | null;
   passengers: number;
   luggage?: number;
+  childSeats?: number;
   guestNotes?: string;
   notes?: string;
   providerId?: string | null;
@@ -113,7 +114,7 @@ export function assembleNewTrip(input: NewTripInput): Trip {
     tripId: input.tripId, stayId: stay.stayId, villaId: stay.villaId, villaName: stay.villaName, guestName: stay.guestName,
     serviceId: input.serviceId, itemId: input.itemId, snapshot: input.snapshot, type: input.type, ...input.schedule,
     origin: trimmedOrNull(d.origin), destination: trimmedOrNull(d.destination), roundTrip: d.roundTrip ?? false,
-    waitMinutes: d.waitMinutes ?? null, passengers: d.passengers, luggage: d.luggage ?? 0,
+    waitMinutes: d.waitMinutes ?? null, passengers: d.passengers, luggage: d.luggage ?? 0, childSeats: d.childSeats ?? 0,
     guestNotes: d.guestNotes?.trim() ?? '', notes: d.notes?.trim() ?? '', providerId: d.providerId ?? null,
     driver: null, vehicle: null, status: 'REQUESTED', cancellationReason: null, createdBy: input.createdBy,
     statusHistory: [{ from: null, to: 'REQUESTED', at: input.at, by: input.actor, reason: null }],

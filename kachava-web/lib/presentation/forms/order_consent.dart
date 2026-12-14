@@ -4,8 +4,7 @@ import '../../core/i18n/l10n.dart';
 import '../../core/theme/kachava_colors.dart';
 import '../../domain/forms.dart';
 import '../common/widgets.dart';
-
-const _error = TextStyle(color: KachavaColors.dangerText, fontSize: 14);
+import 'form_scaffold.dart';
 
 /// Review-step consent: terms text, the substitution choice (when the
 /// service asks) and the "I accept" checkbox (when it has terms).
@@ -50,7 +49,7 @@ class OrderConsent extends StatelessWidget {
           ]),
         ),
         if (_missing(FormIssue.substitutionRequired))
-          Text(l10n.issue(FormIssue.substitutionRequired), style: _error),
+          IssueText(l10n.issue(FormIssue.substitutionRequired)),
       ];
 
   Widget _option(bool value, String label, String key) => RadioListTile<bool>(
@@ -75,7 +74,7 @@ class OrderConsent extends StatelessWidget {
           onChanged: (v) => onTerms(v ?? false),
           title: Text(l10n.acceptTerms),
           subtitle: _missing(FormIssue.termsRequired)
-              ? Text(l10n.issue(FormIssue.termsRequired), style: _error)
+              ? IssueText(l10n.issue(FormIssue.termsRequired))
               : null,
         ),
       ];

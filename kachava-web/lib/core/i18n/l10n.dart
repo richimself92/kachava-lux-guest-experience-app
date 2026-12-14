@@ -72,7 +72,6 @@ class L10n {
 
   // Home
   String get wifi => 'Wi-Fi';
-  String get wifiCopied => _t('Wi-Fi password copied', 'Clave Wi-Fi copiada');
   String get copyFailed => _t("Couldn't copy", 'No se pudo copiar');
   String stepTitle(int step) => switch (step) {
         1 => _t('Before arrival', 'Antes de llegar'),
@@ -81,8 +80,7 @@ class L10n {
       };
   String progress(int done, int total) =>
       _t('$done of $total', '$done de $total');
-  String next(String number, String name) =>
-      _t('Next: $number $name', 'Siguiente: $number $name');
+  String next(String name) => _t('Next: $name', 'Siguiente: $name');
   String get notNow => _t('Not now', 'Ahora no');
   String get skipped => _t('Skipped', 'Omitida');
   String get draft => _t('Draft', 'Borrador');
@@ -213,6 +211,21 @@ class L10n {
   String get remove => _t('Remove', 'Quitar');
   String get petWeight => _t('Weight (lb)', 'Peso (lb)');
   String get addPet => _t('Add pet', 'Agregar mascota');
+  String get dateToConfirm =>
+      _t('Date to be confirmed', 'Fecha por confirmar');
+  String get childSeatsQuestion =>
+      _t('Child seats?', '¿Asientos para menores?');
+  String get childSeats => _t('Child seats', 'Asientos para menores');
+  String childSeatCount(int n) => n == 1
+      ? _t('1 child seat', '1 asiento para menor')
+      : _t('$n child seats', '$n asientos para menores');
+  String petPolicy(int max, double lbs) => _t(
+      'Up to $max pets · ${_lbs(lbs)} lb combined',
+      'Hasta $max mascotas · ${_lbs(lbs)} lb en total');
+  String petsOverLimit(double lbs) => _t('Over ${_lbs(lbs)} lb combined',
+      'Más de ${_lbs(lbs)} lb en total');
+  static String _lbs(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
   String get petsInfo => _t('House pet rules apply; your Resort Host confirms.',
       'Aplican las reglas de mascotas; tu Resort Host confirma.');
   String get no => _t('No', 'No');
@@ -428,9 +441,21 @@ class L10n {
   String dayDate(DateTime day) =>
       '${(es ? _weekdaysEs : _weekdaysEn)[day.weekday - 1]} ${date(day)}';
 
-  /// "7 PM" / "19:00" style is kept as 24h HH:mm in both languages.
-  String clock(DateTime wall) =>
-      '${wall.hour.toString().padLeft(2, '0')}:${wall.minute.toString().padLeft(2, '0')}';
+  /// A wall clock time as "3:00 PM" in both languages (never 24-hour time).
+  String clock(DateTime wall) => _twelveHour(wall.hour, wall.minute);
+
+  /// A `HH:mm` wire time as "3:00 PM"; anything else is shown as given.
+  String time(String hhmm) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm.trim());
+    final hour = int.tryParse(match?.group(1) ?? '');
+    final minute = int.tryParse(match?.group(2) ?? '');
+    if (hour == null || minute == null || hour > 23 || minute > 59) return hhmm;
+    return _twelveHour(hour, minute);
+  }
+
+  static String _twelveHour(int hour, int minute) =>
+      '${hour % 12 == 0 ? 12 : hour % 12}:${minute.toString().padLeft(2, '0')} '
+      '${hour < 12 ? 'AM' : 'PM'}';
 
   /// A pickup time, with its day when it is not the flight's day ("22:00 · Dec 3").
   String pickupLabel(DateTime wall, DateTime? flightDay) =>

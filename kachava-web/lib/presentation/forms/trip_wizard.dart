@@ -306,7 +306,7 @@ class _TripWizardState extends State<TripWizard> {
           menuMaxHeight: 320,
           items: [
             for (final t in _timeChoices)
-              DropdownMenuItem(value: t, child: Text(t)),
+              DropdownMenuItem(value: t, child: Text(l10n.time(t))),
           ],
           onChanged: (v) => _flightChanged(() => _d.time = v ?? ''),
         ),

@@ -33,14 +33,8 @@ extension HomeL10n on L10n {
     'domingo', //
   ];
 
-  /// Resort `HH:mm` as "3:00 PM" (EN) or "15:00" (ES).
-  String stayTime(String hhmm) {
-    final parts = hhmm.split(':');
-    final hour = int.tryParse(parts.first);
-    if (es || hour == null || parts.length < 2) return hhmm;
-    final h12 = hour % 12 == 0 ? 12 : hour % 12;
-    return '$h12:${parts[1]} ${hour < 12 ? 'AM' : 'PM'}';
-  }
+  /// Resort `HH:mm` check-in / check-out time as "3:00 PM".
+  String stayTime(String hhmm) => time(hhmm);
 
   // Check-in / check-out
   String get expediteCheckIn =>
@@ -90,10 +84,6 @@ extension HomeL10n on L10n {
   String get signed => _h('✓ Signed', '✓ Firmada');
   String get addOns =>
       _h('Add-ons & Curated Upgrades', 'Extras y mejoras seleccionadas');
-  String get connectWifi =>
-      _h('Connect to Villa Wi-Fi', 'Conéctate al Wi-Fi de la Villa');
-  String get tapToCopy =>
-      _h('Tap to copy the password', 'Toca para copiar la clave');
   String get mapDirections => _h('Map & Directions', 'Mapa y cómo llegar');
   String get openMap => _h('Open map', 'Abrir mapa');
   String get directory =>

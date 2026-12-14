@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
 import '../../core/i18n/l10n.dart';
-import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
@@ -196,9 +195,7 @@ class _OrderFormState extends State<OrderForm> {
         onChanged: (v) => setState(() => _ageOk = v ?? false),
         title: Text(l10n.ageConfirm),
         subtitle: _showIssues && !_ageOk
-            ? Text(l10n.issue(FormIssue.ageRequired),
-                style: const TextStyle(
-                    color: KachavaColors.dangerText, fontSize: 14))
+            ? IssueText(l10n.issue(FormIssue.ageRequired))
             : null,
       );
 

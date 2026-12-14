@@ -46,6 +46,17 @@ describe('Guest trips (POST/GET /stays/:guestUuid/trips)', () => {
       expect(res.body.data.id).toEqual(expect.any(String));
     });
 
+    it('test_guestArrival_withChildSeats_keepsThem_upToThePassengers', async () => {
+      const res = await post(arrivalBody(w.serviceId, { itemId: w.vanId, childSeats: 1 }));
+      const none = await post(arrivalBody(w.serviceId, { itemId: w.vanId }));
+      const tooMany = await post(arrivalBody(w.serviceId, { itemId: w.vanId, childSeats: 3 }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.childSeats).toBe(1);
+      expect(none.body.data.childSeats).toBe(0);
+      expect(tooMany.status).toBe(422);
+    });
+
     it('test_guestDeparture_pickupIsFlightMinusAirportBuffer', async () => {
       const res = await post(arrivalBody(w.serviceId, {
         type: 'DEPARTURE', flight: { airline: 'Test Air', number: 'TA 9', scheduledAt: '2026-12-04T12:00:00-05:00' },

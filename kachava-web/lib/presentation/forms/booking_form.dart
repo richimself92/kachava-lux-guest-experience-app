@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
-import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
@@ -125,6 +124,13 @@ class _BookingFormState extends State<BookingForm> {
     });
   }
 
+  /// The arrival day, or today once the guest is in house.
+  DateTime get _defaultDay {
+    final today = widget.controller.clock.today();
+    final checkIn = widget.controller.stay?.checkIn;
+    return checkIn == null || checkIn.isBefore(today) ? today : checkIn;
+  }
+
   Future<void> _submit() async {
     final l10n = widget.controller.l10n;
     setState(() {
@@ -134,7 +140,8 @@ class _BookingFormState extends State<BookingForm> {
     final changing = widget.changing;
     final result = changing == null
         ? await widget.controller.createBooking(
-            bookingPayload(_draft, widget.service, itemId: _itemId))
+            bookingPayload(_draft, widget.service,
+                itemId: _itemId, defaultDay: _defaultDay))
         : await widget.controller
             .changeBooking(changing.id, bookingChangePayload(_draft, _fields));
     if (!mounted) return;
@@ -196,9 +203,7 @@ class _BookingFormState extends State<BookingForm> {
           }),
         ),
       if (_showIssues && _itemId == null)
-        Text(l10n.issue(FormIssue.required),
-            style:
-                const TextStyle(color: KachavaColors.dangerText, fontSize: 14)),
+        IssueText(l10n.issue(FormIssue.required)),
     ];
   }
 
@@ -246,7 +251,7 @@ class _BookingFormState extends State<BookingForm> {
                         for (final s in slots)
                           ChoiceChip(
                             key: Key('slot-${s.start}'),
-                            label: Text(s.start),
+                            label: Text(l10n.time(s.start)),
                             selected: _draft.time == s.start,
                             onSelected: (_) =>
                                 setState(() => _draft.time = s.start),
@@ -307,7 +312,9 @@ class _BookingFormState extends State<BookingForm> {
         menuMaxHeight: 320,
         items: [
           for (final s in slots)
-            DropdownMenuItem(value: s.start, child: Text(s.start)),
+            DropdownMenuItem(
+                value: s.start,
+                child: Text(widget.controller.l10n.time(s.start))),
         ],
         onChanged: (v) => setState(() => _draft.time = v ?? ''),
       );
@@ -354,8 +361,9 @@ class _BookingFormState extends State<BookingForm> {
     final l10n = widget.controller.l10n;
     final item = widget.service.items.where((i) => i.id == _itemId).firstOrNull;
     final line = [
+      if (dateToConfirm(widget.service)) l10n.dateToConfirm,
       if (_draft.day != null) l10n.date(_draft.day!),
-      if (_draft.time.isNotEmpty) _draft.time,
+      if (_draft.time.isNotEmpty) l10n.time(_draft.time),
       if (_draft.guests > 0) l10n.guests(_draft.guests),
     ].join(' · ');
     return [

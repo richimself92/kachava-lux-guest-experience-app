@@ -58,7 +58,7 @@ class _HomeTabState extends State<HomeTab> {
 
   PortalController get _c => widget.controller;
 
-  /// The resort's welcome opens by itself on the first visit (once per device).
+  /// The resort's welcome opens by itself every time the app opens.
   @override
   void initState() {
     super.initState();
@@ -203,7 +203,7 @@ class _HomeTabState extends State<HomeTab> {
       child: FilledButton(
         key: const Key('journey-next'),
         onPressed: () => widget.onOpenTask(next),
-        child: Text(l10n.next(next.number, taskName(l10n, next)),
+        child: Text(l10n.next(taskName(l10n, next)),
             maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );

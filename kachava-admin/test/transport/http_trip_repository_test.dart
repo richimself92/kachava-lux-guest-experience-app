@@ -60,6 +60,10 @@ void main() {
       expect(trip.vehicleCapacity?.passengers, 6);
       expect(trip.passengers, 2);
       expect(trip.luggage, 3);
+      expect(trip.childSeats, 1);
+      expect(AdminTrip.fromJson({...recordedTrip}..remove('childSeats')).childSeats,
+          0,
+          reason: 'older trips carry no child seats');
       expect(trip.guestNotes, 'Baby seat');
       expect(trip.notes, 'Gate 3');
       expect(trip.providerId, 'prov_1');

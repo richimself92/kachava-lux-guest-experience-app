@@ -1,4 +1,5 @@
 import 'catalog.dart';
+import 'forms.dart' show dateToConfirm;
 import 'resort_clock.dart';
 import 'stay.dart';
 import 'trip.dart';
@@ -108,7 +109,12 @@ class GuestRequest {
     this.booking,
     this.reason = '',
     this.substitutionsAllowed,
+    this.dateToConfirm = false,
   });
+
+  /// Booked without a date: the Resort Host confirms it ([day] is only the
+  /// arrival-day placeholder).
+  final bool dateToConfirm;
 
   final String id;
   final RequestKind kind;
@@ -233,6 +239,9 @@ GuestRequest _bookingRequest(GuestBooking b, CatalogService? service) {
     totalUSD: b.snapshot.totalUSD,
     booking: b,
     reason: b.cancellationReason,
+    dateToConfirm: b.usageType == UsageType.booking &&
+        service != null &&
+        dateToConfirm(service),
   );
 }
 

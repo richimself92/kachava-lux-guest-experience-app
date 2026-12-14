@@ -63,6 +63,7 @@ class TransportStrings {
   String get route => _t('Route', 'Ruta');
   String get passengers => _t('Passengers', 'Pasajeros');
   String get luggage => _t('Luggage', 'Maletas');
+  String get childSeats => _t('Child seats', 'Asientos para menores');
   String get service => _t('Service', 'Servicio');
   String get vehicle => _t('Vehicle', 'Vehículo');
   String get driver => _t('Driver', 'Chofer');

@@ -10,6 +10,7 @@ import '../../domain/guest_extras.dart';
 import '../../domain/requests.dart';
 import '../../domain/resort_clock.dart';
 import '../../domain/service_questions.dart';
+import '../../domain/stay.dart';
 import '../common/widgets.dart';
 import 'diet_allergy_fields.dart';
 import 'form_scaffold.dart';
@@ -17,34 +18,42 @@ import 'guest_extras_fields.dart';
 import 'question_fields.dart';
 
 /// Items already chosen for a PREFERENCE service.
-Set<String> savedChoices(PortalController c, CatalogService s) => {
-      for (final b in c.stay?.bookings ?? const [])
-        if (b.serviceId == s.id &&
-            b.itemId != null &&
-            bookingStatusOf(b.status) != RequestStatus.cancelled)
-          b.itemId!,
-    };
+/// The guest's live bookings of [s] (one per chosen item).
+Iterable<GuestBooking> _savedBookings(PortalController c, CatalogService s) =>
+    (c.stay?.bookings ?? const <GuestBooking>[]).where((b) =>
+        b.serviceId == s.id &&
+        b.itemId != null &&
+        bookingStatusOf(b.status) != RequestStatus.cancelled);
 
-/// Saves new choices (one booking per chosen item, PREFERENCE usage), each
-/// with the answers to the service's questions (e.g. the bedroom).
+Set<String> savedChoices(PortalController c, CatalogService s) =>
+    {for (final b in _savedBookings(c, s)) b.itemId!};
+
+/// Saves the choices: one booking per newly chosen item (PREFERENCE usage),
+/// each with the answers to the service's questions (e.g. the bedroom), then
+/// withdraws the items no longer chosen, so a changed choice replaces the
+/// earlier one instead of hiding behind it.
 Future<ApiResult<void>> saveChoices(
     PortalController c, CatalogService s, Set<String> selected,
     {Answers answers = const {}}) async {
   final day = c.stay?.checkIn ?? c.clock.today();
-  final already = savedChoices(c, s);
+  final saved = _savedBookings(c, s).toList();
+  final already = {for (final b in saved) b.itemId!};
   final questions = bookingQuestions(s.questions);
-  ApiResult<void> last = const ApiOk(null);
   for (final itemId in selected.difference(already)) {
-    last = await c.createBooking({
+    final r = await c.createBooking({
       'serviceId': s.id,
       'itemId': itemId,
       'scheduledDate': ResortClock.isoDay(day),
       if (questions.isNotEmpty)
         'metadata': {'answers': cleanAnswers(questions, answers)},
     });
-    if (last is ApiFailed) return last;
+    if (r is ApiFailed) return r;
   }
-  return last;
+  for (final b in saved.where((b) => !selected.contains(b.itemId))) {
+    final r = await c.cancelBooking(b.id);
+    if (r is ApiFailed) return r;
+  }
+  return const ApiOk(null);
 }
 
 /// "Change until Nov 2, 18:00" from the admin change deadline.
@@ -253,7 +262,8 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
     }
     final incomplete = switch (_page) {
       1 => !_celebration.isComplete,
-      2 => !_pets.isComplete,
+      2 => !_pets.isComplete ||
+          !_pets.fits(widget.controller.stay?.petPolicy),
       0 => false,
       _ => missingAnswers(
               bookingQuestions(widget.services[_page - _ownPages].questions),
@@ -341,6 +351,7 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
                   PetsFields(
                     l10n: l10n,
                     draft: _pets,
+                    policy: widget.controller.stay?.petPolicy,
                     showIssues: _showIssues,
                     update: setState,
                   ),

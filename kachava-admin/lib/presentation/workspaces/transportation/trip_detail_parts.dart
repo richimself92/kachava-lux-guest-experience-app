@@ -122,6 +122,7 @@ class TripDetailFacts extends StatelessWidget {
       ),
       (s.passengers, '${t.passengers}'),
       (s.luggage, '${t.luggage}'),
+      (s.childSeats, t.childSeats > 0 ? '${t.childSeats}' : ''),
       (
         s.service,
         join([t.serviceName.of(isEs: isEs), t.vehicleName.of(isEs: isEs)])

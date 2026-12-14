@@ -50,6 +50,7 @@ const Map<String, dynamic> recordedTrip = {
   'waitMinutes': null,
   'passengers': 2,
   'luggage': 3,
+  'childSeats': 1,
   'guestNotes': 'Baby seat',
   'notes': 'Gate 3',
   'providerId': 'prov_1',

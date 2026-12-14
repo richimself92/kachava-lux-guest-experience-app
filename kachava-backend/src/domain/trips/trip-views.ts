@@ -9,7 +9,7 @@ import { Trip } from './trip.models';
  */
 const GUEST_TRIP_KEYS = [
   'tripId', 'type', 'status', 'serviceId', 'itemId', 'snapshot', 'airportCode', 'flight',
-  'pickupAt', 'origin', 'destination', 'roundTrip', 'isComplimentary', 'waitMinutes', 'passengers', 'luggage',
+  'pickupAt', 'origin', 'destination', 'roundTrip', 'isComplimentary', 'waitMinutes', 'passengers', 'luggage', 'childSeats',
   'guestNotes', 'driver', 'vehicle', 'cancellationReason', 'createdBy', 'createdAt',
 ] as const satisfies ReadonlyArray<keyof Trip>;
 

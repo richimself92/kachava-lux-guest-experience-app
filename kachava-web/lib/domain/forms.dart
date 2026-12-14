@@ -54,6 +54,9 @@ class TripDraft {
   String destination = '';
   int passengers = 1;
   int luggage = 0;
+
+  /// Child seats needed (0 = none), at most the passengers.
+  int childSeats = 0;
   String? vehicleId;
 
   /// Departures: a domestic flight needs an hour less at the airport.
@@ -74,6 +77,7 @@ class TripDraft {
         'destination': destination,
         'passengers': passengers,
         'luggage': luggage,
+        'childSeats': childSeats,
         'vehicleId': vehicleId,
         'domestic': domestic,
         'pickupAt': pickupAt == null
@@ -94,6 +98,7 @@ class TripDraft {
       ..destination = asString(json['destination'])
       ..passengers = asInt(json['passengers']) ?? 1
       ..luggage = asInt(json['luggage']) ?? 0
+      ..childSeats = asInt(json['childSeats']) ?? 0
       ..vehicleId = asStringOrNull(json['vehicleId'])
       ..domestic = json['domestic'] == true
       ..pickupAt = _wall(asString(json['pickupAt']));
@@ -211,6 +216,7 @@ Json tripPayload(TripDraft d, CatalogService service) {
     },
     'passengers': d.passengers,
     'luggage': d.luggage,
+    if (d.childSeats > 0) 'childSeats': d.childSeats,
     if (notes.isNotEmpty) 'guestNotes': notes,
   };
 }
@@ -226,12 +232,12 @@ class BookingFieldSpec {
   final LocalizedText? question;
 }
 
-/// Fields of this service's guest form (from its kind). The date is always
-/// asked because the backend books a day.
+/// Fields of this service's guest form (from its kind). Without a date the
+/// Resort Host confirms it later (see [bookingPayload]).
 List<BookingFieldSpec> bookingFields(CatalogService s) {
   final f = s.effectiveGuestForm;
   return [
-    const BookingFieldSpec(BookingField.date),
+    if (f.date) const BookingFieldSpec(BookingField.date),
     if (f.time || s.availability.timeSlots.isNotEmpty)
       const BookingFieldSpec(BookingField.time),
     if (f.guests) const BookingFieldSpec(BookingField.guests),
@@ -354,8 +360,16 @@ Json bookingChangePayload(BookingDraft d, List<BookingFieldSpec> fields) {
   };
 }
 
-Json bookingPayload(BookingDraft d, CatalogService s, {String? itemId}) {
+/// Whether the guest books [s] without a date (the Resort Host confirms it).
+bool dateToConfirm(CatalogService s) =>
+    !bookingFields(s).any((f) => f.field == BookingField.date);
+
+/// Booking body. A service that asks no date books [defaultDay] (the arrival
+/// day, or today once in house) flagged `dateToConfirm` for the Resort Host.
+Json bookingPayload(BookingDraft d, CatalogService s,
+    {String? itemId, DateTime? defaultDay}) {
   final fields = bookingFields(s);
+  final toConfirm = dateToConfirm(s);
   final health = <String, String>{};
   for (var i = 0; i < fields.length; i++) {
     if (fields[i].field != BookingField.health) continue;
@@ -367,12 +381,13 @@ Json bookingPayload(BookingDraft d, CatalogService s, {String? itemId}) {
     if (d.notes.trim().isNotEmpty) 'notes': d.notes.trim(),
     if (d.dietary.trim().isNotEmpty) 'dietary': d.dietary.trim(),
     if (health.isNotEmpty) 'health': health,
+    if (toConfirm) 'dateToConfirm': true,
     ..._answersMetadata(d, s),
   };
   return {
     'serviceId': s.id,
     if (itemId != null) 'itemId': itemId,
-    'scheduledDate': ResortClock.isoDay(d.day!),
+    'scheduledDate': ResortClock.isoDay(toConfirm ? defaultDay! : d.day!),
     if (d.time.isNotEmpty) 'scheduledTimeSlot': d.time,
     if (d.guests > 0) 'partySize': d.guests,
     if (metadata.isNotEmpty) 'metadata': metadata,

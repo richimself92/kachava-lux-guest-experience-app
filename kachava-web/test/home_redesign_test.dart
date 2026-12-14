@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.byKey(const Key('lang-es')));
     await tester.pumpAndSettle();
     expect(find.text('03 nov · martes'), findsOneWidget);
-    expect(find.text('15:00'), findsOneWidget);
+    expect(find.text('3:00 PM'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -125,7 +125,12 @@ void main() {
     expect(find.text('Expedite Villa Check-In'), findsOneWidget);
     await _tap(tester, 'checkin-cta');
     expect(find.byKey(const Key('checkin-sheet')), findsOneWidget);
-    expect(find.text('Casa Ceiba'), findsWidgets);
+    // The villa reads by its name, never its number.
+    final sheet = find.byKey(const Key('checkin-sheet'));
+    expect(find.descendant(of: sheet, matching: find.text('Private 3-Bedroom Villa')),
+        findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Casa Ceiba')),
+        findsNothing);
 
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');
@@ -345,7 +350,7 @@ void main() {
     ]) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
-    expect(find.byKey(const Key('wifi-button')), findsOneWidget);
+    expect(find.byKey(const Key('wifi-button')), findsNothing);
     await unmount(tester);
   });
 }

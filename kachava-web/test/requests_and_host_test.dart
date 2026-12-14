@@ -52,8 +52,8 @@ void main() {
       await pumpPortal(tester, api: api);
       await _tab(tester, 'Requests');
       expect(find.text('My requests'), findsOneWidget);
-      expect(find.text('1.4 Svc spa'), findsOneWidget);
-      expect(find.text('Wed Nov 4 · 19:00 · 2 guests'), findsOneWidget);
+      expect(find.text('Svc spa'), findsOneWidget);
+      expect(find.text('Wed Nov 4 · 7:00 PM · 2 guests'), findsOneWidget);
       expect(find.text('Confirmed'), findsOneWidget);
       expect(find.text('On the way'), findsOneWidget);
       expect(find.text('EN_ROUTE'), findsNothing);
@@ -69,7 +69,7 @@ void main() {
       await tester.tap(find.byKey(const Key('request-ask-host')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('screen-host')), findsOneWidget);
-      expect(find.text('1.4 Svc spa'), findsOneWidget,
+      expect(find.text('Svc spa'), findsOneWidget,
           reason: 'request attached to the chat');
       await unmount(tester);
     });
@@ -93,7 +93,7 @@ void main() {
       expect(find.byKey(const Key('request-change')), findsOneWidget);
       await tester.tap(find.byKey(const Key('request-cancel')));
       await tester.pumpAndSettle();
-      expect(find.text('Cancel 1.4 Svc spa?'), findsOneWidget);
+      expect(find.text('Cancel Svc spa?'), findsOneWidget);
       await tester.tap(find.byKey(const Key('request-cancel-confirm')));
       await tester.pumpAndSettle();
       expect(fake.writes.single, ('cancelBooking', 'b1'));

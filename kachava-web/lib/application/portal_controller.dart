@@ -235,12 +235,14 @@ class PortalController extends ChangeNotifier {
   Future<ApiResult<void>> changeBooking(String bookingId, Json change) =>
       _write(() => api.changeBooking(_guestUuid, bookingId, change));
 
+  /// Withdraws one booking (e.g. a preference the guest changed).
+  Future<ApiResult<void>> cancelBooking(String bookingId) =>
+      _write(() => api.cancelBooking(_guestUuid, bookingId));
+
   /// Cancels a request the server still holds in its initial status.
   Future<ApiResult<void>> cancelRequest(GuestRequest request) {
     final booking = request.booking, trip = request.trip;
-    if (booking != null) {
-      return _write(() => api.cancelBooking(_guestUuid, booking.id));
-    }
+    if (booking != null) return cancelBooking(booking.id);
     if (trip != null) return _write(() => api.cancelTrip(_guestUuid, trip.id));
     return Future.value(const ApiFailed(FailureKind.invalid));
   }
@@ -319,12 +321,11 @@ class PortalController extends ChangeNotifier {
         stay.phase != StayPhase.departed;
   }
 
-  /// First visit on this device: the welcome opens by itself once.
-  bool get shouldShowWelcome =>
-      canShowWelcome && prefs.read(_key('welcome_seen')) == null;
+  /// The welcome opens by itself every time the app opens, once per launch.
+  bool get shouldShowWelcome => canShowWelcome && !_welcomeSeen;
+  bool _welcomeSeen = false;
 
-  void markWelcomeSeen() => prefs.write(
-      _key('welcome_seen'), DateTime.now().toUtc().toIso8601String());
+  void markWelcomeSeen() => _welcomeSeen = true;
 
   // ------------------------------------------------------------ journey marks
 

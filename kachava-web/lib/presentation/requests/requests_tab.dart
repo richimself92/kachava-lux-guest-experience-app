@@ -5,7 +5,6 @@ import '../../core/i18n/l10n.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
-import '../../domain/journey.dart';
 import '../../domain/requests.dart';
 import '../common/labels.dart';
 import '../common/widgets.dart';
@@ -37,20 +36,6 @@ class RequestsTab extends StatefulWidget {
 class _RequestsTabState extends State<RequestsTab> {
   RequestsFilter _filter = RequestsFilter.all;
 
-  /// Journey number of the task a request belongs to ("1.3").
-  Map<String, String> _numbers(Journey? journey) {
-    final out = <String, String>{};
-    if (journey == null) return out;
-    for (final step in journey.steps) {
-      for (final task in step.tasks) {
-        for (final s in task.services) {
-          out.putIfAbsent(s.id, () => task.number);
-        }
-      }
-    }
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -61,7 +46,6 @@ class _RequestsTabState extends State<RequestsTab> {
           RequestsFilter.active => r.status.isActive,
           RequestsFilter.done => !r.status.isActive,
         });
-    final numbers = _numbers(c.journey);
     return PageWidth(
       maxWidth: 720,
       child: ListView(
@@ -91,15 +75,14 @@ class _RequestsTabState extends State<RequestsTab> {
           else if (list.isEmpty)
             OneLineState(message: l10n.noResults)
           else
-            for (final r in list) _row(l10n, r, numbers[r.serviceId]),
+            for (final r in list) _row(l10n, r),
         ],
       ),
     );
   }
 
-  Widget _row(L10n l10n, GuestRequest r, String? number) {
-    final name = requestName(l10n, r);
-    final title = number == null ? name : '$number $name';
+  Widget _row(L10n l10n, GuestRequest r) {
+    final title = requestName(l10n, r);
     return RequestCard(
       l10n: l10n,
       request: r,
