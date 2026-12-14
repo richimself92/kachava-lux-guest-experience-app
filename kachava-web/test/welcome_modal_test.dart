@@ -122,8 +122,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the secondary action closes it for good on this device',
-      (tester) async {
+  testWidgets('it opens again every time the app opens', (tester) async {
     final prefs = MemoryDevicePrefs();
     await pumpPortal(tester, api: _api(), prefs: prefs);
     await _tap(tester, 'welcome-modal-dismiss');
@@ -131,6 +130,18 @@ void main() {
     expect(find.byKey(const Key('screen-home')), findsOneWidget);
 
     await pumpPortal(tester, api: _api(), prefs: prefs);
+    expect(_modal(), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('once closed it stays closed while the app is open',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-modal-dismiss');
+    await tester.tap(find.text('Services'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
     expect(_modal(), findsNothing);
     await unmount(tester);
   });

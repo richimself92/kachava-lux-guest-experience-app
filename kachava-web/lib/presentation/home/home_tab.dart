@@ -58,7 +58,7 @@ class _HomeTabState extends State<HomeTab> {
 
   PortalController get _c => widget.controller;
 
-  /// The resort's welcome opens by itself on the first visit (once per device).
+  /// The resort's welcome opens by itself every time the app opens.
   @override
   void initState() {
     super.initState();
