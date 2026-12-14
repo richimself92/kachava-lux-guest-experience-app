@@ -23,7 +23,7 @@ import { assertMigrationTarget } from './migrate-flight-transfers';
  * so category photos earlier set on items are removed (staff uploads are kept). A DRY RUN unless `--apply`.
  *
  *   npx ts-node src/scripts/sync-prestocking-images.ts --project demo-kachava [--apply]   (emulator env as provision:branding:local)
- *   ... --project <prod> [--apply --allow-production]                                    (owner approval)
+ *   ... --project <prod> [--apply --allow-production] [--no-photos: files already uploaded]   (owner approval)
  */
 const BANK = '../Kachava_lux_photo_bank_organized';
 const FOLDER = 'services/prestocking';
@@ -63,7 +63,10 @@ async function main(): Promise<void> {
     const problems = Object.values(PRESTOCKING_CATEGORY_PHOTOS).map((p) => library.problem(p.file)).filter(Boolean);
     if (problems.length > 0) throw new Error(`Category photos missing: ${problems.join('; ')}`);
     if (args.apply) {
-      for (const photo of Object.values(PRESTOCKING_CATEGORY_PHOTOS)) await library.upload(photo.file, pathOf(photo));
+      // --no-photos: the files are already in the bucket (e.g. `gcloud storage cp`, when user credentials
+      // cannot sign upload URLs); the broken-cover check below still verifies every one.
+      const upload = args.photosDir !== false;
+      for (const photo of Object.values(PRESTOCKING_CATEGORY_PHOTOS)) if (upload) await library.upload(photo.file, pathOf(photo));
       const catalog = app.get(CatalogAdminService);
       await catalog.updateService(service.serviceId, { categoryCovers: plan.covers } as never, ACTOR);
       for (const c of plan.clearItems) await catalog.updateItem(service.serviceId, c.itemId, { image: null } as never, ACTOR);
