@@ -205,6 +205,7 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
         _localized('welcomeModal.headline', _s.headline),
         Text(_s.headlineInfo, style: Theme.of(context).textTheme.bodySmall),
         _localized('welcomeModal.story', _s.story, maxLines: 4),
+        ..._packageCopy(),
         const SizedBox(height: KachavaTokens.space2),
         SettingsPortalSlides(
           slides: _welcomeSlides,
@@ -215,6 +216,20 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
           keyPrefix: 'welcome-slide',
           showExternalLink: false,
         ),
+      ];
+
+  /// ADR-015: the welcome words PACKAGE stays read (empty = the general copy).
+  List<Widget> _packageCopy() => [
+        const SizedBox(height: KachavaTokens.space3),
+        Row(children: [
+          Flexible(
+              child: Text(_s.packageCopy,
+                  style: Theme.of(context).textTheme.titleSmall)),
+          InfoTooltip(_s.packageCopyInfo),
+        ]),
+        _localized('welcomeModal.packageCopy.eyebrow', _s.eyebrow),
+        _localized('welcomeModal.packageCopy.headline', _s.headline),
+        _localized('welcomeModal.packageCopy.story', _s.story, maxLines: 4),
       ];
 
   List<Widget> _directory() => [

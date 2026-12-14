@@ -248,6 +248,7 @@ class CatalogItem {
     this.pricingUnit = PricingUnit.item,
     this.portionOzOptions = const [],
     this.includedIn = const [],
+    this.includedInSources = const [],
     this.timeWindow,
   });
 
@@ -275,6 +276,7 @@ class CatalogItem {
           if (asInt(v) case final int oz when oz > 0) oz,
       ],
       includedIn: asStringList(json['includedIn']),
+      includedInSources: asStringList(json['includedInSources']),
       timeWindow: window.isEmpty
           ? null
           : TimeSlot(asString(window['start']), asString(window['end'])),
@@ -296,11 +298,16 @@ class CatalogItem {
   /// Rate plans (`STANDARD`, `VPO`) whose package includes this very item.
   final List<String> includedIn;
 
+  /// ADR-015: reservation sources whose stays include this very item.
+  final List<String> includedInSources;
+
   /// Bookable only at time slots starting inside this window (null = any).
   final TimeSlot? timeWindow;
 
   /// Offered only through a package (no price of its own), e.g. the VPO vehicle.
-  bool get packageOnly => includedIn.isNotEmpty && priceUSD == null;
+  bool get packageOnly =>
+      (includedIn.isNotEmpty || includedInSources.isNotEmpty) &&
+      priceUSD == null;
 
   bool get byWeight => pricingUnit == PricingUnit.oz;
 
@@ -451,11 +458,12 @@ class CatalogService {
     );
   }
 
-  /// The items a stay of [ratePlan] is offered: package-only items only on
-  /// their plans, where they replace the priced item of the same name.
-  CatalogService forRatePlan(String ratePlan) {
+  /// The items a stay from [source] is offered: package-only items only to
+  /// the sources that include them, where they replace the priced item of
+  /// the same name.
+  CatalogService forSource(String source) {
     final offered = items
-        .where((i) => !i.packageOnly || i.includedIn.contains(ratePlan))
+        .where((i) => !i.packageOnly || i.includedInSources.contains(source))
         .toList();
     String key(CatalogItem i) => i.name.en.trim().toLowerCase();
     final included = {

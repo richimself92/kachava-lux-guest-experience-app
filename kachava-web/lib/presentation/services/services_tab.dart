@@ -377,10 +377,13 @@ class ServiceCard extends StatelessWidget {
                           fontSize: 15, color: KachavaColors.muted)),
                 const SizedBox(height: 6),
                 ServiceChips(l10n: l10n, service: service),
-                if (controller.stay?.includesInPackage(service.id) ?? false)
+                if (controller.stay case final stay?
+                    when stay.includesInPackage(service.id))
                   PackageBadge(
                       key: Key('service-included-${service.id}'),
-                      label: l10n.includedInPackage),
+                      label: stay.isPackage
+                          ? l10n.includedInPackage
+                          : l10n.includedInStay),
               ],
             ),
           ),

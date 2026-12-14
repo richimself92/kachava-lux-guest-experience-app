@@ -2,12 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_guest_portal/domain/catalog.dart';
 
 Map<String, dynamic> _vehicle(String id, String name, double? price,
-        [List<String> includedIn = const []]) =>
+        [List<String> sources = const []]) =>
     {
       'itemId': id,
       'name': {'en': name, 'es': name},
       'priceUSD': price,
-      'includedIn': includedIn,
+      'includedIn': [if (sources.isNotEmpty) 'VPO'],
+      'includedInSources': sources,
     };
 
 CatalogService _transport() => CatalogService.fromJson({
@@ -17,7 +18,7 @@ CatalogService _transport() => CatalogService.fromJson({
       'name': {'en': 'Private Transportation', 'es': 'Transporte privado'},
       'items': [
         _vehicle('paid', 'Cadillac Escalade', 300),
-        _vehicle('vpo', 'Cadillac Escalade', null, ['VPO']),
+        _vehicle('vpo', 'Cadillac Escalade', null, ['DIRECT_VPO']),
         _vehicle('sprinter', 'Sprinter', 450),
       ],
     });
@@ -33,11 +34,13 @@ void main() {
   });
 
   test('standard stays see the priced Escalade, never the VPO one', () {
-    expect(_ids(_transport().forRatePlan('STANDARD')), ['paid', 'sprinter']);
+    expect(
+        _ids(_transport().forSource('DIRECT_STANDARD')), ['paid', 'sprinter']);
+    expect(_ids(_transport().forSource('OTA')), ['paid', 'sprinter']);
   });
 
   test('VPO stays see the included Escalade instead of its paid twin', () {
-    expect(_ids(_transport().forRatePlan('VPO')), ['vpo', 'sprinter']);
+    expect(_ids(_transport().forSource('DIRECT_VPO')), ['vpo', 'sprinter']);
   });
 
   test('a priced item named by an inclusion stays visible to everyone', () {
@@ -47,11 +50,11 @@ void main() {
       'usageType': 'BOOKING',
       'name': {'en': 'Relaxing', 'es': 'Relajante'},
       'items': [
-        _vehicle('60', '60 min', 145, ['VPO']),
+        _vehicle('60', '60 min', 145, ['DIRECT_VPO']),
         _vehicle('90', '90 min', 195),
       ],
     });
-    expect(_ids(massage.forRatePlan('STANDARD')), ['60', '90']);
-    expect(_ids(massage.forRatePlan('VPO')), ['60', '90']);
+    expect(_ids(massage.forSource('DIRECT_STANDARD')), ['60', '90']);
+    expect(_ids(massage.forSource('DIRECT_VPO')), ['60', '90']);
   });
 }

@@ -60,6 +60,22 @@ extension HomeL10n on L10n {
 
   // Villa summary
   String get vpoPackage => _h('VPO Package', 'Paquete VPO');
+
+  // Included services (ADR-015)
+  String get yourPackage => _h('Your package', 'Tu paquete');
+  String get includedInYourStay =>
+      _h('Included in your stay', 'Incluido en tu estancia');
+  String get toSchedule => _h('To schedule', 'Por agendar');
+  String get scheduled => _h('Scheduled', 'Agendado');
+  String get enjoyed => _h('Enjoyed', 'Disfrutado');
+
+  /// "2 of 5 left" / "Quedan 2 de 5".
+  String unitsLeft(int left, int total) =>
+      _h('$left of $total left', 'Quedan $left de $total');
+
+  /// Alternatives of a choice: "A or B" / "A o B".
+  String eitherOf(List<String> names) => names.join(_h(' or ', ' o '));
+  String get chooseOne => _h('choose one', 'elige una');
   String nightsCount(int n) =>
       n == 1 ? _h('1 night', '1 noche') : _h('$n nights', '$n noches');
   String adultsCount(int n) =>

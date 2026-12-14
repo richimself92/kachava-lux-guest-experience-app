@@ -36,7 +36,7 @@ class VillaSummaryPanel extends StatelessWidget {
                   key: const Key('home-strip'),
                   style: KachavaTheme.display(18)),
             ),
-            if (stay.isVpo) _badge(l10n.vpoPackage),
+            if (stay.isPackage) _badge(l10n.vpoPackage),
           ]),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: _pills()),

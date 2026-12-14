@@ -67,8 +67,23 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
 
    Changing the source rebuilds the inclusions, so quantity edits are sent only when the source is
    unchanged. The stay detail adds `serviceName` to each entitlement.
-3. **Guest app:** one codebase with two experience modes (package itinerary vs. à la carte), and a
-   welcome modal per mode.
+3. **Guest app** (built on `feat/source-guest-experience`): one codebase, two modes from
+   `experienceMode`.
+   - **PACKAGE:** Home shows "Your package" (`package-itinerary`) right after the stay dates.
+   - **À LA CARTE:** Home shows "Included in your stay" (`stay-included`) after the journey, and only
+     when the stay includes something.
+   - **Rows:** one per service, with its status:
+     - *Scheduled:* a booking or transfer of the service is still in progress.
+     - *To schedule:* units are left.
+     - *Enjoyed:* nothing is left.
+   - **Choice groups:** each group is one row ("Wellness or Golf · choose one"). An option made of
+     several services of one section is named by that section.
+   - **Service badges:** "Included in your package ✓" or "Included in your stay ✓".
+   - **Package-only items:** `forSource(reservationSource)` offers them only to the sources in their
+     `includedInSources`.
+   - **Welcome modal:** it gains `packageCopy` (eyebrow, headline, story), edited under Settings ›
+     Guest portal › "Package stays (VPO)". PACKAGE stays read it, and an empty field falls back to
+     the general copy. Modals stored before this change read an empty `packageCopy`.
 4. **Provisioner defaults, docs and sample guest links per source.**
 
 ## Consequences

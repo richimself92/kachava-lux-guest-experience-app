@@ -26,13 +26,22 @@ const _stored = {
     'welcomeModal': {
       'enabled': false,
       'eyebrow': {'en': 'MORE THAN A STAY', 'es': 'MÁS QUE UNA ESTANCIA'},
-      'headline': {'en': 'Welcome, {firstName}', 'es': 'Bienvenida, {firstName}'},
-      'story': {'en': 'A villa is only the beginning.', 'es': 'Una villa es solo el comienzo.'},
+      'headline': {
+        'en': 'Welcome, {firstName}',
+        'es': 'Bienvenida, {firstName}'
+      },
+      'story': {
+        'en': 'A villa is only the beginning.',
+        'es': 'Una villa es solo el comienzo.'
+      },
       'slides': [
         {
           'id': 'yacht',
           'title': {'en': 'Private yacht', 'es': 'Yate privado'},
-          'subtitle': {'en': 'Four hours at sea', 'es': 'Cuatro horas en el mar'},
+          'subtitle': {
+            'en': 'Four hours at sea',
+            'es': 'Cuatro horas en el mar'
+          },
           'imageUrlOrPath': 'catalog/branding/services/yacht/a.jpg',
           'targetServiceId': 'svc_sail',
           'externalUrl': null,
@@ -194,6 +203,21 @@ void main() {
     expect(slides[0], containsPair('targetServiceId', 'svc_sail'));
     expect((slides[1] as Map)['title'], containsPair('en', 'Rooftop grill'));
     expect(_savedPortal(repo)['featuredSlides'], hasLength(1));
+  });
+
+  testWidgets('the welcome modal saves its copy for package stays (ADR-015)',
+      (tester) async {
+    final repo = await _pump(tester);
+    expect(find.text('Package stays (VPO)'), findsOneWidget);
+    await _type(
+        tester, _field('welcomeModal.packageCopy.eyebrow.en'), 'YOUR PACKAGE');
+    await _type(tester, _field('welcomeModal.packageCopy.story.en'),
+        'Everything is arranged.');
+    await _tap(tester, 'portal-save');
+
+    final copy = (_savedPortal(repo)['welcomeModal'] as Map)['packageCopy'];
+    expect((copy as Map)['eyebrow'], containsPair('en', 'YOUR PACKAGE'));
+    expect(copy['story'], containsPair('en', 'Everything is arranged.'));
   });
 
   testWidgets('welcome slides open services only (no external link field)',

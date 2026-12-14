@@ -14,6 +14,7 @@ import '../shell/install_app_banner.dart';
 import 'checkin_sheet.dart';
 import 'contact_footer.dart';
 import 'featured_carousel.dart';
+import 'included_section.dart';
 import 'journey_section.dart';
 import 'quick_actions.dart';
 import 'stay_action_sheets.dart';
@@ -25,6 +26,8 @@ import 'welcome_modal.dart';
 /// Home: villa hero, Check-In → Check-Out dates with the check-in / check-out
 /// action, the villa summary, the stay journey, quick actions, featured
 /// slides and the Resort Host contact — with the sticky "Next" / "Not now".
+/// What the stay includes goes before the summary for package stays and
+/// after the journey for à la carte stays (ADR-015).
 class HomeTab extends StatefulWidget {
   const HomeTab({
     super.key,
@@ -139,11 +142,13 @@ class _HomeTabState extends State<HomeTab> {
         onCheckOut: () => confirmExpressCheckOut(context, _c),
       ),
       const SizedBox(height: 18),
+      if (stay.isPackage) ..._included(),
       VillaSummaryPanel(stay: stay, l10n: l10n),
       const SizedBox(height: 24),
       JourneySection(
           journey: _c.journey!, l10n: l10n, onOpenTask: widget.onOpenTask),
       const SizedBox(height: 24),
+      if (!stay.isPackage) ..._included(),
       QuickActions(
         stay: stay,
         l10n: l10n,
@@ -165,6 +170,16 @@ class _HomeTabState extends State<HomeTab> {
       const BotanicalDivider(),
     ];
   }
+
+  /// ADR-015: package stays lead with their package; à la carte stays see
+  /// what their stay includes after the villa essentials.
+  List<Widget> _included() => [
+        if (_c.includedServices.isNotEmpty) ...[
+          IncludedSection(
+              controller: _c, onOpenServices: widget.onOpenServices),
+          const SizedBox(height: 24),
+        ],
+      ];
 
   /// Quiet way back to the welcome story, right under the hero.
   Widget _replayWelcome() => Align(

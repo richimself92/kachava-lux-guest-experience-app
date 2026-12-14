@@ -16,6 +16,8 @@ Map<String, dynamic> _entitlement(String serviceId, int remaining) => {
 Map<String, dynamic> _vpoStay({Map<String, dynamic>? villa}) => {
       ...stayJson(),
       'ratePlan': 'VPO',
+      'reservationSource': 'DIRECT_VPO',
+      'experienceMode': 'PACKAGE',
       'packageEntitlements': [_entitlement('spa', 2), _entitlement('bar', 0)],
       if (villa != null) 'villa': villa,
     };
@@ -34,7 +36,7 @@ void main() {
     await _openServices(tester);
 
     expect(find.byKey(const Key('service-included-spa')), findsOneWidget);
-    expect(find.text('Included in package ✓'), findsOneWidget);
+    expect(find.text('Included in your package ✓'), findsOneWidget);
     expect(find.byKey(const Key('service-included-bar')), findsNothing,
         reason: 'no units left');
 
@@ -49,7 +51,7 @@ void main() {
         api: FakeGuestApi(catalog: fullCatalog()),
         size: const Size(1280, 2400));
     await _openServices(tester);
-    expect(find.text('Included in package ✓'), findsNothing);
+    expect(find.text('Included in your package ✓'), findsNothing);
     await unmount(tester);
   });
 

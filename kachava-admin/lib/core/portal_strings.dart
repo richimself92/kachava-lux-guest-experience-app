@@ -23,6 +23,11 @@ class PortalStrings {
       '{firstName} se reemplaza por el nombre del huésped.');
   String get story => _t('Story', 'Historia');
   String get welcomeSlides => _t('Slides', 'Diapositivas');
+  String get packageCopy =>
+      _t('Package stays (VPO)', 'Estancias con paquete (VPO)');
+  String get packageCopyInfo => _t(
+      'What package guests read instead. Empty fields use the copy above.',
+      'Lo que leen los huéspedes con paquete. Los campos vacíos usan el texto de arriba.');
 
   // Welcome banner
   String get welcomeBanner => _t('Welcome banner', 'Banner de bienvenida');

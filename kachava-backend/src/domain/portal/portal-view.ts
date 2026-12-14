@@ -1,6 +1,6 @@
 import { ImageUrlResolver } from '../catalog/catalog-rules';
 import { ResortSettings } from '../models/resort-config.models';
-import { FeaturedSlide, PortalContent } from './portal-content';
+import { emptyWelcomeCopy, FeaturedSlide, PortalContent, WelcomeModal } from './portal-content';
 
 /** Full URLs and bundled `assets/…` images pass through; anything else is a catalog storage path. */
 export function resolveImageRef(ref: string, urlOf: ImageUrlResolver): string | null {
@@ -23,8 +23,17 @@ export function toGuestPortalView(
     ...structuredClone(content),
     heroImageUrl: resolveImageRef(heroImageUrlOrPath, urlOf),
     featuredSlides: featuredSlides.map((slide) => toSlideView(slide, urlOf)),
-    welcomeModal: { ...structuredClone(welcomeModal), slides: welcomeModal.slides.map((s) => toSlideView(s, urlOf)) },
+    welcomeModal: toWelcomeView(welcomeModal, urlOf),
     stayTimes: { checkInTime: settings.checkInTime, checkOutTime: settings.checkOutTime },
+  };
+}
+
+/** Modals stored before ADR-015 have no package copy: it reads empty (the general copy shows). */
+function toWelcomeView(modal: WelcomeModal, urlOf: ImageUrlResolver) {
+  return {
+    ...structuredClone(modal),
+    packageCopy: structuredClone(modal.packageCopy ?? emptyWelcomeCopy()),
+    slides: modal.slides.map((s) => toSlideView(s, urlOf)),
   };
 }
 
