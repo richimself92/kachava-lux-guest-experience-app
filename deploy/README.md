@@ -77,6 +77,27 @@ Rollout (each step with owner approval):
    (`deploy/cloudbuild.yaml` `--update-env-vars`) and deploy the backend. Check that
    `POST /admin/auth/login` answers 401.
 
+## Inclusions by reservation source (ADR-015)
+Each step needs the owner's approval. The migration is a dry run unless `--apply`.
+1. Deploy the Firestore indexes first, then wait until Firebase shows them as built:
+   `firebase deploy --only firestore:indexes`. This adds the `reservationSource` indexes behind
+   `GET /admin/stays?source=`.
+2. Deploy the backend, then hosting (both apps): `./deploy/deploy-all.sh`, or the two scripts.
+3. Dry run against production. Review the report: each stay's source, the catalog changes, and which
+   open stays gain or lose an inclusion.
+   ```bash
+   cd kachava-backend
+   npm run migrate:reservation-sources -- --project <prod> --rebuild-entitlements
+   ```
+4. Apply the same command with `--apply --allow-production`. It is idempotent: a second dry run
+   reports nothing left.
+   - Departed stays keep their inclusions.
+   - Open stays keep what they already used.
+5. In the Command Center, filter Reservations by "Review source" and confirm those stays.
+
+Local sample guest links, one per source (the local stack only; `--apply` creates them):
+`cd kachava-backend && npm run sample:source-stays:local -- --apply`.
+
 ## Storage CORS
 Admin photo uploads PUT directly to Cloud Storage with `Content-Type` and `x-goog-content-length-range`
 (signed size limit), so both headers must be allowed. Apply after creating a bucket:

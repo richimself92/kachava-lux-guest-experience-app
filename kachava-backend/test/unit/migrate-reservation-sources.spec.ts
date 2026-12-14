@@ -1,7 +1,11 @@
 import { CATALOG_SERVICES_COLLECTION } from '../../src/infrastructure/firebase/firebase-admin.module';
 import { STAYS_COLLECTION } from '../../src/infrastructure/repositories/firestore-stay.repository';
 import { BRANDING_SERVICES } from '../../src/provisioning/branding/services.data';
-import { migrateServiceInclusions, migrateStaySources } from '../../src/scripts/migrate-reservation-sources';
+import {
+  migrateServiceInclusions,
+  migrateStaySources,
+  rebuildStayEntitlements,
+} from '../../src/scripts/migrate-reservation-sources';
 import { FakeFirestore } from '../support/fake-firestore';
 import { stayFixture } from '../support/stay-fixtures';
 
@@ -93,6 +97,56 @@ describe('ADR-015 migration: reservation sources', () => {
 
       await migrateServiceInclusions(fake as never, BRANDING_SERVICES, { apply: true });
       expect((await migrateServiceInclusions(fake as never, BRANDING_SERVICES, { apply: false })).changed).toEqual([]);
+    });
+  });
+
+  describe('entitlements of open stays (--rebuild-entitlements)', () => {
+    const used = (serviceId: string, usedQuantity: number) =>
+      ({ serviceId, itemId: null, includedQuantity: 4, usedQuantity, choiceGroup: null, choiceOption: null });
+
+    function store(): FakeFirestore {
+      const fake = new FakeFirestore();
+      const services = fake.store(CATALOG_SERVICES_COLLECTION);
+      // Not migrated yet: the rebuild reads the catalog as the migration leaves it.
+      services.set('breakfast', { serviceId: 'breakfast', kind: 'DINING', name: { en: 'In-villa breakfast', es: 'Desayuno' },
+        packageInclusions: [legacy('VPO', { perNight: true })] });
+      services.set('yacht', { serviceId: 'yacht', kind: 'EXPERIENCE', name: { en: 'Sunset Sail', es: 'Vela' },
+        packageInclusions: [legacy('VPO')] });
+      const stays = fake.store(STAYS_COLLECTION);
+      const ota = { pms: { ...PMS, origin: { channel: 'OTA', label: 'Booking.com' } } as never };
+      stays.set('ota', plain(stayFixture({ stayId: 'ota', nights: 3, packageEntitlements: [], ...ota })));
+      stays.set('vpo', plain(stayFixture({ stayId: 'vpo', nights: 4, ratePlan: 'VPO', status: 'ACTIVE_STAY',
+        packageEntitlements: [used('breakfast', 2)] })));
+      stays.set('gone', plain(stayFixture({ stayId: 'gone', nights: 3, status: 'CHECKED_OUT', packageEntitlements: [], ...ota })));
+      stays.set('direct', plain(stayFixture({ stayId: 'direct', nights: 3, packageEntitlements: [] })));
+      return fake;
+    }
+    const pairs = (list: Array<{ serviceId: string; includedQuantity: number; usedQuantity: number }>) =>
+      list.map((e) => [e.serviceId, e.includedQuantity, e.usedQuantity]);
+
+    it('test_dryRun_reportsTheNewInclusionsOfOpenStays_withoutWriting', async () => {
+      const fake = store();
+
+      const report = await rebuildStayEntitlements(fake as never, BRANDING_SERVICES, { apply: false });
+
+      expect(report.apply).toBe(false);
+      expect(report.changed.map((c) => c.stayId).sort()).toEqual(['ota', 'vpo']);
+      const ota = report.changed.find((c) => c.stayId === 'ota');
+      expect(ota).toMatchObject({ source: 'OTA', before: [], after: [['breakfast', 3]] });
+      expect(fake.store(STAYS_COLLECTION).get('ota')?.packageEntitlements).toEqual([]);
+    });
+
+    it('test_apply_keepsWhatWasUsed_andSkipsDepartedAndUnchangedStays', async () => {
+      const fake = store();
+
+      await rebuildStayEntitlements(fake as never, BRANDING_SERVICES, { apply: true });
+
+      const stays = fake.store(STAYS_COLLECTION);
+      expect(pairs(stays.get('ota')?.packageEntitlements as never)).toEqual([['breakfast', 3, 0]]);
+      expect(pairs(stays.get('vpo')?.packageEntitlements as never)).toEqual(expect.arrayContaining([['breakfast', 4, 2]]));
+      expect(stays.get('gone')?.packageEntitlements).toEqual([]);
+      expect(stays.get('direct')?.packageEntitlements).toEqual([]);
+      expect((await rebuildStayEntitlements(fake as never, BRANDING_SERVICES, { apply: false })).changed).toEqual([]);
     });
   });
 });
