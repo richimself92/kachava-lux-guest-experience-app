@@ -547,6 +547,9 @@ void main() {
       expect(find.text('Step 3 of 4'), findsOneWidget);
       await tester.tap(find.text('Yes'));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('pet-0-DOG')), findsOneWidget);
+      expect(find.byKey(const Key('pet-0-CAT')), findsNothing,
+          reason: 'cats are not offered');
       await _primary(tester);
       expect(find.text('Step 3 of 4'), findsOneWidget,
           reason: 'the pet needs a name and weight');

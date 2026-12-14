@@ -176,7 +176,7 @@ class PetsFields extends StatelessWidget {
               ),
           ]),
           Wrap(spacing: 8, children: [
-            for (final s in PetSpecies.values)
+            for (final s in PetSpecies.offered)
               ChoiceChip(
                 key: Key('pet-$i-${s.wire}'),
                 label: Text(l10n.petSpecies(s)),
