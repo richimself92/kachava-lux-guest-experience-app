@@ -338,6 +338,7 @@ class CatalogService {
     this.meetingPoint = LocalizedText.empty,
     this.healthQuestions = const [],
     this.questions = const [],
+    this.categoryCovers = const {},
   });
 
   factory CatalogService.fromJson(Json json) {
@@ -385,8 +386,16 @@ class CatalogService {
           .map(ServiceQuestion.fromJson)
           .where((q) => q.id.isNotEmpty)
           .toList(),
+      categoryCovers: _coversFromJson(json['categoryCovers']),
     );
   }
+
+  static Map<String, CatalogImage> _coversFromJson(Object? json) => {
+        for (final c in asJsonList(json))
+          if (asString(c['category']).isNotEmpty &&
+              CatalogImage.fromJson(c['image']) != null)
+            asString(c['category']): CatalogImage.fromJson(c['image'])!,
+      };
 
   final String id;
   final String kind;
@@ -408,6 +417,9 @@ class CatalogService {
 
   /// Extra booking questions (Command Center), asked after the form fields.
   final List<ServiceQuestion> questions;
+
+  /// The photo heading each item category (raw "EN | ES" category -> image).
+  final Map<String, CatalogImage> categoryCovers;
 
   /// VILLA_STOCKING: the guest must say whether substitutes are allowed.
   final bool askSubstitutions;
@@ -481,6 +493,7 @@ class CatalogService {
         meetingPoint: meetingPoint,
         healthQuestions: healthQuestions,
         questions: questions,
+        categoryCovers: categoryCovers,
       );
 
   /// Cover first, then the gallery (max 8).

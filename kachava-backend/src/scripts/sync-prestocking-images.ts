@@ -14,13 +14,13 @@ import { CatalogAdminService } from '../modules/catalog/catalog-admin.service';
 import { PRESTOCKING_CATEGORY_PHOTOS } from '../provisioning/branding/prestocking-official.data';
 import { parseProvisionArgs } from '../provisioning/branding-plan';
 import { brandingPhotoPath, LocalPhotoLibrary } from '../provisioning/branding-photo-library';
-import { planPrestockingImages } from '../provisioning/prestocking-images';
+import { planPrestockingCovers } from '../provisioning/prestocking-images';
 import { assertMigrationTarget } from './migrate-flight-transfers';
 
 /**
- * Villa Pre-Stocking item photos: each ACTIVE item without its own photo shows its category photo
- * (11 licensed stock photos in `Kachava_lux_photo_bank_organized/services/prestocking/`, credits in CREDITS.md).
- * Then every active item's image URL is checked. A DRY RUN unless `--apply`.
+ * Villa Pre-Stocking photos: one cover per category on the service (11 licensed stock photos in
+ * `Kachava_lux_photo_bank_organized/services/prestocking/`, credits in CREDITS.md); items go without photo,
+ * so category photos earlier set on items are removed (staff uploads are kept). A DRY RUN unless `--apply`.
  *
  *   npx ts-node src/scripts/sync-prestocking-images.ts --project demo-kachava [--apply]   (emulator env as provision:branding:local)
  *   ... --project <prod> [--apply --allow-production]                                    (owner approval)
@@ -39,12 +39,11 @@ async function stockingItems(services: ServiceRepositoryPort, items: ServiceItem
   return { service: stocking[0], items: (await items.list({ serviceId: stocking[0].serviceId })) as CatalogItem[] };
 }
 
-async function brokenUrls(items: CatalogItem[], storage: CatalogImageStoragePort): Promise<string[]> {
+async function brokenCovers(service: CatalogService, storage: CatalogImageStoragePort): Promise<string[]> {
   const broken: string[] = [];
-  for (const item of items.filter((i) => i.status === 'ACTIVE')) {
-    const path = item.image?.storagePath;
-    const ok = path ? (await fetch(storage.publicUrl(path), { method: 'HEAD' }).catch(() => null))?.ok : false;
-    if (!ok) broken.push(item.name.en);
+  for (const cover of service.categoryCovers ?? []) {
+    const ok = (await fetch(storage.publicUrl(cover.image.storagePath), { method: 'HEAD' }).catch(() => null))?.ok;
+    if (!ok) broken.push(cover.category);
   }
   return broken;
 }
@@ -59,26 +58,29 @@ async function main(): Promise<void> {
     const storage = app.get<CatalogImageStoragePort>(CATALOG_IMAGE_STORAGE_PORT);
     const repo = { services: app.get<ServiceRepositoryPort>(SERVICE_REPOSITORY_PORT), items: app.get<ServiceItemRepositoryPort>(SERVICE_ITEM_REPOSITORY_PORT) };
     const { service, items } = await stockingItems(repo.services, repo.items);
-    const plan = planPrestockingImages(items, PRESTOCKING_CATEGORY_PHOTOS, pathOf, PREFIX);
+    const plan = planPrestockingCovers(items, PRESTOCKING_CATEGORY_PHOTOS, pathOf, PREFIX);
     const library = new LocalPhotoLibrary(args.photosDir || BANK, storage);
     const problems = Object.values(PRESTOCKING_CATEGORY_PHOTOS).map((p) => library.problem(p.file)).filter(Boolean);
     if (problems.length > 0) throw new Error(`Category photos missing: ${problems.join('; ')}`);
     if (args.apply) {
       for (const photo of Object.values(PRESTOCKING_CATEGORY_PHOTOS)) await library.upload(photo.file, pathOf(photo));
       const catalog = app.get(CatalogAdminService);
-      for (const a of plan.assign) await catalog.updateItem(service.serviceId, a.itemId, { image: a.image } as never, ACTOR);
+      await catalog.updateService(service.serviceId, { categoryCovers: plan.covers } as never, ACTOR);
+      for (const c of plan.clearItems) await catalog.updateItem(service.serviceId, c.itemId, { image: null } as never, ACTOR);
     }
-    const after = args.apply ? (await stockingItems(repo.services, repo.items)).items : items;
-    const active = after.filter((i) => i.status === 'ACTIVE');
+    const after = args.apply ? await stockingItems(repo.services, repo.items) : { service, items };
+    const active = after.items.filter((i) => i.status === 'ACTIVE');
     const report = {
       mode: args.apply ? 'apply' : 'dry-run',
       activeItems: active.length,
-      categoryPhotoAssigned: plan.assign.length,
+      categoryCovers: plan.covers.length,
+      itemPhotosRemoved: plan.clearItems.length,
+      itemsWithAPhoto: active.filter((i) => i.image).length,
       ownPhotoKept: plan.keptOwn,
-      categoryWithoutPhoto: plan.noPhoto,
-      brokenOrEmptyImages: args.apply ? await brokenUrls(after, storage) : `${plan.assign.length} would be fixed by --apply`,
+      categoriesWithoutCover: plan.categoriesWithoutCover,
+      brokenCovers: args.apply ? await brokenCovers(after.service, storage) : 'checked with --apply',
       brandRightsReview: {
-        note: 'Category photos are generic licensed stock photos (no brands). Before production, review any product photo that shows a brand.',
+        note: 'Category covers are generic licensed stock photos (no brands). Review any product photo staff upload that shows a brand.',
         brandedItems: active.filter((i) => !GENERIC.test(i.description.en.trim())).length,
       },
     };

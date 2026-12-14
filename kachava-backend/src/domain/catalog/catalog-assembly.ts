@@ -112,6 +112,9 @@ function normalizeService(stored: CatalogService): CatalogService {
     cover: normalizeImage(service.cover),
     gallery: service.gallery.map((image) => normalizeImage(image) as CatalogImage),
     packageInclusions: (service.packageInclusions ?? []).map(normalizeInclusion),
+    categoryCovers: (service.categoryCovers ?? [])
+      .map((c) => ({ category: (c.category ?? '').trim(), image: normalizeImage(c.image) as CatalogImage }))
+      .filter((c) => c.category && c.image),
   };
 }
 

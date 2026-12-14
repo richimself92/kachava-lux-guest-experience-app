@@ -33,6 +33,7 @@ import {
   ServiceSection,
   USAGE_TYPES,
   UsageType,
+  CATEGORY_COVERS_MAX,
 } from '../../../domain/catalog/catalog.models';
 import {
   MAX_SERVICE_QUESTIONS,
@@ -82,6 +83,15 @@ export class QuestionConditionDto {
 
   @IsString() @MaxLength(SHORT_TEXT_MAX)
   equals!: string;
+}
+
+/** The photo above the items of one category (see CategoryCover). */
+export class CategoryCoverDto {
+  @IsString() @MaxLength(SHORT_TEXT_MAX)
+  category!: string;
+
+  @ValidateNested() @Type(() => CatalogImageDto)
+  image!: CatalogImageDto;
 }
 
 /** One extra booking question (see domain/catalog/service-questions.ts). */
@@ -197,6 +207,11 @@ class ServiceFieldsDto {
   @IsOptional() @IsArray() @ArrayMaxSize(PACKAGE_INCLUSIONS_MAX)
   @ValidateNested({ each: true }) @Type(() => PackageInclusionDto)
   packageInclusions?: PackageInclusionDto[];
+
+  /** Replaces the whole list on PATCH; [] = no category covers. */
+  @IsOptional() @IsArray() @ArrayMaxSize(CATEGORY_COVERS_MAX)
+  @ValidateNested({ each: true }) @Type(() => CategoryCoverDto)
+  categoryCovers?: CategoryCoverDto[];
 
   /** Replaces the whole list on PATCH; [] = no extra questions. */
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_SERVICE_QUESTIONS)
