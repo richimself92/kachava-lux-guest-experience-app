@@ -84,7 +84,19 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
    - **Welcome modal:** it gains `packageCopy` (eyebrow, headline, story), edited under Settings ›
      Guest portal › "Package stays (VPO)". PACKAGE stays read it, and an empty field falls back to
      the general copy. Modals stored before this change read an empty `packageCopy`.
-4. **Provisioner defaults, docs and sample guest links per source.**
+4. **Rollout tools and docs** (built on `feat/source-defaults-and-samples`):
+   - **Provisioner defaults:** they already follow the approved matrix since phase 1.
+   - **Migration:** `migrate:reservation-sources` gains `--rebuild-entitlements`. Upcoming and
+     in-house stays get what their source includes now; for example, existing OTA stays gain
+     breakfast. Each stay keeps the units it already used, and departed stays are not touched. The
+     catalog is read as the migration leaves it, so a dry run shows the real outcome.
+   - **Sample links:** `sample:source-stays:local` creates one stay per source on the local stack and
+     prints each guest link. It is a dry run unless `--apply` and refuses any non-local API.
+   - **Runbook:** the production order is in `deploy/README.md`, under "Inclusions by reservation
+     source".
+   - **Open data question:** VPO stays get two transfer rows, "Luxury Round-Trip Airport
+     Transportation" (provisioner) and "Private Transportation" (the `VPO_TRANSFER` choice of SUV
+     or Hiace, set by the team). The owner decides which one VPO includes.
 
 ## Consequences
 - The deployed Command Center still sends and reads `ratePlan` inclusions. Ship phase 2 together with

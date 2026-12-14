@@ -1,6 +1,12 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { PackageInclusion } from '../domain/catalog/catalog.models';
 import { StayAggregate } from '../domain/models/domain.models';
+import {
+  buildPackageEntitlements,
+  PackageEntitlement,
+  PackageServiceInput,
+  rebuildPackageEntitlements,
+} from '../domain/stays/package-entitlements';
 import { ReservationSource, stayReservationSource } from '../domain/stays/reservation-source';
 import { CATALOG_SERVICES_COLLECTION, createFirestore } from '../infrastructure/firebase/firebase-admin.module';
 import { RESERVATION_SOURCE_FIELD, STAYS_COLLECTION } from '../infrastructure/repositories/firestore-stay.repository';
@@ -15,9 +21,11 @@ import { assertMigrationTarget } from './migrate-flight-transfers';
  *   snapshot and are left as they are);
  * - catalog inclusions by rate plan become inclusions by source: services the branding provisioner knows
  *   take its approved matrix, any other converts one to one (VPO → DIRECT_VPO, STANDARD → every
- *   Standard source).
+ *   Standard source);
+ * - with `--rebuild-entitlements`, upcoming and in-house stays get what their source includes now
+ *   (e.g. OTA stays gain breakfast), keeping what each stay already used. Departed stays are left alone.
  *
- *   npx ts-node src/scripts/migrate-reservation-sources.ts --project demo-kachava [--apply]
+ *   npx ts-node src/scripts/migrate-reservation-sources.ts --project demo-kachava [--rebuild-entitlements] [--apply]
  *   ... --project <prod> --apply --allow-production   (owner approval only)
  */
 type LegacyInclusion = Omit<PackageInclusion, 'source'> & { ratePlan?: 'STANDARD' | 'VPO'; source?: ReservationSource };
@@ -70,6 +78,51 @@ export async function migrateServiceInclusions(
   return report;
 }
 
+export interface EntitlementReport {
+  apply: boolean;
+  changed: Array<{ stayId: string; source: ReservationSource; before: Array<[string, number]>; after: Array<[string, number]> }>;
+}
+
+const DEPARTED: ReadonlyArray<StayAggregate['status']> = ['CHECKED_OUT', 'EXPIRED', 'CANCELLED'];
+
+/** Open stays' entitlements from the catalog as migrated (read in memory, so a dry run shows the outcome). */
+export async function rebuildStayEntitlements(
+  db: Firestore,
+  provisioned: ProvisionedService[],
+  options: { apply: boolean },
+): Promise<EntitlementReport> {
+  const services = await migratedServices(db, provisioned);
+  const report: EntitlementReport = { apply: options.apply, changed: [] };
+  for (const doc of (await db.collection(STAYS_COLLECTION).get()).docs) {
+    const stay = doc.data() as StayAggregate;
+    if (DEPARTED.includes(stay.status)) continue;
+    const source = stayReservationSource(stay).source;
+    const before = stay.packageEntitlements ?? [];
+    const after = rebuildPackageEntitlements(before, buildPackageEntitlements(source, services, stay.nights));
+    if (JSON.stringify(after) === JSON.stringify(before)) continue;
+    report.changed.push({ stayId: doc.id, source, before: summary(before), after: summary(after) });
+    if (options.apply) {
+      await updateInTransaction(db, STAYS_COLLECTION, doc.id, (data) => ({ ...data, packageEntitlements: after }));
+    }
+  }
+  return report;
+}
+
+async function migratedServices(db: Firestore, provisioned: ProvisionedService[]): Promise<PackageServiceInput[]> {
+  return (await db.collection(CATALOG_SERVICES_COLLECTION).get()).docs.map((doc) => {
+    const data = doc.data();
+    const legacy = (data.packageInclusions ?? []) as LegacyInclusion[];
+    const inclusions = legacy.some((i) => i.ratePlan)
+      ? desiredInclusions(legacy, provisionedFor(provisioned, String(data.name?.en ?? '')))
+      : (legacy as PackageInclusion[]);
+    return { serviceId: doc.id, kind: data.kind, packageInclusions: inclusions };
+  });
+}
+
+function summary(list: PackageEntitlement[]): Array<[string, number]> {
+  return list.map((e) => [e.serviceId, e.includedQuantity]);
+}
+
 function provisionedFor(provisioned: ProvisionedService[], name: string): ProvisionedService | null {
   const key = normalizeName(name);
   return provisioned.find((p) => [p.service.name.en, ...p.aliases].map(normalizeName).includes(key)) ?? null;
@@ -102,13 +155,18 @@ function updateInTransaction(
   });
 }
 
+const REBUILD_FLAG = '--rebuild-entitlements';
+
 async function main(): Promise<void> {
-  const args = parseProvisionArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const rebuild = argv.includes(REBUILD_FLAG);
+  const args = parseProvisionArgs(argv.filter((a) => a !== REBUILD_FLAG));
   process.env.FIREBASE_PROJECT_ID = args.project;
   assertMigrationTarget(process.env, { dryRun: !args.apply, allowProduction: args.allowProduction || !args.apply });
   const db = createFirestore();
   const report = {
     stays: await migrateStaySources(db, { apply: args.apply }),
+    entitlements: rebuild ? await rebuildStayEntitlements(db, BRANDING_SERVICES, { apply: args.apply }) : 'skipped',
     catalog: await migrateServiceInclusions(db, BRANDING_SERVICES, { apply: args.apply }),
   };
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
