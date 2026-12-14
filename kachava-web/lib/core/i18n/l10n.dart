@@ -81,8 +81,7 @@ class L10n {
       };
   String progress(int done, int total) =>
       _t('$done of $total', '$done de $total');
-  String next(String number, String name) =>
-      _t('Next: $number $name', 'Siguiente: $number $name');
+  String next(String name) => _t('Next: $name', 'Siguiente: $name');
   String get notNow => _t('Not now', 'Ahora no');
   String get skipped => _t('Skipped', 'Omitida');
   String get draft => _t('Draft', 'Borrador');

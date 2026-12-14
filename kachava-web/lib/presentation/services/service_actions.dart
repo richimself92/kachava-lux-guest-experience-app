@@ -11,27 +11,9 @@ import '../forms/order_form.dart';
 import '../forms/preference_forms.dart';
 import '../forms/trip_wizard.dart';
 
-/// Numbered title of the journey task that holds [service] (open step
-/// first), so a form reads "2.1 Dining" everywhere; else the service name.
-String serviceTitle(PortalController c, CatalogService service) {
-  final journey = c.journey;
-  final l10n = c.l10n;
-  if (journey != null) {
-    final steps = [
-      journey.step(journey.openStep),
-      ...journey.steps.where((s) => s.number != journey.openStep),
-    ];
-    for (final step in steps) {
-      for (final task in step.tasks) {
-        if (task.section != null &&
-            task.services.any((s) => s.id == service.id)) {
-          return '${task.number} ${l10n.text(service.name)}';
-        }
-      }
-    }
-  }
-  return l10n.text(service.name);
-}
+/// Form title for [service]: its name (journey numbers are not shown).
+String serviceTitle(PortalController c, CatalogService service) =>
+    c.l10n.text(service.name);
 
 /// Primary action label by usage type.
 String primaryLabel(L10n l10n, UsageType usage) => switch (usage) {

@@ -203,7 +203,7 @@ class _HomeTabState extends State<HomeTab> {
       child: FilledButton(
         key: const Key('journey-next'),
         onPressed: () => widget.onOpenTask(next),
-        child: Text(l10n.next(next.number, taskName(l10n, next)),
+        child: Text(l10n.next(taskName(l10n, next)),
             maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );

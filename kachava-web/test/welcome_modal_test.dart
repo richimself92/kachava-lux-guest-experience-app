@@ -151,7 +151,7 @@ void main() {
     await pumpPortal(tester, api: _api());
     await _tap(tester, 'welcome-modal-primary');
     expect(_modal(), findsNothing);
-    expect(find.text('1.1 Flight & transfer'), findsOneWidget);
+    expect(find.text('Flight & transfer'), findsOneWidget);
     expect(find.text('Step 1 of 4'), findsOneWidget);
     await unmount(tester);
   });

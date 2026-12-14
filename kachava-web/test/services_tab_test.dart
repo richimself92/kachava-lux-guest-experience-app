@@ -129,7 +129,7 @@ void main() {
         findsOneWidget);
     await tester.tap(primary);
     await tester.pumpAndSettle();
-    expect(find.text('1.4 Massage'), findsOneWidget,
+    expect(find.text('Massage'), findsOneWidget,
         reason: 'same journey number in the form title');
     expect(find.byKey(const Key('booking-date')), findsOneWidget);
     await unmount(tester);

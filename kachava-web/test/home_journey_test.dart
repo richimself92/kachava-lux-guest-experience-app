@@ -25,11 +25,11 @@ void main() {
   testWidgets('step 1 open before arrival with numbered rows and progress',
       (tester) async {
     await pumpPortal(tester, api: _api());
-    expect(find.text('1 Before arrival'), findsOneWidget);
-    expect(find.text('1.1 Flight & transfer'), findsOneWidget);
-    expect(find.text('1.2 Preferences'), findsOneWidget);
-    expect(find.text('1.3 Villa stocking'), findsOneWidget);
-    expect(find.text('1.4 Massage'), findsOneWidget);
+    expect(find.text('Before arrival'), findsOneWidget);
+    expect(find.text('Flight & transfer'), findsOneWidget);
+    expect(find.text('Preferences'), findsOneWidget);
+    expect(find.text('Villa stocking'), findsOneWidget);
+    expect(find.text('Massage'), findsOneWidget);
     expect(find.byKey(const Key('progress-1')), findsOneWidget);
     expect(find.text('0 of 4'), findsOneWidget);
     // Later steps never wait for a date: no "Opens …" line anywhere.
@@ -38,7 +38,7 @@ void main() {
         find.bySemanticsLabel(
             RegExp(r'Step 1 of 3, Before arrival, 0 of 4 done, expanded')),
         findsOneWidget);
-    expect(find.text('Next: 1.1 Flight & transfer'), findsOneWidget);
+    expect(find.text('Next: Flight & transfer'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -46,7 +46,7 @@ void main() {
       (tester) async {
     await pumpPortal(tester, api: _api());
     await _tapVisible(tester, 'step-2');
-    expect(find.text('2.1 Pool bar'), findsOneWidget);
+    expect(find.text('Pool bar'), findsOneWidget);
     final row = tester.widget<InkWell>(find.byKey(const Key('task-2.1')));
     expect(row.onTap, isNotNull);
     await _tapVisible(tester, 'step-3');
@@ -68,7 +68,7 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('progress-1'))).data,
         '0 of 3');
     expect(find.text('Skipped'), findsOneWidget);
-    expect(find.text('Next: 1.2 Preferences'), findsOneWidget);
+    expect(find.text('Next: Preferences'), findsOneWidget);
     expect(prefs.read('kachava_skips_$guestUuid'), isNull,
         reason: 'skips live on the stay, not on the device');
     await unmount(tester);
@@ -84,7 +84,7 @@ void main() {
           catalog: fullCatalog(),
         ));
     expect(find.text('Skipped'), findsOneWidget);
-    expect(find.text('Next: 1.2 Preferences'), findsOneWidget);
+    expect(find.text('Next: Preferences'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.byKey(const Key('journey-not-now')));
     await tester.pumpAndSettle();
     expect(find.text('Skipped'), findsNothing);
-    expect(find.text('Next: 1.1 Flight & transfer'), findsOneWidget);
+    expect(find.text('Next: Flight & transfer'), findsOneWidget);
     expect(find.text("Couldn't send"), findsOneWidget);
     await unmount(tester);
   });
@@ -106,7 +106,7 @@ void main() {
     await pumpPortal(tester, api: api);
     expect(find.text('Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget);
     expect(find.text('1 of 4'), findsOneWidget);
-    expect(find.text('Next: 1.2 Preferences'), findsOneWidget);
+    expect(find.text('Next: Preferences'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -115,13 +115,14 @@ void main() {
     await pumpPortal(tester, api: _api());
     await _tapVisible(tester, 'task-1.3');
     expect(find.byKey(const Key('screen-services')), findsOneWidget);
-    expect(find.text('1.3 Villa stocking'), findsOneWidget);
+    expect(find.text('Villa stocking'), findsNWidgets(2),
+        reason: 'the screen title and the service card');
     expect(find.text('1 services'), findsNothing);
     expect(find.byKey(const Key('service-card-stock')), findsOneWidget);
     expect(find.byKey(const Key('service-card-spa')), findsNothing);
     await tester.tap(find.byKey(const Key('services-back')));
     await tester.pumpAndSettle();
-    expect(find.text('1 Before arrival'), findsOneWidget);
+    expect(find.text('Before arrival'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -130,7 +131,7 @@ void main() {
     await pumpPortal(tester, api: _api());
     await tester.tap(find.byKey(const Key('journey-next')));
     await tester.pumpAndSettle();
-    expect(find.text('1.1 Flight & transfer'), findsOneWidget);
+    expect(find.text('Flight & transfer'), findsOneWidget);
     expect(find.text('Step 1 of 4'), findsOneWidget);
     await unmount(tester);
   });
@@ -157,7 +158,7 @@ void main() {
 
   testWidgets('during stay opens step 2 and its rows are live', (tester) async {
     await pumpPortal(tester, api: _api(), now: DateTime.utc(2026, 11, 4, 9));
-    expect(find.text('Next: 2.1 Pool bar'), findsOneWidget);
+    expect(find.text('Next: Pool bar'), findsOneWidget);
     final row = tester.widget<InkWell>(find.byKey(const Key('task-2.1')));
     expect(row.onTap, isNotNull);
     await unmount(tester);

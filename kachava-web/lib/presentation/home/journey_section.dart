@@ -111,7 +111,7 @@ class _JourneySectionState extends State<JourneySection> {
             color: KachavaColors.primary),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('${step.number} ${l10n.stepTitle(step.number)}',
+          child: Text(l10n.stepTitle(step.number),
               style: KachavaTheme.display(18)),
         ),
         if (step.total > 0) ...[

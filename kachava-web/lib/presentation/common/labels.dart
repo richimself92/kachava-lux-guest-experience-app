@@ -25,9 +25,8 @@ String taskName(L10n l10n, JourneyTask task) {
   }
 }
 
-/// "1.3 Villa stocking": the same numbered title everywhere.
-String taskTitle(L10n l10n, JourneyTask task) =>
-    '${task.number} ${taskName(l10n, task)}';
+/// "Villa stocking": the same title everywhere (no journey numbers).
+String taskTitle(L10n l10n, JourneyTask task) => taskName(l10n, task);
 
 /// One-line summary for a done task, e.g. "Thu Nov 6 · 2:10 PM · AA 1482".
 String taskSummary(L10n l10n, JourneyTask task) {
