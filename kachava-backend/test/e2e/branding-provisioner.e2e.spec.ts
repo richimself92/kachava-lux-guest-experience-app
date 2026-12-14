@@ -45,7 +45,7 @@ describe('Master Branding Provisioner', () => {
     expect(report.mode).toBe('apply');
     const villas = await get('/villas?pageSize=50');
     expect(villas).toHaveLength(8);
-    expect(villas.find((v: any) => v.category === 'Ka’an VIP')).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    expect(villas.map((v: any) => [v.bedrooms, v.maxAdults, v.maxChildrenUnder3])).toEqual(Array(8).fill([3, 6, 2]));
     const settings = await get('/settings');
     expect(settings).toMatchObject({ checkInTime: '15:00', timeZone: 'America/Cancun', requireReleaseWaiver: true });
     expect(settings.stayPolicies.serviceFeePercent).toBe(5);
@@ -139,17 +139,17 @@ describe('Master Branding Provisioner', () => {
 
   it('test_leftOverVilla_isReported_andNoNinthVillaIsCreated', async () => {
     for (const [name, category] of [
-      ['Villa 101', "Ka'an"], ['Villa 104', "Ka'an"], ['Villa 107', "Ka'an"],
-      ['Villa 102', 'Kuhul'], ['Villa 105', 'Kuhul'], ['Villa 108', 'Kuhul'],
-      ['Villa 103', 'Náay'], ['Villa 106', 'Náay'],
+      ['Villa 101', "Ka'an"], ['Villa 107', "Ka'an"], ['Villa 108', "Ka'an"],
+      ['Villa 102', 'Kuhul'], ['Villa 105', 'Kuhul'],
+      ['Villa 103', 'Náay'], ['Villa 104', 'Náay'], ['Villa 106', 'Náay'],
     ]) {
       await villa(name, category);
     }
 
     const report = await provisioner.run({ apply: true });
 
-    expect(report.villas.conflicts).toEqual(["Villa 107 (Ka'an)"]);
-    expect(report.villas.missing).toEqual(['Ka’an VIP']);
+    expect(report.villas.conflicts).toEqual(["Villa 108 (Ka'an)"]);
+    expect(report.villas.missing).toEqual(['Náay']);
     expect(report.villas.created).toEqual([]);
     expect(await get('/villas?pageSize=50')).toHaveLength(8);
   });
@@ -318,7 +318,7 @@ describe('Master Branding Provisioner', () => {
     });
 
     it('test_villaWithAStaffHero_isKept', async () => {
-      const created = await villa('Villa 101', 'Ka’an VIP');
+      const created = await villa('Villa 101', 'K’uhul');
       await request(t.server()).patch(`${ADMIN}/villas/${created.body.data.id}`).set(await t.adminHeaders())
         .send({ heroImage: { storagePath: 'catalog/villas/own.jpg', alt: { en: 'Own', es: 'Propia' } } }).expect(200);
 

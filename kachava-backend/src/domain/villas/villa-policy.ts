@@ -2,10 +2,11 @@ import { CatalogImage, LocalizedText } from '../catalog/catalog.models';
 import { BusinessRuleError } from '../domain-errors';
 
 /**
- * The four residence configurations of the 8 Kachava Lux villas. Staff pick one in the admin to
- * prefill a villa; the villa document then holds its own values (presets never override it).
+ * The three residence configurations of the 8 Kachava Lux villas: every villa has 3 bedrooms and hosts 6 adults
+ * + 2 children under 3. Staff pick one in the admin to prefill a villa; the villa document then holds its own
+ * values (presets never override it).
  */
-export const VILLA_CATEGORIES = ['KAAN', 'KAAN_VIP', 'KUHUL', 'NAAY'] as const;
+export const VILLA_CATEGORIES = ['KAAN', 'KUHUL', 'NAAY'] as const;
 export type VillaCategory = (typeof VILLA_CATEGORIES)[number];
 
 export interface VillaCategoryPreset {
@@ -27,41 +28,24 @@ const THREE_BEDROOMS: LocalizedText = {
   es: '3 recámaras (principal King + 2 suites Queen), 3.5 baños, sala de TV, 2,560 ft².',
 };
 
-function preset(
-  category: VillaCategory,
-  name: string,
-  villaCount: number,
-  shape: { bedrooms: number; maxAdults: number; highlights: LocalizedText },
-): VillaCategoryPreset {
-  const maxChildrenUnder3 = 2;
+const MAX_ADULTS = 6;
+const MAX_CHILDREN_UNDER_3 = 2;
+
+function preset(category: VillaCategory, name: string, villaCount: number, highlights: LocalizedText): VillaCategoryPreset {
   return {
-    category, name, villaCount, bedrooms: shape.bedrooms, bathrooms: 3.5, areaSqFt: 2560,
-    maxAdults: shape.maxAdults, maxChildrenUnder3, capacity: shape.maxAdults + maxChildrenUnder3,
-    highlights: shape.highlights,
+    category, name, villaCount, bedrooms: 3, bathrooms: 3.5, areaSqFt: 2560,
+    maxAdults: MAX_ADULTS, maxChildrenUnder3: MAX_CHILDREN_UNDER_3, capacity: MAX_ADULTS + MAX_CHILDREN_UNDER_3,
+    highlights,
   };
 }
 
 export const VILLA_CATEGORY_PRESETS: readonly VillaCategoryPreset[] = [
-  preset('KAAN', 'Ka’an', 2, { bedrooms: 3, maxAdults: 6, highlights: THREE_BEDROOMS }),
-  preset('KAAN_VIP', 'Ka’an VIP', 1, {
-    bedrooms: 2,
-    maxAdults: 4,
-    highlights: {
-      en: 'The only 2-bedroom villa: enhanced King master bedroom with a Roman-style bathroom + 1 Queen suite, '
-        + '3.5 bathrooms, TV room, 2,560 sq ft.',
-      es: 'La única villa de 2 recámaras: recámara principal King ampliada con baño de estilo romano + 1 suite '
-        + 'Queen, 3.5 baños, sala de TV, 2,560 ft².',
-    },
+  preset('KAAN', 'Ka’an', 2, THREE_BEDROOMS),
+  preset('KUHUL', 'K’uhul', 2, {
+    en: `Divine: Santo Tomás marble floors, bespoke carpentry and natural stone. ${THREE_BEDROOMS.en}`,
+    es: `Divina: pisos de mármol Santo Tomás, carpintería a la medida y piedra natural. ${THREE_BEDROOMS.es}`,
   }),
-  preset('KUHUL', 'Kuhul', 3, {
-    bedrooms: 3,
-    maxAdults: 6,
-    highlights: {
-      en: `Divine: Santo Tomás marble floors, bespoke carpentry and natural stone. ${THREE_BEDROOMS.en}`,
-      es: `Divina: pisos de mármol Santo Tomás, carpintería a la medida y piedra natural. ${THREE_BEDROOMS.es}`,
-    },
-  }),
-  preset('NAAY', 'Náay', 2, { bedrooms: 3, maxAdults: 6, highlights: THREE_BEDROOMS }),
+  preset('NAAY', 'Náay', 4, THREE_BEDROOMS),
 ];
 
 export function villaCategoryPreset(category: string): VillaCategoryPreset | null {

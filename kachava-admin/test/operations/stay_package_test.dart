@@ -9,12 +9,12 @@ import 'package:kachava_admin_dashboard/presentation/operations/reservations/res
 import '../support/fake_operations.dart';
 import '../support/fake_resort_repositories.dart';
 
-final AdminVilla _vip = AdminVilla.fromJson({
-  'id': 'vip',
-  'name': 'Ka’an VIP',
-  'category': 'KAAN_VIP',
-  'capacity': 6,
-  'maxAdults': 4,
+final AdminVilla _villa101 = AdminVilla.fromJson({
+  'id': 'v101',
+  'name': 'Villa 101',
+  'category': 'KUHUL',
+  'capacity': 8,
+  'maxAdults': 6,
   'maxChildrenUnder3': 2,
   'operationalStatus': 'AVAILABLE',
   'housekeepingStatus': 'CLEAN',
@@ -73,7 +73,7 @@ void main() {
         body: ReservationsScreen(
           reservations: reservations,
           guests: FakeGuestRepository(),
-          villas: FakeVillaRepository([_vip]),
+          villas: FakeVillaRepository([_villa101]),
           queries: ListQueryStore(),
           staff: const [testStaff],
           isEs: false,
@@ -113,25 +113,25 @@ void main() {
     await type(tester, 'reservation-check-in', '2026-12-20');
     await type(tester, 'reservation-check-out', '2026-12-24');
     await tester.pumpAndSettle();
-    await pick(tester, 'reservation-villa', 'Ka’an VIP');
+    await pick(tester, 'reservation-villa', 'Villa 101');
     await pick(tester, 'reservation-rate-plan', 'VPO package');
-    await type(tester, 'reservation-adults', '5');
+    await type(tester, 'reservation-adults', '7');
     await type(tester, 'reservation-infants', '2');
     await type(tester, 'reservation-code', 'KL-9');
     await tapKey(tester, 'form-save');
 
-    expect(find.text('At most 4 adults'), findsOneWidget);
+    expect(find.text('At most 6 adults'), findsOneWidget);
     expect(reservations.creates, isEmpty);
 
-    await type(tester, 'reservation-adults', '4');
+    await type(tester, 'reservation-adults', '6');
     await tapKey(tester, 'form-save');
     expect(reservations.creates.single, {
       'guestName': 'Vera Package',
-      'villaId': 'vip',
+      'villaId': 'v101',
       'checkIn': '2026-12-20',
       'checkOut': '2026-12-24',
       'ratePlan': 'VPO',
-      'adultsCount': 4,
+      'adultsCount': 6,
       'childrenUnder3Count': 2,
       'reservationCode': 'KL-9',
     });

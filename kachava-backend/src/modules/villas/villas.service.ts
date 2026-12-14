@@ -163,7 +163,7 @@ type PolicyFields = Pick<
   Villa, 'bedrooms' | 'bathrooms' | 'areaSqFt' | 'maxAdults' | 'maxChildrenUnder3' | 'heroImage' | 'highlights'
 >;
 
-/** Given values win; a category preset (KAAN, KAAN_VIP, KUHUL, NAAY) fills the rest. */
+/** Given values win; a category preset (KAAN, KUHUL, NAAY) fills the rest. */
 function policyFields(dto: CreateVillaDto): PolicyFields {
   const preset = villaCategoryPreset(dto.category.trim());
   return {

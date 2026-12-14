@@ -35,15 +35,12 @@ describe('Branding data: villas', () => {
   it('test_eightAuthoritativeVillas_byCategory', () => {
     const count = (category: string) => BRANDING_VILLAS.filter((v) => v.category === category).length;
     expect(BRANDING_VILLAS).toHaveLength(8);
-    expect([count('Ka’an'), count('Ka’an VIP'), count('Kuhul'), count('Náay')]).toEqual([2, 1, 3, 2]);
+    expect([count('Ka’an'), count('K’uhul'), count('Náay')]).toEqual([2, 2, 4]);
   });
 
-  it('test_kaanVip_isTheOnlyTwoBedroomVilla_for4Adults', () => {
-    const twoBedroom = BRANDING_VILLAS.filter((v) => v.bedrooms === 2);
-    expect(twoBedroom.map((v) => v.category)).toEqual(['Ka’an VIP']);
-    expect(twoBedroom[0]).toMatchObject({ maxAdults: 4, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
-    for (const v of BRANDING_VILLAS.filter((x) => x.bedrooms === 3)) {
-      expect(v).toMatchObject({ maxAdults: 6, maxChildrenUnder3: 2, bathrooms: 3.5, areaSqFt: 2560 });
+  it('test_everyVilla_hasThreeBedrooms_for6AdultsAnd2Under3', () => {
+    for (const v of BRANDING_VILLAS) {
+      expect(v).toMatchObject({ bedrooms: 3, maxAdults: 6, maxChildrenUnder3: 2, capacity: 8, bathrooms: 3.5, areaSqFt: 2560 });
     }
   });
 
@@ -293,38 +290,37 @@ describe('Branding plan', () => {
     const existing = [villa('Villa 101', "Ka'an"), villa('Villa 102', 'Kuhul')];
     const plan = planVillas(existing, BRANDING_VILLAS);
     expect(plan.updates.map((u) => [u.villa.name, u.spec.category])).toEqual([
-      ['Villa 101', 'Ka’an'], ['Villa 102', 'Kuhul'],
+      ['Villa 101', 'Ka’an'], ['Villa 102', 'K’uhul'],
     ]);
     expect(plan.creates.map((c) => c.name)).toEqual([
-      'Ka’an 2', 'Ka’an VIP', 'Kuhul 2', 'Kuhul 3', 'Náay 1', 'Náay 2',
+      'Ka’an 2', 'K’uhul 2', 'Náay 1', 'Náay 2', 'Náay 3', 'Náay 4',
     ]);
     expect(plan.conflicts).toEqual([]);
   });
 
   it('test_planVillas_theResortLayout_fillsAllEightSlots', () => {
     const existing = [
-      villa('Villa 101', 'Ka’an VIP'),
-      ...['104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
-      ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
-      ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
+      ...['101', '102'].map((n) => villa(`Villa ${n}`, 'K’uhul')),
+      ...['103', '104', '105', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
+      ...['107', '108'].map((n) => villa(`Villa ${n}`, "Ka'an")),
     ];
     const plan = planVillas(existing, BRANDING_VILLAS);
     expect(plan.updates).toHaveLength(8);
-    expect(plan.updates.find((u) => u.villa.name === 'Villa 101')?.spec).toMatchObject({ bedrooms: 2, maxAdults: 4 });
+    expect(plan.updates.find((u) => u.villa.name === 'Villa 101')?.spec).toMatchObject({ bedrooms: 3, maxAdults: 6 });
     expect([plan.creates, plan.conflicts, plan.missing]).toEqual([[], [], []]);
   });
 
-  it('test_planVillas_vipNotMarked_isAConflict_andNothingIsCreated', () => {
+  it('test_planVillas_extraVillaInOneCategory_isAConflict_andNothingIsCreated', () => {
     const existing = [
-      ...['101', '104', '107'].map((n) => villa(`Villa ${n}`, "Ka'an")),
-      ...['102', '105', '108'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
-      ...['103', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
+      ...['101', '107', '108'].map((n) => villa(`Villa ${n}`, "Ka'an")),
+      ...['102', '105'].map((n) => villa(`Villa ${n}`, 'Kuhul')),
+      ...['103', '104', '106'].map((n) => villa(`Villa ${n}`, 'Náay')),
     ];
     const plan = planVillas(existing, BRANDING_VILLAS);
     expect(plan.updates).toHaveLength(7);
     expect(plan.creates).toEqual([]);
-    expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa 107']);
-    expect(plan.missing.map((m) => m.category)).toEqual(['Ka’an VIP']);
+    expect(plan.conflicts.map((c) => c.name)).toEqual(['Villa 108']);
+    expect(plan.missing.map((m) => m.category)).toEqual(['Náay']);
   });
 
   it('test_planVillaWifi_setsOfficialWifi_byVillaName_only', () => {

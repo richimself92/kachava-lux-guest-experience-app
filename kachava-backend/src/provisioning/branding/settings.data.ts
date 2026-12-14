@@ -17,7 +17,7 @@ const VILLA_INFORMATION = t(
 const HOUSE_RULES = t(
   [
     'Quiet hours: 11:00 PM – 7:00 AM.',
-    'Up to 6 adults + 2 children under 3 per villa (4 adults + 2 children in Ka’an VIP).',
+    'Up to 6 adults + 2 children under 3 per villa.',
     'Up to 2 pets, 20 lbs combined.',
     'No smoking inside the villas.',
     'Events and visitors on request, with the approval of your Resort Host.',
@@ -26,7 +26,7 @@ const HOUSE_RULES = t(
   ].join('\n'),
   [
     'Horas de silencio: 11:00 PM – 7:00 AM.',
-    'Hasta 6 adultos + 2 menores de 3 años por villa (4 adultos + 2 menores en Ka’an VIP).',
+    'Hasta 6 adultos + 2 menores de 3 años por villa.',
     'Hasta 2 mascotas, 20 lb en total.',
     'No se permite fumar dentro de las villas.',
     'Eventos y visitas bajo solicitud, con la aprobación de tu Resort Host.',
