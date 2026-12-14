@@ -72,7 +72,6 @@ class L10n {
 
   // Home
   String get wifi => 'Wi-Fi';
-  String get wifiCopied => _t('Wi-Fi password copied', 'Clave Wi-Fi copiada');
   String get copyFailed => _t("Couldn't copy", 'No se pudo copiar');
   String stepTitle(int step) => switch (step) {
         1 => _t('Before arrival', 'Antes de llegar'),

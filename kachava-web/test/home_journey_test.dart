@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
 import 'package:kachava_guest_portal/data/guest_api.dart';
@@ -136,23 +135,11 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Wi-Fi tap reveals and really copies the password',
+  testWidgets('home offers no Wi-Fi row (removed after the demo)',
       (tester) async {
-    final copied = <String>[];
-    tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') {
-        copied.add((call.arguments as Map)['text'] as String);
-      }
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null));
     await pumpPortal(tester, api: _api());
-    await _tapVisible(tester, 'wifi-button');
-    expect(copied, ['sea-breeze-77']);
-    expect(find.text('Casa-Ceiba · sea-breeze-77'), findsOneWidget);
-    expect(find.text('Wi-Fi password copied'), findsOneWidget);
+    expect(find.byKey(const Key('wifi-button')), findsNothing);
+    expect(find.textContaining('Wi-Fi'), findsNothing);
     await unmount(tester);
   });
 

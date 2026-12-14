@@ -350,7 +350,7 @@ void main() {
     ]) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
-    expect(find.byKey(const Key('wifi-button')), findsOneWidget);
+    expect(find.byKey(const Key('wifi-button')), findsNothing);
     await unmount(tester);
   });
 }

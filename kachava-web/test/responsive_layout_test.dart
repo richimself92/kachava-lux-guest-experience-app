@@ -89,7 +89,7 @@ void main() {
       'lang-en',
       'lang-es',
       'journey-not-now',
-      'wifi-button'
+      'action-addons'
     ]) {
       final size = tester.getSize(find.byKey(Key(key)));
       expect(size.height, greaterThanOrEqualTo(48), reason: key);

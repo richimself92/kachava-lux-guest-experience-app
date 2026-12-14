@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/i18n/home_l10n.dart';
 import '../../core/i18n/l10n.dart';
 import '../../core/platform/link_opener.dart';
 import '../../core/theme/kachava_colors.dart';
 import '../../domain/stay.dart';
-import '../common/widgets.dart';
 import 'home_sheets.dart';
 
-/// Quick-access list: release waiver, add-ons, villa Wi-Fi (really copied),
-/// map & directions and the villa & guest directory. Rows the resort has not
+/// Quick-access list: release waiver, add-ons, map & directions and the villa & guest directory. Rows the resort has not
 /// configured stay hidden.
 class QuickActions extends StatefulWidget {
   const QuickActions({
@@ -33,8 +30,6 @@ class QuickActions extends StatefulWidget {
 }
 
 class _QuickActionsState extends State<QuickActions> {
-  bool _wifiShown = false;
-
   L10n get _l10n => widget.l10n;
 
   @override
@@ -49,11 +44,6 @@ class _QuickActionsState extends State<QuickActions> {
             trailing: flow.waiverSigned ? _l10n.signed : null),
       _row('action-addons', Icons.auto_awesome_outlined, _l10n.addOns,
           widget.onOpenServices),
-      if (stay.wifiSsid.isNotEmpty)
-        _row('wifi-button', Icons.wifi, _l10n.connectWifi, _copyWifi,
-            subtitle: _wifiShown
-                ? '${stay.wifiSsid} · ${stay.wifiPassword}'
-                : _l10n.tapToCopy),
       if (portal.hasMap)
         _row('action-map', Icons.place_outlined, _l10n.mapDirections,
             () => showMapSheet(context, _l10n, portal, widget.links)),
@@ -112,19 +102,4 @@ class _QuickActionsState extends State<QuickActions> {
                     const TextStyle(fontSize: 14, color: KachavaColors.muted)),
         ],
       );
-
-  Future<void> _copyWifi() async {
-    final stay = widget.stay;
-    setState(() => _wifiShown = true);
-    final value =
-        stay.wifiPassword.isNotEmpty ? stay.wifiPassword : stay.wifiSsid;
-    try {
-      await Clipboard.setData(ClipboardData(text: value));
-      if (!mounted) return;
-      showPortalToast(context, _l10n.wifiCopied);
-    } on PlatformException {
-      if (!mounted) return;
-      showPortalToast(context, _l10n.copyFailed, error: true);
-    }
-  }
 }
