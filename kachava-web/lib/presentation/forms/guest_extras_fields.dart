@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/l10n.dart';
-import '../../core/theme/kachava_colors.dart';
 import '../../domain/forms.dart';
 import '../../domain/guest_extras.dart';
 import 'form_scaffold.dart';
 
-TextStyle get _issueStyle =>
-    const TextStyle(color: KachavaColors.dangerText, fontSize: 14);
 
 /// "Celebrating something?": one choice (including "Nothing this time"),
 /// then the date, who it is for and a note.
@@ -44,7 +41,7 @@ class CelebrationFields extends StatelessWidget {
             onTap: () => update(() => draft.type = t),
           ),
         if (showIssues && type == null)
-          Text(l10n.issue(FormIssue.required), style: _issueStyle),
+          IssueText(l10n.issue(FormIssue.required)),
         if (type != null && type != CelebrationType.none) ...[
           const SizedBox(height: 8),
           LabeledField(
@@ -126,7 +123,7 @@ class PetsFields extends StatelessWidget {
           },
         ),
         if (showIssues && draft.travelling == null)
-          Text(l10n.issue(FormIssue.required), style: _issueStyle),
+          IssueText(l10n.issue(FormIssue.required)),
         if (draft.travelling == true) ...[
           const SizedBox(height: 12),
           for (var i = 0; i < draft.pets.length; i++) _pet(context, i),

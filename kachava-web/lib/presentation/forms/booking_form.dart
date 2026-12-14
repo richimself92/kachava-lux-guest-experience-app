@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
-import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
@@ -196,9 +195,7 @@ class _BookingFormState extends State<BookingForm> {
           }),
         ),
       if (_showIssues && _itemId == null)
-        Text(l10n.issue(FormIssue.required),
-            style:
-                const TextStyle(color: KachavaColors.dangerText, fontSize: 14)),
+        IssueText(l10n.issue(FormIssue.required)),
     ];
   }
 

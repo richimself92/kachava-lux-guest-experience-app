@@ -91,6 +91,9 @@ class FormScaffold extends StatelessWidget {
               maxWidth: 640,
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                // Builds the whole form so a pending field far below can be
+                // scrolled into view (see [revealFirstIssue]).
+                cacheExtent: 4000,
                 children: children,
               ),
             ),
@@ -115,12 +118,56 @@ class FormScaffold extends StatelessWidget {
                 child: Text(secondaryLabel!)),
         child: FilledButton(
           key: const Key('form-primary'),
-          onPressed: busy ? null : onPrimary,
+          onPressed: busy || onPrimary == null
+              ? null
+              : () {
+                  onPrimary!();
+                  revealFirstIssue(context);
+                },
           child: Text(busy ? l10n.sending : primaryLabel),
         ),
       ),
     );
   }
+}
+
+/// A field's one-line issue ("Required", "Accept the terms"), in red.
+/// [revealFirstIssue] scrolls the first one into view.
+class IssueText extends StatelessWidget {
+  const IssueText(this.message, {super.key});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Text(message,
+      style: const TextStyle(fontSize: 14, color: KachavaColors.dangerText));
+}
+
+/// After the primary action, scrolls the first [IssueText] under [context]
+/// into view, so a pending field below the fold never looks like a dead
+/// button.
+void revealFirstIssue(BuildContext context) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!context.mounted) return;
+    final issue = _firstIssue(context as Element);
+    if (issue == null) return;
+    Scrollable.ensureVisible(issue,
+        alignment: 0.3, duration: const Duration(milliseconds: 220));
+  });
+}
+
+Element? _firstIssue(Element root) {
+  Element? found;
+  void visit(Element e) {
+    if (found != null) return;
+    if (e.widget is IssueText) {
+      found = e;
+      return;
+    }
+    e.visitChildElements(visit);
+  }
+
+  root.visitChildElements(visit);
+  return found;
 }
 
 /// Field label + control + inline issue (<= 5 words).
@@ -152,9 +199,7 @@ class LabeledField extends StatelessWidget {
           if (issue != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(issue!,
-                  style: const TextStyle(
-                      fontSize: 14, color: KachavaColors.dangerText)),
+              child: IssueText(issue!),
             ),
         ],
       ),

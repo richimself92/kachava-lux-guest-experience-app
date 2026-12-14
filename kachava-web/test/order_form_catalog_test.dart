@@ -43,7 +43,7 @@ List<Json> _catalog({Json extra = const {}, Json guestInfo = const {}}) => [
     ];
 
 Future<PortalController> _open(WidgetTester tester, FakeGuestApi api,
-    {double width = 390, MemoryDevicePrefs? prefs}) async {
+    {double width = 390, double height = 844, MemoryDevicePrefs? prefs}) async {
   final c = PortalController(
     api: api,
     prefs: prefs ?? MemoryDevicePrefs(),
@@ -51,7 +51,7 @@ Future<PortalController> _open(WidgetTester tester, FakeGuestApi api,
     clock: clockAt(DateTime.utc(2026, 11, 1, 10)),
   );
   await c.refresh();
-  tester.view.physicalSize = Size(width, 844);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   final form = OrderForm(
@@ -165,6 +165,27 @@ void main() {
         greaterThanOrEqualTo(44));
     expect(tester.getSize(find.byKey(const Key('order-search'))).height,
         greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('Order with a pending field scrolls to the first issue',
+      (tester) async {
+    final longTerms = List.filled(30, 'Products depend on store stock.').join('\n');
+    final api = FakeGuestApi(
+        catalog: _catalog(guestInfo: {
+      'terms': {'en': longTerms, 'es': longTerms}
+    }));
+    await _open(tester, api, height: 600);
+    await _plus(tester, 'Water', 1);
+    await tester.tap(find.byKey(const Key('form-primary')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('form-primary')));
+    await tester.pumpAndSettle();
+    expect(api.writes, isEmpty);
+    final issue = tester.getRect(find.text('Accept the terms'));
+    final bar = tester.getRect(find.byKey(const Key('form-primary')));
+    expect(issue.top, greaterThan(0));
+    expect(issue.bottom, lessThan(bar.top),
+        reason: 'the guest sees why Order did nothing');
   });
 
   testWidgets('review: terms, required substitution choice and acceptance',
