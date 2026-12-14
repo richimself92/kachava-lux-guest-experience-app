@@ -443,6 +443,10 @@ class GuestStay {
   /// Villa category label set by staff (e.g. "Private 3-Bedroom Villa").
   final String villaCategory;
 
+  /// How the guest knows the villa: its name (category, e.g. "Villa Náay —
+  /// Dream") rather than its number; the number only when no name is set.
+  String get villaTitle => villaCategory.isNotEmpty ? villaCategory : villaName;
+
   /// Party from the reservation (0 = not published).
   final int adults;
   final int childrenUnder3;

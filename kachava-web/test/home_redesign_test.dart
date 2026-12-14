@@ -125,7 +125,12 @@ void main() {
     expect(find.text('Expedite Villa Check-In'), findsOneWidget);
     await _tap(tester, 'checkin-cta');
     expect(find.byKey(const Key('checkin-sheet')), findsOneWidget);
-    expect(find.text('Casa Ceiba'), findsWidgets);
+    // The villa reads by its name, never its number.
+    final sheet = find.byKey(const Key('checkin-sheet'));
+    expect(find.descendant(of: sheet, matching: find.text('Private 3-Bedroom Villa')),
+        findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Casa Ceiba')),
+        findsNothing);
 
     await _tap(tester, 'checkin-confirm');
     await _tap(tester, 'checkin-next');

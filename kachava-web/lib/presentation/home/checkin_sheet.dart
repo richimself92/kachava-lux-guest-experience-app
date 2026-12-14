@@ -157,7 +157,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
     return [
       Text(_l10n.yourStay, style: KachavaTheme.display(18)),
       const SizedBox(height: 8),
-      Text(_stay.villaName,
+      Text(_stay.villaTitle,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
       if (_stay.datesLabel.isNotEmpty) Text(_stay.datesLabel),
       if (party.isNotEmpty) Text(party),
