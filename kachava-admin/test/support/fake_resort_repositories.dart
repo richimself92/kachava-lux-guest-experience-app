@@ -46,6 +46,10 @@ class FakeSettingsRepository implements AdminSettingsRepository {
       ..._pmsJson(),
       ...(patch.toJson()['pms'] as Map),
       if (patch.vpoRule case final rule?) 'vpoRule': _normalized(rule),
+      if (patch.agencyRule case final rule?)
+        'agencyRule': {
+          'sourceNames': {for (final n in rule.sourceNames) n.trim()}.toList()
+        },
     };
     return stored = AdminSettings.fromJson({...stored.toJson(), 'pms': pms});
   }
@@ -68,6 +72,7 @@ class FakeSettingsRepository implements AdminSettingsRepository {
       'configured': p.configured,
       'checkEveryMinutes': p.checkEveryMinutes,
       'vpoRule': p.vpoRule.toJson(),
+      'agencyRule': p.agencyRule.toJson(),
     };
   }
 }

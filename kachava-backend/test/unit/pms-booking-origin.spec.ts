@@ -24,6 +24,27 @@ describe('bookingOriginOf (where a Cloudbeds reservation came from)', () => {
   });
 });
 
+describe('bookingOriginOf with marketing agency sources (Settings › Cloudbeds)', () => {
+  const agencies = new Set(['SAIL']);
+
+  it.each([
+    ['an internal source', { sourceID: 's-7', sourceName: 'SAIL' }],
+    ['a third-party source', { sourceID: 'ss-12-1', sourceName: 'Sail' }],
+    ['spacing and case aside', { sourceID: 's-7', sourceName: '  sail ' }],
+  ])('test_%s_listedAsAnAgency_isTheAgencyByName', (_label, raw) => {
+    expect(bookingOriginOf(raw, 'STANDARD', agencies)).toEqual({ channel: 'AGENCY', label: raw.sourceName.trim() });
+  });
+
+  it('test_vpoStillWins_overAnAgency', () => {
+    expect(bookingOriginOf({ sourceID: 's-7', sourceName: 'SAIL' }, 'VPO', agencies)).toEqual({ channel: 'VPO', label: 'Landing VPO' });
+  });
+
+  it('test_unlistedSources_keepTheirChannel', () => {
+    expect(bookingOriginOf({ sourceID: 's-2', sourceName: 'Walk-In' }, 'STANDARD', agencies)).toEqual({ channel: 'DIRECT', label: 'Walk-In' });
+    expect(bookingOriginOf({ sourceID: 's-7', sourceName: 'SAIL' }, 'STANDARD')).toEqual({ channel: 'DIRECT', label: 'SAIL' });
+  });
+});
+
 describe('stayOriginOf (the origin shown for a stay)', () => {
   it('test_manualStay_isKachavaManual', () => {
     expect(stayOriginOf(stayFixture())).toEqual({ channel: 'MANUAL', label: 'Kachava' });

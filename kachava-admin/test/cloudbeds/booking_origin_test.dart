@@ -22,6 +22,7 @@ void main() {
       'OTA': BookingChannel.ota,
       'WEBSITE': BookingChannel.website,
       'VPO': BookingChannel.vpo,
+      'AGENCY': BookingChannel.agency,
       'DIRECT': BookingChannel.direct,
       'MANUAL': BookingChannel.manual,
     };
@@ -106,6 +107,8 @@ void main() {
       expect(
           es.short(o(BookingChannel.direct, 'Walk-In')), 'Walk-In · Directo');
       expect(en.short(o(BookingChannel.manual, 'Kachava')), 'Kachava (manual)');
+      expect(en.short(o(BookingChannel.agency, 'SAIL')), 'SAIL · Agency');
+      expect(es.short(o(BookingChannel.agency, 'SAIL')), 'SAIL · Agencia');
       expect(en.short(null), '—');
     });
 
@@ -122,6 +125,7 @@ void main() {
       expect(en.short(o(BookingChannel.website, '')), 'kachavalux.com');
       expect(en.short(o(BookingChannel.manual, '')), 'Kachava (manual)');
       expect(en.short(o(BookingChannel.ota, '')), 'OTA');
+      expect(es.short(o(BookingChannel.agency, '')), 'Agencia');
     });
 
     test('source falls back to sourceName, then a dash', () {

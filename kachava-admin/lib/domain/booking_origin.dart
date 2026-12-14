@@ -11,6 +11,9 @@ enum BookingChannel {
   /// The VPO landing (promo code `KACHAVAVPO`).
   vpo('VPO'),
 
+  /// A marketing agency: a Cloudbeds source listed in Settings › Cloudbeds.
+  agency('AGENCY'),
+
   /// A direct Cloudbeds source (Walk-In, Phone, Email, Courtesy).
   direct('DIRECT'),
 

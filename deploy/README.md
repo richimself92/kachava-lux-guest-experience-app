@@ -89,6 +89,8 @@ Each step needs the owner's approval. The migration is a dry run unless `--apply
    cd kachava-backend
    npm run migrate:reservation-sources -- --project <prod> --rebuild-entitlements
    ```
+   Before it, in Settings › Cloudbeds › Marketing agencies, list the agency sources ("SAIL") so the
+   next full sync (06:00) moves their stays to Marketing agency.
 4. Apply the same command with `--apply --allow-production`. It is idempotent: a second dry run
    reports nothing left.
    - Departed stays keep their inclusions.

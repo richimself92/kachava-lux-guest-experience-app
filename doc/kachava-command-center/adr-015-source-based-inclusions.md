@@ -21,12 +21,14 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
   plan keeps working.
 - **Mapping from Cloudbeds** (`sourceFromOrigin`):
   - the VPO landing rate gives `DIRECT_VPO`;
+  - a source listed in Settings › Cloudbeds › Marketing agencies (e.g. "SAIL") gives the `AGENCY`
+    origin and `MARKETING_AGENCY`, named after the source (phase 5);
   - `ss-` sources give `OTA`, with the channel read from the source name;
   - the booking engine (`s-1`) gives `DIRECT_STANDARD`;
   - any other source (phone, email, walk-in) or no source gives `DIRECT_STANDARD` with
     `needsReview: true`, because it may be an agency.
 
-  Agencies are set by staff until it is confirmed how Cloudbeds labels them. A source set by staff
+  A source set by staff
   (`setByStaff`) is never overwritten by the sync.
 - **Inclusions stay data.** `PackageInclusion.source` replaces `ratePlan` on each catalog service, and
   keeps quantity, `perNight`, `itemId` and the golf-or-massage `choiceGroup`. The Command Center will
@@ -40,7 +42,8 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
     INCLUDED, so they need no source rule.
   - **OTA and MARKETING_AGENCY:** daily breakfast (decision A).
   - **No standard airport transfer for any source** (decision B).
-  - **DIRECT_VPO:** 1× luxury round trip, daily breakfast, 1× yacht, 1× Fire & Gather, and 2 golf
+  - **DIRECT_VPO:** 1 round-trip transfer of the guest's choice (`VPO_TRANSFER`: luxury, SUV or
+    Hiace; owner, 2026-12-14), daily breakfast, 1× yacht, 1× Fire & Gather, and 2 golf
     rounds OR 2 × 60-min massages.
   - **Everything else is an extra for every source**, local transportation included.
 - **Guest-safe:** the guest stay view adds `reservationSource` and `experienceMode`
@@ -94,9 +97,15 @@ codebase (landing, vpo.kachavalux.com, Master Branding).
      prints each guest link. It is a dry run unless `--apply` and refuses any non-local API.
    - **Runbook:** the production order is in `deploy/README.md`, under "Inclusions by reservation
      source".
-   - **Open data question:** VPO stays get two transfer rows, "Luxury Round-Trip Airport
-     Transportation" (provisioner) and "Private Transportation" (the `VPO_TRANSFER` choice of SUV
-     or Hiace, set by the team). The owner decides which one VPO includes.
+5. **Transfer choice and agency sources** (built on `feat/vpo-transfer-choice-agency-sources`):
+   - **One VPO transfer, three options:** the owner chose both transfers, only one to pick. The
+     luxury round trip joins the `VPO_TRANSFER` choice group (option `LUXURY`) next to the team's
+     SUV and Hiace, so using one leaves the others at zero. The guest sees one "or" row.
+   - **Agencies from Cloudbeds:** marketing agency bookings arrive with their own Cloudbeds source
+     (Juan: "SAIL"). Staff list those source names in Settings › Cloudbeds › Marketing agencies
+     (`settings.pms.agencyRule.sourceNames`, up to 20, case and spacing aside). VPO still wins.
+     Reservations show the origin "SAIL · Agency" and filter by it. Stays already linked move to
+     `MARKETING_AGENCY` on their next sync unless staff set their source.
 
 ## Consequences
 - The deployed Command Center still sends and reads `ratePlan` inclusions. Ship phase 2 together with

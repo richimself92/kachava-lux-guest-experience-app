@@ -28,7 +28,8 @@ export const TRANSPORTATION_SERVICES: ProvisionedService[] = [
     name: ['Luxury Round-Trip Airport Transportation', 'Transporte redondo de lujo al aeropuerto'],
     short: ['Included with the VPO package; an upgrade on other stays', 'Incluido en el paquete VPO; mejora con cargo en otras estancias'],
   }, { ...transport, usageType: 'TRIP', pricing: onRequest(), availability: { offeredWhen: 'BOTH', minLeadHours: 24 },
-    transport: AIRPORTS, packageInclusions: [inclusion('DIRECT_VPO', 1)] }),
+    // VPO includes one transfer: this or a private vehicle the team lists in the same choice group.
+    transport: AIRPORTS, packageInclusions: [inclusion('DIRECT_VPO', 1, { choiceGroup: 'VPO_TRANSFER', choiceOption: 'LUXURY' })] }),
   service({
     key: 'local-transportation', aliases: ['Private local transport'], order: 30,
     name: ['Local Transportation & Rentals', 'Transporte local y rentas'],

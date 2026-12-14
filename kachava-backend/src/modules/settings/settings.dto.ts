@@ -59,6 +59,15 @@ export class VpoRuleDto {
   promoCodes!: string[];
 }
 
+/** Cloudbeds source names that are marketing agencies (replaces the list). */
+export class AgencyRuleDto {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(SHORT_TEXT_MAX, { each: true })
+  sourceNames!: string[];
+}
+
 /** Staff-editable Cloudbeds options; the last-sync fields and `configured` are read-only. */
 export class UpdatePmsSettingsDto {
   @IsOptional()
@@ -73,6 +82,11 @@ export class UpdatePmsSettingsDto {
   @ValidateNested()
   @Type(() => VpoRuleDto)
   vpoRule?: VpoRuleDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AgencyRuleDto)
+  agencyRule?: AgencyRuleDto;
 }
 
 

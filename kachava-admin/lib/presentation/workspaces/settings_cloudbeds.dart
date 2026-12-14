@@ -7,13 +7,15 @@ import '../../core/theme/kachava_tokens.dart';
 import '../../domain/pms.dart';
 import '../components/components.dart';
 import '../operations/ops_fields.dart';
+import 'settings_cloudbeds_agency.dart';
 import 'settings_cloudbeds_vpo.dart';
 
 /// Settings › Cloudbeds: auto-sync switch and frequency (each change is one
 /// `PATCH /admin/settings {pms}`; the UI shows only server-confirmed
 /// values; frequencies below the server check `checkEveryMinutes` are not
 /// offered, and a single option is plain text), the VPO rule
-/// ([SettingsVpoRuleEditor]), the last sync in resort time, its status and
+/// ([SettingsVpoRuleEditor]), the marketing agency sources
+/// ([SettingsAgencyRuleEditor]), the last sync in resort time, its status and
 /// error, and the connection ("Connected" / "No API key").
 class SettingsCloudbedsSection extends StatefulWidget {
   const SettingsCloudbedsSection({
@@ -46,7 +48,10 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
   }
 
   Future<void> _save(
-      {bool? autoSync, int? intervalMinutes, VpoRule? vpoRule}) async {
+      {bool? autoSync,
+      int? intervalMinutes,
+      VpoRule? vpoRule,
+      AgencyRule? agencyRule}) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _saving = true);
     try {
@@ -54,6 +59,7 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
         autoSync: autoSync ?? _pms.autoSync,
         intervalMinutes: intervalMinutes ?? _interval,
         vpoRule: vpoRule,
+        agencyRule: agencyRule,
       ));
       showAdminToastOn(messenger, _s.saved);
     } catch (error) {
@@ -83,6 +89,7 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
                   _autoSync(),
                   _frequency(),
                   _vpoRule(),
+                  _agencyRule(),
                   ..._facts(),
                 ],
               ),
@@ -147,6 +154,17 @@ class _SettingsCloudbedsSectionState extends State<SettingsCloudbedsSection> {
       rule: rule,
       enabled: !_saving,
       onSave: (next) => _save(vpoRule: next),
+      isEs: widget.isEs,
+    );
+  }
+
+  Widget _agencyRule() {
+    final rule = _pms.agencyRule;
+    return SettingsAgencyRuleEditor(
+      key: ValueKey('pms-agency-${rule.toJson()}'),
+      rule: rule,
+      enabled: !_saving,
+      onSave: (next) => _save(agencyRule: next),
       isEs: widget.isEs,
     );
   }

@@ -25,6 +25,7 @@ class BookingOriginCell extends StatelessWidget {
         BookingChannel.ota => Icons.travel_explore,
         BookingChannel.website => Icons.language,
         BookingChannel.vpo => Icons.local_offer_outlined,
+        BookingChannel.agency => Icons.campaign_outlined,
         BookingChannel.direct => Icons.storefront_outlined,
         BookingChannel.manual => Icons.edit_outlined,
       };

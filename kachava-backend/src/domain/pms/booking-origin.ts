@@ -3,10 +3,11 @@ import { StayAggregate } from '../models/domain.models';
 
 /**
  * Where a reservation came from: an OTA (Expedia, Booking.com…), the www.kachavalux.com booking
- * engine, the VPO landing (rates of the KACHAVAVPO promo code), another Cloudbeds source (walk-in,
- * phone, email, courtesy) or, for stays only, a stay created by hand in Kachava.
+ * engine, the VPO landing (rates of the KACHAVAVPO promo code), a marketing agency (a Cloudbeds
+ * source staff list in Settings), another Cloudbeds source (walk-in, phone, email, courtesy) or,
+ * for stays only, a stay created by hand in Kachava.
  */
-export const BOOKING_CHANNELS = ['OTA', 'WEBSITE', 'VPO', 'DIRECT', 'MANUAL'] as const;
+export const BOOKING_CHANNELS = ['OTA', 'WEBSITE', 'VPO', 'AGENCY', 'DIRECT', 'MANUAL'] as const;
 export type BookingChannel = (typeof BOOKING_CHANNELS)[number];
 export type PmsBookingChannel = Exclude<BookingChannel, 'MANUAL'>;
 
@@ -23,17 +24,27 @@ export const WEBSITE_LABEL = 'kachavalux.com';
 export const VPO_LABEL = 'Landing VPO';
 export const MANUAL_LABEL = 'Kachava';
 
-/** The VPO package wins over the source; null when Cloudbeds sent no source. */
+/** Case and spacing never decide a Cloudbeds name match (rate plans, agency sources). */
+export function sourceNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
+/**
+ * The VPO package wins over the source, then a listed agency source (`agencySourceNames`, keyed
+ * with `sourceNameKey`); null when Cloudbeds sent no source.
+ */
 export function bookingOriginOf(
   raw: { sourceID?: string | null; sourceName?: string | null },
   ratePlan: RatePlan,
+  agencySourceNames: ReadonlySet<string> = new Set(),
 ): BookingOrigin<PmsBookingChannel> | null {
   if (ratePlan === 'VPO') return { channel: 'VPO', label: VPO_LABEL };
+  const name = raw.sourceName?.trim();
+  if (name && agencySourceNames.has(sourceNameKey(name))) return { channel: 'AGENCY', label: name };
   const sourceId = raw.sourceID?.trim();
   if (!sourceId) return null;
   if (sourceId === BOOKING_ENGINE_SOURCE_ID) return { channel: 'WEBSITE', label: WEBSITE_LABEL };
-  const label = raw.sourceName?.trim() || sourceId;
-  return { channel: sourceId.startsWith(OTA_SOURCE_PREFIX) ? 'OTA' : 'DIRECT', label };
+  return { channel: sourceId.startsWith(OTA_SOURCE_PREFIX) ? 'OTA' : 'DIRECT', label: name || sourceId };
 }
 
 /** Manual stays are Kachava's; a linked stay not re-synced since origins exist is null. */

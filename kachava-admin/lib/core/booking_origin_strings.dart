@@ -11,17 +11,21 @@ class BookingOriginStrings {
   String get origin => _t('Origin', 'Origen');
   String get info => _t(
       'OTA: Expedia, Booking.com… · Website: kachavalux.com engine · '
-          'VPO: landing with code KACHAVAVPO · Direct: walk-in, phone, email '
-          'or courtesy in Cloudbeds · Manual: created in Kachava.',
+          'VPO: landing with code KACHAVAVPO · Agency: a marketing agency '
+          'source listed in Settings › Cloudbeds · Direct: walk-in, phone, '
+          'email or courtesy in Cloudbeds · Manual: created in Kachava.',
       'OTA: Expedia, Booking.com… · Sitio web: motor de kachavalux.com · '
-          'VPO: landing con código KACHAVAVPO · Directo: walk-in, teléfono, '
-          'correo o cortesía en Cloudbeds · Manual: creada en Kachava.');
+          'VPO: landing con código KACHAVAVPO · Agencia: fuente de agencia '
+          'de marketing listada en Settings › Cloudbeds · Directo: walk-in, '
+          'teléfono, correo o cortesía en Cloudbeds · Manual: creada en '
+          'Kachava.');
 
   /// Filter option names.
   String channel(BookingChannel c) => switch (c) {
         BookingChannel.ota => 'OTA',
         BookingChannel.website => _t('Website', 'Sitio web'),
         BookingChannel.vpo => 'VPO',
+        BookingChannel.agency => _t('Agency', 'Agencia'),
         BookingChannel.direct => _t('Direct', 'Directo'),
         BookingChannel.manual => 'Manual',
       };
@@ -42,6 +46,7 @@ class BookingOriginStrings {
     final label = o.label.isNotEmpty ? o.label : _defaultLabel(o.channel);
     return switch (o.channel) {
       BookingChannel.ota ||
+      BookingChannel.agency ||
       BookingChannel.direct =>
         label.isEmpty ? channel(o.channel) : tagged(label, channel(o.channel)),
       BookingChannel.manual => '$label (manual)',
@@ -53,6 +58,9 @@ class BookingOriginStrings {
         BookingChannel.website => 'kachavalux.com',
         BookingChannel.vpo => 'Landing VPO',
         BookingChannel.manual => 'Kachava',
-        BookingChannel.ota || BookingChannel.direct => '',
+        BookingChannel.ota ||
+        BookingChannel.agency ||
+        BookingChannel.direct =>
+          '',
       };
 }

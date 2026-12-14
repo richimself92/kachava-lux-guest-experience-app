@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { pmsSchedulerEveryMinutes } from '../../common/config/pms-scheduler';
 import { BusinessRuleError } from '../../domain/domain-errors';
 import { ResortSettings } from '../../domain/models/resort-config.models';
-import { normalizeVpoRule, PmsSettingsView } from '../../domain/pms/pms.models';
+import { normalizeAgencyRule, normalizeVpoRule, PmsSettingsView } from '../../domain/pms/pms.models';
 import { PMS_RESERVATIONS_PORT, PmsReservationsPort } from '../../domain/ports/pms.ports';
 import {
   SETTINGS_REPOSITORY_PORT,
@@ -27,7 +27,7 @@ export class SettingsService {
   }
 
   /**
-   * Shallow merge; `pms` merges only `autoSync` / `intervalMinutes` / `vpoRule` into the stored block
+   * Shallow merge; `pms` merges only `autoSync` / `intervalMinutes` / `vpoRule` / `agencyRule` into the stored block
    * (400 when the interval is shorter than the Scheduler check).
    */
   async update(dto: UpdateSettingsDto, actor: string): Promise<ResortSettingsView> {
@@ -45,7 +45,11 @@ export class SettingsService {
     const updated = await this.settings.update((current) => ({
       ...current,
       ...patch,
-      pms: { ...current.pms, ...definedFields({ ...pmsPatch, vpoRule: pmsPatch?.vpoRule && normalizeVpoRule(pmsPatch.vpoRule) }) },
+      pms: { ...current.pms, ...definedFields({
+        ...pmsPatch,
+        vpoRule: pmsPatch?.vpoRule && normalizeVpoRule(pmsPatch.vpoRule),
+        agencyRule: pmsPatch?.agencyRule && normalizeAgencyRule(pmsPatch.agencyRule),
+      }) },
       updatedAt: new Date().toISOString(),
       updatedBy: actor,
     }));
@@ -54,10 +58,13 @@ export class SettingsService {
 
   private toView(settings: ResortSettings): ResortSettingsView {
     const checkEveryMinutes = pmsSchedulerEveryMinutes();
-    const { vpoRateIds: _internal, vpoRule, ...pms } = settings.pms;
+    const { vpoRateIds: _internal, vpoRule, agencyRule, ...pms } = settings.pms;
     return {
       ...settings,
-      pms: { ...pms, vpoRule: normalizeVpoRule(vpoRule), configured: this.pms.isConfigured(), checkEveryMinutes },
+      pms: {
+        ...pms, vpoRule: normalizeVpoRule(vpoRule), agencyRule: normalizeAgencyRule(agencyRule),
+        configured: this.pms.isConfigured(), checkEveryMinutes,
+      },
     };
   }
 }

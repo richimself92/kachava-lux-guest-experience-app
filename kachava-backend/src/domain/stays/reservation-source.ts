@@ -48,6 +48,7 @@ export function sourceFromOrigin(origin: BookingOrigin | null): StaySource {
   switch (origin?.channel) {
     case 'VPO': return sourceOf('DIRECT_VPO');
     case 'OTA': return sourceOf('OTA', { otaChannel: otaChannelOf(origin.label) });
+    case 'AGENCY': return sourceOf('MARKETING_AGENCY', { agencyName: origin.label });
     case 'WEBSITE': return sourceOf('DIRECT_STANDARD');
     case 'MANUAL': return sourceOf('DIRECT_STANDARD');
     default: return sourceOf('DIRECT_STANDARD', { needsReview: true });
