@@ -1,4 +1,5 @@
 import { GuestTransferOptionsView, toGuestTransferOptions } from '../../domain/trips/trip-views';
+import { toGuestPetPolicy } from '../../domain/stays/guest-extras';
 import { GuestPortalView, toGuestPortalView } from '../../domain/portal/portal-view';
 import {
   Inject,
@@ -114,6 +115,7 @@ export class GuestStaysController {
     villa: GuestVillaView;
     checkInOptions: GuestCheckInOptionsView;
     transferOptions: GuestTransferOptionsView;
+    petPolicy: ReturnType<typeof toGuestPetPolicy>;
     portal: GuestPortalView;
     realtime: GuestRealtimeChannels;
   }> {
@@ -125,6 +127,7 @@ export class GuestStaysController {
     const portal = toGuestPortalView(settings, urlOf);
     return {
       ...view, villa, checkInOptions, portal, transferOptions: toGuestTransferOptions(settings),
+      petPolicy: toGuestPetPolicy(settings.stayPolicies),
       realtime: guestRealtimeChannels(await this.realtime.ensureStayChannel(stay)),
     };
   }

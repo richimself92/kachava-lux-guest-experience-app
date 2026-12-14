@@ -262,7 +262,8 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
     }
     final incomplete = switch (_page) {
       1 => !_celebration.isComplete,
-      2 => !_pets.isComplete,
+      2 => !_pets.isComplete ||
+          !_pets.fits(widget.controller.stay?.petPolicy),
       0 => false,
       _ => missingAnswers(
               bookingQuestions(widget.services[_page - _ownPages].questions),
@@ -350,6 +351,7 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
                   PetsFields(
                     l10n: l10n,
                     draft: _pets,
+                    policy: widget.controller.stay?.petPolicy,
                     showIssues: _showIssues,
                     update: setState,
                   ),

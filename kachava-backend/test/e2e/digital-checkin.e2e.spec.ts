@@ -226,6 +226,20 @@ describe('Digital villa check-in, release waiver and express check-out', () => {
     );
   });
 
+  it('test_guestView_publishesThePetPolicy_onlyWhenSet', async () => {
+    expect((await request(t.server()).get(guest)).body.data.petPolicy).toBeNull();
+    await settings({
+      stayPolicies: {
+        quietHoursStart: '23:00', quietHoursEnd: '07:00', maxPets: 2, petsMaxCombinedLbs: 20, smokingAllowed: false,
+        eventsOnRequest: true, securityDepositUsdPerNight: 300, securityDepositMaxNights: 4, serviceFeePercent: 5,
+        vatPercent: 16, lodgingTaxPercent: 3, sanitationFeeUsdPerPerson: 4,
+      },
+    });
+    const view = (await request(t.server()).get(guest)).body.data;
+    expect(view.petPolicy).toEqual({ maxPets: 2, maxCombinedLbs: 20 });
+    expect(view.stayPolicies).toBeUndefined();
+  });
+
   it('test_guestView_publishesTheCheckInOptions_withoutPrivatePaths', async () => {
     await settings({ requireReleaseWaiver: true, releaseWaiverText: { en: 'Waiver', es: 'Exención' } });
     const view = (await request(t.server()).get(guest)).body.data;

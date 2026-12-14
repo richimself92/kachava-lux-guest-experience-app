@@ -1,4 +1,5 @@
 import 'catalog.dart';
+import 'guest_extras.dart';
 import 'json_read.dart';
 import 'portal_content.dart';
 import 'realtime_channels.dart';
@@ -314,6 +315,7 @@ class GuestStay {
     this.portal = const PortalContent(),
     this.checkInFlow = const StayCheckIn(),
     this.transferOptions = const TransferOptions(),
+    this.petPolicy,
     this.villaBedrooms,
     this.celebration = const {},
     this.pets = const {},
@@ -374,6 +376,7 @@ class GuestStay {
       portal: PortalContent.fromJson(json['portal']),
       checkInFlow: StayCheckIn.fromJson(json),
       transferOptions: TransferOptions.fromJson(json['transferOptions']),
+      petPolicy: PetPolicy.fromJson(json['petPolicy']),
       villaBedrooms: asInt(asJson(json['villa'])['bedrooms']),
       celebration: asJson(personalization['celebration']),
       pets: asJson(personalization['pets']),
@@ -442,6 +445,9 @@ class GuestStay {
 
   /// Villa category label set by staff (e.g. "Private 3-Bedroom Villa").
   final String villaCategory;
+
+  /// The resort's pet limit (null = none set).
+  final PetPolicy? petPolicy;
 
   /// How the guest knows the villa: its name (category, e.g. "Villa Náay —
   /// Dream") rather than its number; the number only when no name is set.

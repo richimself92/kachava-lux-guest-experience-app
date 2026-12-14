@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/l10n.dart';
+import '../../core/theme/kachava_colors.dart';
 import '../../domain/forms.dart';
 import '../../domain/guest_extras.dart';
 import 'form_scaffold.dart';
@@ -88,13 +89,15 @@ class PetsFields extends StatelessWidget {
     required this.draft,
     required this.showIssues,
     required this.update,
+    this.policy,
   });
 
-  /// More than the policy allows is refused by the server with its reason.
+  /// Without a resort policy; the server still refuses more than it allows.
   static const int maxCards = 4;
 
   final L10n l10n;
   final PetsDraft draft;
+  final PetPolicy? policy;
   final bool showIssues;
   final void Function(VoidCallback change) update;
 
@@ -109,6 +112,10 @@ class PetsFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.petsQuestion, style: Theme.of(context).textTheme.titleMedium),
+        if (policy != null)
+          Text(l10n.petPolicy(policy!.maxPets, policy!.maxCombinedLbs),
+              key: const Key('pets-policy'),
+              style: const TextStyle(fontSize: 14, color: KachavaColors.muted)),
         const SizedBox(height: 8),
         SegmentedButton<bool>(
           key: const Key('pets-travelling'),
@@ -127,7 +134,9 @@ class PetsFields extends StatelessWidget {
         if (draft.travelling == true) ...[
           const SizedBox(height: 12),
           for (var i = 0; i < draft.pets.length; i++) _pet(context, i),
-          if (draft.pets.length < maxCards)
+          if (showIssues && !draft.fits(policy))
+            IssueText(l10n.petsOverLimit(policy!.maxCombinedLbs)),
+          if (draft.pets.length < (policy?.maxPets ?? maxCards))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(

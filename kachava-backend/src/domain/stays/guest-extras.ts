@@ -63,6 +63,11 @@ export function assertPetsFitPolicy(pets: GuestPets, policy: Pick<StayPolicies, 
   }
 }
 
+/** What the guest app shows before pets are sent (null = the resort set no limit). */
+export function toGuestPetPolicy(policy: Pick<StayPolicies, 'maxPets' | 'petsMaxCombinedLbs'> | null) {
+  return policy ? { maxPets: policy.maxPets, maxCombinedLbs: policy.petsMaxCombinedLbs } : null;
+}
+
 const words = (code: string) => code.charAt(0) + code.slice(1).toLowerCase();
 
 /** Staff line: "Birthday · 2026-12-20 · for Ana · Chocolate cake" ('' when none). */

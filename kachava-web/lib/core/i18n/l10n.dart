@@ -211,6 +211,13 @@ class L10n {
   String get remove => _t('Remove', 'Quitar');
   String get petWeight => _t('Weight (lb)', 'Peso (lb)');
   String get addPet => _t('Add pet', 'Agregar mascota');
+  String petPolicy(int max, double lbs) => _t(
+      'Up to $max pets · ${_lbs(lbs)} lb combined',
+      'Hasta $max mascotas · ${_lbs(lbs)} lb en total');
+  String petsOverLimit(double lbs) => _t('Over ${_lbs(lbs)} lb combined',
+      'Más de ${_lbs(lbs)} lb en total');
+  static String _lbs(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
   String get petsInfo => _t('House pet rules apply; your Resort Host confirms.',
       'Aplican las reglas de mascotas; tu Resort Host confirma.');
   String get no => _t('No', 'No');

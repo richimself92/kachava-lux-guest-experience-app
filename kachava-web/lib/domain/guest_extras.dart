@@ -75,11 +75,46 @@ class PetDraft {
       name.trim().isNotEmpty && weightLbs != null && weightLbs! > 0;
 }
 
+/// The resort's pet limit, as published to the guest (null = no limit set).
+class PetPolicy {
+  const PetPolicy({required this.maxPets, required this.maxCombinedLbs});
+
+  static PetPolicy? fromJson(Object? raw) {
+    final json = asJson(raw);
+    final max = asInt(json['maxPets']);
+    final lbs = (json['maxCombinedLbs'] as num?)?.toDouble();
+    if (max == null || lbs == null) return null;
+    return PetPolicy(maxPets: max, maxCombinedLbs: lbs);
+  }
+
+  final int maxPets;
+  final double maxCombinedLbs;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PetPolicy &&
+      other.maxPets == maxPets &&
+      other.maxCombinedLbs == maxCombinedLbs;
+
+  @override
+  int get hashCode => Object.hash(maxPets, maxCombinedLbs);
+}
+
 class PetsDraft {
   /// null until the guest answers "Traveling with pets?".
   bool? travelling;
   List<PetDraft> pets = [];
   String note = '';
+
+  double get combinedLbs =>
+      pets.fold(0, (sum, p) => sum + (p.weightLbs ?? 0));
+
+  /// Within the resort's limit (always true without a policy).
+  bool fits(PetPolicy? policy) =>
+      policy == null ||
+      travelling != true ||
+      (pets.length <= policy.maxPets &&
+          combinedLbs <= policy.maxCombinedLbs);
 
   bool get isComplete =>
       travelling == false ||
