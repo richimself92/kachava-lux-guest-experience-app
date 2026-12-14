@@ -19,7 +19,10 @@ node -e '
     if (missing.length) throw new Error(`${file} is missing: ${missing.join(", ")}`);
   };
   check(process.argv[1] + "/kachava-web/config/prod.json", required);
-  check(process.argv[1] + "/kachava-admin/config/prod.json", [...required, "ADMIN_STAFF_EMAIL"]);
+  // Silent mode signs in as ADMIN_STAFF_EMAIL; Microsoft mode (ADR-014) needs the tenant instead.
+  const admin = JSON.parse(fs.readFileSync(process.argv[1] + "/kachava-admin/config/prod.json", "utf8"));
+  const adminKeys = admin.ADMIN_AUTH_MODE === "microsoft" ? ["MICROSOFT_TENANT_ID"] : ["ADMIN_STAFF_EMAIL"];
+  check(process.argv[1] + "/kachava-admin/config/prod.json", [...required, ...adminKeys]);
 ' "${REPO_ROOT}"
 
 echo "==> [1/4] Ensuring Firebase Hosting sites exist in project ${PROJECT_ID}..."
