@@ -360,16 +360,18 @@ describe('Master Branding Provisioner', () => {
     });
   });
 
-  it('test_prestockingRows_upsertIntoTheStockingService', async () => {
-    const rows = [
-      { sku: 'PS-WATER', name: { en: 'Water', es: 'Agua' }, category: 'Drinks', priceUSD: 4, order: 1 },
-      { sku: 'PS-COFFEE', name: { en: 'Coffee', es: 'Café' }, category: 'Pantry', priceUSD: 12, order: 2 },
-    ];
-    const report = await provisioner.run({ apply: true, prestocking: rows });
+  it('test_theOfficialPrestockingCatalog_isProvisioned_onRequest_withoutPrices', async () => {
+    const report = await provisioner.run({ apply: true });
 
     const stocking = (await allServices()).find((s) => s.kind === 'VILLA_STOCKING')!;
-    const items = await get(`/services/${stocking.id}/items`);
-    expect(items.map((i: any) => i.sku).sort()).toEqual(['PS-COFFEE', 'PS-WATER']);
-    expect(report.items.created).toBeGreaterThanOrEqual(2);
+    expect(stocking.pricing).toMatchObject({ mode: 'ON_REQUEST', chargeToFolio: false });
+    expect(stocking.questions.map((q: any) => q.id)).toEqual(['substitution', 'special_requests']);
+    const items = [
+      ...(await get(`/services/${stocking.id}/items?pageSize=100&page=1`)),
+      ...(await get(`/services/${stocking.id}/items?pageSize=100&page=2`)),
+    ];
+    expect(items).toHaveLength(126);
+    expect(items.every((i: any) => i.priceUSD === null)).toBe(true);
+    expect(report.items.created).toBeGreaterThanOrEqual(126);
   });
 });

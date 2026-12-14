@@ -5,6 +5,8 @@ import { assertValidService } from '../../src/domain/catalog/catalog-rules';
 import { CatalogItem, CatalogService } from '../../src/domain/catalog/catalog.models';
 import { assertValidItem } from '../../src/domain/catalog/item-rules';
 import { Villa } from '../../src/domain/models/resort-config.models';
+import { PRESTOCKING_CATEGORIES, PRESTOCKING_ITEMS } from '../../src/provisioning/branding/prestocking-official.data';
+import { AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from '../../src/provisioning/branding/in-villa-items.data';
 import { CreateItemDto } from '../../src/modules/catalog/dto/item.dto';
 import { CreateServiceDto } from '../../src/modules/catalog/dto/service.dto';
 import { UpdateSettingsDto } from '../../src/modules/settings/settings.dto';
@@ -377,5 +379,55 @@ describe('Branding plan', () => {
     expect(() => parseProvisionArgs(['--project', 'demo', '--photos'])).toThrow(/Invalid argument --photos/);
     expect(() => parseProvisionArgs(['--project', 'demo', '--photos', '--apply'])).toThrow(/Invalid argument --photos/);
     expect(() => parseProvisionArgs(['--project', '--apply'])).toThrow(/Invalid argument --project/);
+  });
+});
+
+describe('Branding data: in-villa menus (2026-12-13)', () => {
+  it('test_luxBar_has the 25 official bottles at the Markup 200% USD prices', () => {
+    expect(LUX_BAR_ITEMS).toHaveLength(25);
+    expect(LUX_BAR_ITEMS.reduce((sum, i) => sum + (i.priceUSD ?? 0), 0)).toBeCloseTo(5327.87, 2);
+    expect(LUX_BAR_ITEMS.find((i) => i.name.en === 'Chivas Regal XV')?.priceUSD).toBe(150.11);
+    expect(new Set(LUX_BAR_ITEMS.map((i) => i.sku)).size).toBe(25);
+  });
+
+  it.each([...PILLOW_ITEMS, ...AROMA_ITEMS, ...LUX_BAR_ITEMS].map((i) => [i.sku, i] as const))(
+    'test_%s_isBilingual_andPassesTheAdminDto', (_sku, item) => {
+      expect(item.name.es.trim() && item.description?.es?.trim()).toBeTruthy();
+      if (item.category) expect(item.category).toMatch(/^[^|]+ \| [^|]+$/);
+      expect(errorsOf(CreateItemDto, item)).toEqual([]);
+    },
+  );
+
+  it('test_pillowAndAromaMenus_areTheOfficialNames', () => {
+    expect(PILLOW_ITEMS.map((i) => i.name.en)).toEqual(['Soft Embrace', 'Kachava Contour Memory Foam Pillow']);
+    expect(AROMA_ITEMS.map((i) => i.name.en)).toEqual(['Moon Ritual', 'Silent Jungle', 'Soft Dreams', 'Still Waters', 'Sacred Night']);
+  });
+});
+
+describe('Branding data: Villa Pre-Stocking official catalog (126 products, no prices)', () => {
+  const count = (category: string) => PRESTOCKING_ITEMS.filter((i) => i.category === category).length;
+
+  it('test_126Products_in11Categories_withTheOfficialCounts', () => {
+    expect(PRESTOCKING_ITEMS).toHaveLength(126);
+    expect(PRESTOCKING_CATEGORIES.map(count)).toEqual([12, 13, 11, 11, 12, 12, 13, 5, 4, 19, 14]);
+    expect(PRESTOCKING_ITEMS[0]).toMatchObject({ sku: 'PS-001', name: { en: 'Chocolate chip cookies' } });
+    expect(PRESTOCKING_ITEMS[125]).toMatchObject({ sku: 'PS-126', name: { en: 'Wet wipes' }, description: { en: 'Huggies Pure Clean' } });
+  });
+
+  it('test_noPrices_bilingual_andEveryItemPassesTheAdminDto', () => {
+    for (const item of PRESTOCKING_ITEMS) {
+      expect(item.priceUSD).toBeNull();
+      expect(item.name.es.trim() && item.description?.es?.trim()).toBeTruthy();
+      expect(item.category).toMatch(/^[^|]+ \| [^|]+$/);
+      expect(errorsOf(CreateItemDto, item)).toEqual([]);
+    }
+  });
+
+  it('test_theServiceIsQuotedOnRequest_withSubstitutionAndSpecialRequests', () => {
+    const entry = BRANDING_SERVICES.find((s) => s.key === 'villa-prestocking')!;
+    expect(entry.service.pricing).toMatchObject({ mode: 'ON_REQUEST', chargeToFolio: false });
+    expect(entry.service.pricing?.note?.es).toContain('enlace de pago seguro');
+    expect(entry.service.questions?.map((q) => q.id)).toEqual(['substitution', 'special_requests']);
+    expect(errorsOf(CreateServiceDto, { ...entry.service, status: 'DISABLED' })).toEqual([]);
   });
 });

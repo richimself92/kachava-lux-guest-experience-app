@@ -71,6 +71,9 @@ export class QuestionOptionDto {
 
   @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(10)
   minVillaBedrooms?: number | null;
+
+  @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => LongTextDto)
+  help?: LongTextDto | null;
 }
 
 export class QuestionConditionDto {
@@ -100,6 +103,9 @@ export class ServiceQuestionDto {
 
   @IsBoolean()
   required!: boolean;
+
+  @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => LongTextDto)
+  help?: LongTextDto | null;
 
   @IsOptional() @ValidateIf(notNull) @ValidateNested() @Type(() => QuestionConditionDto)
   showIf?: QuestionConditionDto | null;

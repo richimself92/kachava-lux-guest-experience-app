@@ -74,8 +74,10 @@ export class GuestBookingService {
     const lines = resolveOrderLines(service, items, requested);
     const now = new Date().toISOString();
     const consent = requested.length > 0 ? resolveOrderConsent(service, answers, now) : NOT_ASKED;
+    const questionAnswers = requested.length > 0 ? orderAnswers(service, answers.answers) : {};
     const snapshot = buildServiceSnapshot(service, lines, 1, now);
-    const orders = this.toLarderLines(stay, service, lines, snapshot).map((order) => ({ ...order, ...consent }));
+    const orders = this.toLarderLines(stay, service, lines, snapshot)
+      .map((order) => ({ ...order, ...consent, ...questionAnswers }));
     const charge = { title: service.name.en, chargeToFolio: service.pricing.chargeToFolio };
     const result = await this.stayRepo.replaceServiceOrder(stay.stayId, service.serviceId, orders, charge, () => ({
       ...this.alerts.buildAlert(stay, {
@@ -248,4 +250,17 @@ function withAnswerSummary(service: CatalogService, partySize: number, metadata:
   const problems = answerProblems(questions, partySize, answers, guestAnswers);
   if (problems.length > 0) throw new BusinessRuleError('Invalid answers', problems);
   return { ...metadata, answers, guestAnswers, answerSummary: answerSummary(questions, answers, guestAnswers) };
+}
+
+/**
+ * An order's answers to the service questions (booking-level only), validated like a booking's
+ * (422 with every problem) and copied on every line with their staff summary.
+ */
+function orderAnswers(service: CatalogService, raw: Record<string, unknown> | undefined) {
+  if ((service.questions ?? []).length === 0) return {};
+  const questions = (service.questions ?? []).filter((question) => !question.perGuest);
+  const answers = asAnswerMap(raw);
+  const problems = answerProblems(questions, 1, answers, []);
+  if (problems.length > 0) throw new BusinessRuleError('Invalid answers', problems);
+  return { answers, answerSummary: answerSummary(questions, answers, []) };
 }

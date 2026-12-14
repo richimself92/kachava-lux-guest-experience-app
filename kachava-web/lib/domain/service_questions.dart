@@ -21,10 +21,14 @@ enum QuestionType {
 }
 
 class QuestionOption {
-  const QuestionOption(this.id, this.label, {this.minVillaBedrooms});
+  const QuestionOption(this.id, this.label,
+      {this.minVillaBedrooms, this.help = LocalizedText.empty});
 
   final String id;
   final LocalizedText label;
+
+  /// One explanatory line under the option.
+  final LocalizedText help;
 
   /// Offered only in villas with at least this many bedrooms.
   final int? minVillaBedrooms;
@@ -40,6 +44,7 @@ class ServiceQuestion {
     this.required = false,
     this.showIfId,
     this.showIfEquals,
+    this.help = LocalizedText.empty,
   });
 
   factory ServiceQuestion.fromJson(Json json) {
@@ -51,12 +56,14 @@ class ServiceQuestion {
       options: [
         for (final o in asJsonList(json['options']))
           QuestionOption(asString(o['id']), LocalizedText.fromJson(o['label']),
-              minVillaBedrooms: asInt(o['minVillaBedrooms'])),
+              minVillaBedrooms: asInt(o['minVillaBedrooms']),
+              help: LocalizedText.fromJson(o['help'])),
       ],
       perGuest: json['perGuest'] == true,
       required: json['required'] == true,
       showIfId: asStringOrNull(showIf['questionId']),
       showIfEquals: asStringOrNull(showIf['equals']),
+      help: LocalizedText.fromJson(json['help']),
     );
   }
 
@@ -68,6 +75,9 @@ class ServiceQuestion {
   final bool required;
   final String? showIfId;
   final String? showIfEquals;
+
+  /// Helper text under the question.
+  final LocalizedText help;
 }
 
 typedef Answers = Map<String, Object?>;

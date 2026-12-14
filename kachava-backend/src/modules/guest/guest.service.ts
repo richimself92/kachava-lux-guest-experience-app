@@ -111,7 +111,7 @@ export class GuestService {
 
   updateServiceOrder(stay: StayAggregate, serviceId: string, dto: UpdateServiceOrderDto) {
     return this.bookingService.updateServiceOrder(stay, serviceId, dto.items, {
-      substitutionsAllowed: dto.substitutionsAllowed, termsAccepted: dto.termsAccepted,
+      substitutionsAllowed: dto.substitutionsAllowed, termsAccepted: dto.termsAccepted, answers: dto.answers,
     });
   }
 

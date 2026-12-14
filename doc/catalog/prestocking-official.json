@@ -1,0 +1,2108 @@
+{
+  "source": "Kachava Lux official pre-stocking catalog (owner, 2026-12-13). Generated from kachava-backend/src/provisioning/branding/prestocking-official.data.ts; edit that file, not this one.",
+  "service": {
+    "pricing": {
+      "mode": "ON_REQUEST",
+      "chargeToFolio": false,
+      "note": {
+        "en": "No payment is charged now. Your Resort Host will review your list, confirm the final total, and send you a secure payment link for your approval before stocking your villa.",
+        "es": "No se realiza ningún cargo en este momento. Tu Resort Host revisará tu lista, te confirmará el total final y te enviará un enlace de pago seguro para tu aprobación antes de abastecer tu villa."
+      }
+    },
+    "questions": [
+      {
+        "id": "substitution",
+        "type": "CHOICE",
+        "perGuest": false,
+        "required": true,
+        "showIf": null,
+        "label": {
+          "en": "Substitution preference",
+          "es": "Preferencia de sustitución"
+        },
+        "options": [
+          {
+            "id": "exact",
+            "label": {
+              "en": "Exact products only",
+              "es": "Solo productos exactos"
+            },
+            "help": {
+              "en": "Omit the item if it is unavailable.",
+              "es": "Omitir el artículo si no está disponible."
+            }
+          },
+          {
+            "id": "similar",
+            "label": {
+              "en": "Similar alternatives accepted",
+              "es": "Acepto alternativas similares"
+            },
+            "help": {
+              "en": "Accept an equivalent product.",
+              "es": "Aceptar un producto equivalente."
+            }
+          },
+          {
+            "id": "contact",
+            "label": {
+              "en": "Contact me first",
+              "es": "Contáctame primero"
+            },
+            "help": {
+              "en": "Contact the guest before making a substitution.",
+              "es": "Contactar al huésped antes de sustituir."
+            }
+          }
+        ]
+      },
+      {
+        "id": "special_requests",
+        "type": "TEXT",
+        "perGuest": false,
+        "required": false,
+        "showIf": null,
+        "options": [],
+        "label": {
+          "en": "Special requests",
+          "es": "Solicitudes especiales"
+        },
+        "help": {
+          "en": "Request products outside the catalog, specifying preferred brand, pack size, and quantity. Price confirmation is required. All medications are excluded.",
+          "es": "Solicita productos fuera del catálogo indicando marca, presentación y cantidad. Se requiere confirmación de precio. Todos los medicamentos están excluidos."
+        }
+      }
+    ]
+  },
+  "categories": [
+    "Snacks & Sweet Treats | Snacks y dulces",
+    "Bakery & Breakfast | Panadería y desayuno",
+    "Dairy & Eggs | Lácteos y huevo",
+    "Fresh Fruits | Frutas frescas",
+    "Fresh Vegetables | Verduras frescas",
+    "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+    "Pantry & Condiments | Despensa y condimentos",
+    "Gourmet Appetizers | Aperitivos gourmet",
+    "Ice Cream | Helados",
+    "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+    "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje"
+  ],
+  "items": [
+    {
+      "sku": "PS-001",
+      "order": 1,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Chocolate chip cookies",
+        "es": "Galletas con chispas de chocolate"
+      },
+      "description": {
+        "en": "Chips Ahoy! Original",
+        "es": "Chips Ahoy! Original"
+      }
+    },
+    {
+      "sku": "PS-002",
+      "order": 2,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Chocolate sandwich cookies",
+        "es": "Galletas sándwich de chocolate"
+      },
+      "description": {
+        "en": "Oreo Original",
+        "es": "Oreo Original"
+      }
+    },
+    {
+      "sku": "PS-003",
+      "order": 3,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Potato crisps",
+        "es": "Papas fritas"
+      },
+      "description": {
+        "en": "Pringles Original",
+        "es": "Pringles Original"
+      }
+    },
+    {
+      "sku": "PS-004",
+      "order": 4,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Nacho cheese tortilla chips",
+        "es": "Totopos sabor queso nacho"
+      },
+      "description": {
+        "en": "Doritos Nacho Cheese",
+        "es": "Doritos Nacho Cheese"
+      }
+    },
+    {
+      "sku": "PS-005",
+      "order": 5,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tortilla chips",
+        "es": "Totopos"
+      },
+      "description": {
+        "en": "Tostitos Original",
+        "es": "Tostitos Original"
+      }
+    },
+    {
+      "sku": "PS-006",
+      "order": 6,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Pretzels",
+        "es": "Pretzels"
+      },
+      "description": {
+        "en": "Snyder’s Mini Pretzels",
+        "es": "Snyder’s Mini Pretzels"
+      }
+    },
+    {
+      "sku": "PS-007",
+      "order": 7,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Crackers",
+        "es": "Galletas saladas"
+      },
+      "description": {
+        "en": "Ritz Original",
+        "es": "Ritz Original"
+      }
+    },
+    {
+      "sku": "PS-008",
+      "order": 8,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Popcorn",
+        "es": "Palomitas"
+      },
+      "description": {
+        "en": "ACT II Butter",
+        "es": "ACT II mantequilla"
+      }
+    },
+    {
+      "sku": "PS-009",
+      "order": 9,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mixed nuts",
+        "es": "Nueces mixtas"
+      },
+      "description": {
+        "en": "Nature’s Heart",
+        "es": "Nature’s Heart"
+      }
+    },
+    {
+      "sku": "PS-010",
+      "order": 10,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Pistachios",
+        "es": "Pistaches"
+      },
+      "description": {
+        "en": "Wonderful Pistachios",
+        "es": "Wonderful Pistachios"
+      }
+    },
+    {
+      "sku": "PS-011",
+      "order": 11,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Dark chocolate",
+        "es": "Chocolate amargo"
+      },
+      "description": {
+        "en": "Lindt Excellence 70%",
+        "es": "Lindt Excellence 70%"
+      }
+    },
+    {
+      "sku": "PS-012",
+      "order": 12,
+      "category": "Snacks & Sweet Treats | Snacks y dulces",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mexican peanut marzipan",
+        "es": "Mazapán de cacahuate"
+      },
+      "description": {
+        "en": "De la Rosa",
+        "es": "De la Rosa"
+      }
+    },
+    {
+      "sku": "PS-013",
+      "order": 13,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "White bread",
+        "es": "Pan blanco"
+      },
+      "description": {
+        "en": "Bimbo Artesano",
+        "es": "Bimbo Artesano"
+      }
+    },
+    {
+      "sku": "PS-014",
+      "order": 14,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Whole wheat bread",
+        "es": "Pan integral"
+      },
+      "description": {
+        "en": "Bimbo Integral",
+        "es": "Bimbo Integral"
+      }
+    },
+    {
+      "sku": "PS-015",
+      "order": 15,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Plain bagels",
+        "es": "Bagels naturales"
+      },
+      "description": {
+        "en": "Bakery",
+        "es": "Panadería"
+      }
+    },
+    {
+      "sku": "PS-016",
+      "order": 16,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Butter croissants",
+        "es": "Croissants de mantequilla"
+      },
+      "description": {
+        "en": "Bakery",
+        "es": "Panadería"
+      }
+    },
+    {
+      "sku": "PS-017",
+      "order": 17,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Baguette",
+        "es": "Baguette"
+      },
+      "description": {
+        "en": "Artisan bakery",
+        "es": "Panadería artesanal"
+      }
+    },
+    {
+      "sku": "PS-018",
+      "order": 18,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sourdough bread",
+        "es": "Pan de masa madre"
+      },
+      "description": {
+        "en": "Artisan bakery",
+        "es": "Panadería artesanal"
+      }
+    },
+    {
+      "sku": "PS-019",
+      "order": 19,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cereal",
+        "es": "Cereal"
+      },
+      "description": {
+        "en": "Kellogg’s Corn Flakes",
+        "es": "Kellogg’s Corn Flakes"
+      }
+    },
+    {
+      "sku": "PS-020",
+      "order": 20,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Oat cereal",
+        "es": "Cereal de avena"
+      },
+      "description": {
+        "en": "Cheerios Original",
+        "es": "Cheerios Original"
+      }
+    },
+    {
+      "sku": "PS-021",
+      "order": 21,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Granola",
+        "es": "Granola"
+      },
+      "description": {
+        "en": "Nature’s Heart",
+        "es": "Nature’s Heart"
+      }
+    },
+    {
+      "sku": "PS-022",
+      "order": 22,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Peanut butter",
+        "es": "Crema de cacahuate"
+      },
+      "description": {
+        "en": "Skippy Creamy",
+        "es": "Skippy Creamy"
+      }
+    },
+    {
+      "sku": "PS-023",
+      "order": 23,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Hazelnut spread",
+        "es": "Crema de avellana"
+      },
+      "description": {
+        "en": "Nutella",
+        "es": "Nutella"
+      }
+    },
+    {
+      "sku": "PS-024",
+      "order": 24,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Strawberry preserves",
+        "es": "Mermelada de fresa"
+      },
+      "description": {
+        "en": "Bonne Maman",
+        "es": "Bonne Maman"
+      }
+    },
+    {
+      "sku": "PS-025",
+      "order": 25,
+      "category": "Bakery & Breakfast | Panadería y desayuno",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Honey",
+        "es": "Miel"
+      },
+      "description": {
+        "en": "Natural Yucatán honey",
+        "es": "Miel natural de Yucatán"
+      }
+    },
+    {
+      "sku": "PS-026",
+      "order": 26,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Whole milk",
+        "es": "Leche entera"
+      },
+      "description": {
+        "en": "Lala",
+        "es": "Lala"
+      }
+    },
+    {
+      "sku": "PS-027",
+      "order": 27,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Lactose-free milk",
+        "es": "Leche deslactosada"
+      },
+      "description": {
+        "en": "Lala",
+        "es": "Lala"
+      }
+    },
+    {
+      "sku": "PS-028",
+      "order": 28,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Almond milk",
+        "es": "Leche de almendra"
+      },
+      "description": {
+        "en": "Silk Unsweetened",
+        "es": "Silk sin azúcar"
+      }
+    },
+    {
+      "sku": "PS-029",
+      "order": 29,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Oat milk",
+        "es": "Leche de avena"
+      },
+      "description": {
+        "en": "Silk Oat",
+        "es": "Silk avena"
+      }
+    },
+    {
+      "sku": "PS-030",
+      "order": 30,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Plain Greek yogurt",
+        "es": "Yogur griego natural"
+      },
+      "description": {
+        "en": "Chobani",
+        "es": "Chobani"
+      }
+    },
+    {
+      "sku": "PS-031",
+      "order": 31,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Organic eggs",
+        "es": "Huevo orgánico"
+      },
+      "description": {
+        "en": "Aires de Campo",
+        "es": "Aires de Campo"
+      }
+    },
+    {
+      "sku": "PS-032",
+      "order": 32,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Butter",
+        "es": "Mantequilla"
+      },
+      "description": {
+        "en": "Lurpak Unsalted",
+        "es": "Lurpak sin sal"
+      }
+    },
+    {
+      "sku": "PS-033",
+      "order": 33,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cream cheese",
+        "es": "Queso crema"
+      },
+      "description": {
+        "en": "Philadelphia Original",
+        "es": "Philadelphia Original"
+      }
+    },
+    {
+      "sku": "PS-034",
+      "order": 34,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "American cheese",
+        "es": "Queso amarillo"
+      },
+      "description": {
+        "en": "Kraft Singles",
+        "es": "Kraft Singles"
+      }
+    },
+    {
+      "sku": "PS-035",
+      "order": 35,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Brie cheese",
+        "es": "Queso brie"
+      },
+      "description": {
+        "en": "Président",
+        "es": "Président"
+      }
+    },
+    {
+      "sku": "PS-036",
+      "order": 36,
+      "category": "Dairy & Eggs | Lácteos y huevo",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Parmesan cheese",
+        "es": "Queso parmesano"
+      },
+      "description": {
+        "en": "Parmigiano Reggiano",
+        "es": "Parmigiano Reggiano"
+      }
+    },
+    {
+      "sku": "PS-037",
+      "order": 37,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Strawberries",
+        "es": "Fresas"
+      },
+      "description": {
+        "en": "500 g",
+        "es": "500 g"
+      }
+    },
+    {
+      "sku": "PS-038",
+      "order": 38,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Blueberries",
+        "es": "Moras azules"
+      },
+      "description": {
+        "en": "125 g",
+        "es": "125 g"
+      }
+    },
+    {
+      "sku": "PS-039",
+      "order": 39,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Raspberries",
+        "es": "Frambuesas"
+      },
+      "description": {
+        "en": "125 g",
+        "es": "125 g"
+      }
+    },
+    {
+      "sku": "PS-040",
+      "order": 40,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Seedless green grapes",
+        "es": "Uvas verdes sin semilla"
+      },
+      "description": {
+        "en": "500 g",
+        "es": "500 g"
+      }
+    },
+    {
+      "sku": "PS-041",
+      "order": 41,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Honeycrisp apples",
+        "es": "Manzanas Honeycrisp"
+      },
+      "description": {
+        "en": "1 kg",
+        "es": "1 kg"
+      }
+    },
+    {
+      "sku": "PS-042",
+      "order": 42,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Bananas",
+        "es": "Plátanos"
+      },
+      "description": {
+        "en": "1 kg",
+        "es": "1 kg"
+      }
+    },
+    {
+      "sku": "PS-043",
+      "order": 43,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mango",
+        "es": "Mango"
+      },
+      "description": {
+        "en": "1 kg",
+        "es": "1 kg"
+      }
+    },
+    {
+      "sku": "PS-044",
+      "order": 44,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Pineapple",
+        "es": "Piña"
+      },
+      "description": {
+        "en": "1 piece",
+        "es": "1 pieza"
+      }
+    },
+    {
+      "sku": "PS-045",
+      "order": 45,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Papaya",
+        "es": "Papaya"
+      },
+      "description": {
+        "en": "1 piece",
+        "es": "1 pieza"
+      }
+    },
+    {
+      "sku": "PS-046",
+      "order": 46,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Watermelon",
+        "es": "Sandía"
+      },
+      "description": {
+        "en": "1 piece",
+        "es": "1 pieza"
+      }
+    },
+    {
+      "sku": "PS-047",
+      "order": 47,
+      "category": "Fresh Fruits | Frutas frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Fresh-cut tropical fruit selection",
+        "es": "Selección de fruta tropical picada"
+      },
+      "description": {
+        "en": "1 kg",
+        "es": "1 kg"
+      }
+    },
+    {
+      "sku": "PS-048",
+      "order": 48,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Hass avocados",
+        "es": "Aguacates Hass"
+      },
+      "description": {
+        "en": "4 pieces",
+        "es": "4 piezas"
+      }
+    },
+    {
+      "sku": "PS-049",
+      "order": 49,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cherry tomatoes",
+        "es": "Jitomates cherry"
+      },
+      "description": {
+        "en": "250 g",
+        "es": "250 g"
+      }
+    },
+    {
+      "sku": "PS-050",
+      "order": 50,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Roma tomatoes",
+        "es": "Jitomates saladet"
+      },
+      "description": {
+        "en": "500 g",
+        "es": "500 g"
+      }
+    },
+    {
+      "sku": "PS-051",
+      "order": 51,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cucumber",
+        "es": "Pepino"
+      },
+      "description": {
+        "en": "2 pieces",
+        "es": "2 piezas"
+      }
+    },
+    {
+      "sku": "PS-052",
+      "order": 52,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Romaine lettuce",
+        "es": "Lechuga romana"
+      },
+      "description": {
+        "en": "1 piece",
+        "es": "1 pieza"
+      }
+    },
+    {
+      "sku": "PS-053",
+      "order": 53,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Baby spinach",
+        "es": "Espinaca baby"
+      },
+      "description": {
+        "en": "250 g",
+        "es": "250 g"
+      }
+    },
+    {
+      "sku": "PS-054",
+      "order": 54,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Baby carrots",
+        "es": "Zanahorias baby"
+      },
+      "description": {
+        "en": "1 pack",
+        "es": "1 paquete"
+      }
+    },
+    {
+      "sku": "PS-055",
+      "order": 55,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Asparagus",
+        "es": "Espárragos"
+      },
+      "description": {
+        "en": "1 bunch",
+        "es": "1 manojo"
+      }
+    },
+    {
+      "sku": "PS-056",
+      "order": 56,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mixed bell peppers",
+        "es": "Pimientos mixtos"
+      },
+      "description": {
+        "en": "3 pieces",
+        "es": "3 piezas"
+      }
+    },
+    {
+      "sku": "PS-057",
+      "order": 57,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "White onion",
+        "es": "Cebolla blanca"
+      },
+      "description": {
+        "en": "500 g",
+        "es": "500 g"
+      }
+    },
+    {
+      "sku": "PS-058",
+      "order": 58,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Potatoes",
+        "es": "Papas"
+      },
+      "description": {
+        "en": "1 kg",
+        "es": "1 kg"
+      }
+    },
+    {
+      "sku": "PS-059",
+      "order": 59,
+      "category": "Fresh Vegetables | Verduras frescas",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Seedless limes",
+        "es": "Limones sin semilla"
+      },
+      "description": {
+        "en": "500 g",
+        "es": "500 g"
+      }
+    },
+    {
+      "sku": "PS-060",
+      "order": 60,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Skirt steak (arrachera)",
+        "es": "Arrachera"
+      },
+      "description": {
+        "en": "SuKarne",
+        "es": "SuKarne"
+      }
+    },
+    {
+      "sku": "PS-061",
+      "order": 61,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Ribeye steak",
+        "es": "Ribeye"
+      },
+      "description": {
+        "en": "USDA Choice or higher",
+        "es": "USDA Choice o superior"
+      }
+    },
+    {
+      "sku": "PS-062",
+      "order": 62,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Beef tenderloin",
+        "es": "Filete de res"
+      },
+      "description": {
+        "en": "Premium cut",
+        "es": "Corte premium"
+      }
+    },
+    {
+      "sku": "PS-063",
+      "order": 63,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Ground beef",
+        "es": "Carne molida de res"
+      },
+      "description": {
+        "en": "90% lean",
+        "es": "90% magra"
+      }
+    },
+    {
+      "sku": "PS-064",
+      "order": 64,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Chicken breast",
+        "es": "Pechuga de pollo"
+      },
+      "description": {
+        "en": "Aires de Campo",
+        "es": "Aires de Campo"
+      }
+    },
+    {
+      "sku": "PS-065",
+      "order": 65,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Beef burger patties",
+        "es": "Carne para hamburguesa"
+      },
+      "description": {
+        "en": "Angus",
+        "es": "Angus"
+      }
+    },
+    {
+      "sku": "PS-066",
+      "order": 66,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Salmon fillet",
+        "es": "Filete de salmón"
+      },
+      "description": {
+        "en": "Atlantic salmon",
+        "es": "Salmón del Atlántico"
+      }
+    },
+    {
+      "sku": "PS-067",
+      "order": 67,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tuna",
+        "es": "Atún"
+      },
+      "description": {
+        "en": "Yellowfin tuna fillet",
+        "es": "Filete de atún aleta amarilla"
+      }
+    },
+    {
+      "sku": "PS-068",
+      "order": 68,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Shrimp",
+        "es": "Camarón"
+      },
+      "description": {
+        "en": "Jumbo, cleaned",
+        "es": "Jumbo, limpio"
+      }
+    },
+    {
+      "sku": "PS-069",
+      "order": 69,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Bacon",
+        "es": "Tocino"
+      },
+      "description": {
+        "en": "Oscar Mayer",
+        "es": "Oscar Mayer"
+      }
+    },
+    {
+      "sku": "PS-070",
+      "order": 70,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Turkey breast",
+        "es": "Pechuga de pavo"
+      },
+      "description": {
+        "en": "Peñaranda",
+        "es": "Peñaranda"
+      }
+    },
+    {
+      "sku": "PS-071",
+      "order": 71,
+      "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Serrano ham",
+        "es": "Jamón serrano"
+      },
+      "description": {
+        "en": "Campofrío",
+        "es": "Campofrío"
+      }
+    },
+    {
+      "sku": "PS-072",
+      "order": 72,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Ketchup",
+        "es": "Cátsup"
+      },
+      "description": {
+        "en": "Heinz Original",
+        "es": "Heinz Original"
+      }
+    },
+    {
+      "sku": "PS-073",
+      "order": 73,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mayonnaise",
+        "es": "Mayonesa"
+      },
+      "description": {
+        "en": "Hellmann’s Real Mayonnaise",
+        "es": "Hellmann’s Real Mayonnaise"
+      }
+    },
+    {
+      "sku": "PS-074",
+      "order": 74,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mustard",
+        "es": "Mostaza"
+      },
+      "description": {
+        "en": "French’s Classic Yellow",
+        "es": "French’s Classic Yellow"
+      }
+    },
+    {
+      "sku": "PS-075",
+      "order": 75,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "BBQ sauce",
+        "es": "Salsa BBQ"
+      },
+      "description": {
+        "en": "Sweet Baby Ray’s Original",
+        "es": "Sweet Baby Ray’s Original"
+      }
+    },
+    {
+      "sku": "PS-076",
+      "order": 76,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Hot sauce",
+        "es": "Salsa picante"
+      },
+      "description": {
+        "en": "Tabasco Original",
+        "es": "Tabasco Original"
+      }
+    },
+    {
+      "sku": "PS-077",
+      "order": 77,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Olive oil",
+        "es": "Aceite de oliva"
+      },
+      "description": {
+        "en": "Colavita Extra Virgin",
+        "es": "Colavita extra virgen"
+      }
+    },
+    {
+      "sku": "PS-078",
+      "order": 78,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Balsamic vinegar",
+        "es": "Vinagre balsámico"
+      },
+      "description": {
+        "en": "Ponti",
+        "es": "Ponti"
+      }
+    },
+    {
+      "sku": "PS-079",
+      "order": 79,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sea salt",
+        "es": "Sal de mar"
+      },
+      "description": {
+        "en": "La Fina",
+        "es": "La Fina"
+      }
+    },
+    {
+      "sku": "PS-080",
+      "order": 80,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Black pepper",
+        "es": "Pimienta negra"
+      },
+      "description": {
+        "en": "McCormick",
+        "es": "McCormick"
+      }
+    },
+    {
+      "sku": "PS-081",
+      "order": 81,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Pasta",
+        "es": "Pasta"
+      },
+      "description": {
+        "en": "Barilla Spaghetti",
+        "es": "Barilla Spaghetti"
+      }
+    },
+    {
+      "sku": "PS-082",
+      "order": 82,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Rice",
+        "es": "Arroz"
+      },
+      "description": {
+        "en": "Verde Valle",
+        "es": "Verde Valle"
+      }
+    },
+    {
+      "sku": "PS-083",
+      "order": 83,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Flour tortillas",
+        "es": "Tortillas de harina"
+      },
+      "description": {
+        "en": "Mission",
+        "es": "Mission"
+      }
+    },
+    {
+      "sku": "PS-084",
+      "order": 84,
+      "category": "Pantry & Condiments | Despensa y condimentos",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Corn tortillas",
+        "es": "Tortillas de maíz"
+      },
+      "description": {
+        "en": "Local tortilla maker",
+        "es": "Tortillería local"
+      }
+    },
+    {
+      "sku": "PS-085",
+      "order": 85,
+      "category": "Gourmet Appetizers | Aperitivos gourmet",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Hummus",
+        "es": "Hummus"
+      },
+      "description": {
+        "en": "Plain",
+        "es": "Natural"
+      }
+    },
+    {
+      "sku": "PS-086",
+      "order": 86,
+      "category": "Gourmet Appetizers | Aperitivos gourmet",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Guacamole",
+        "es": "Guacamole"
+      },
+      "description": {
+        "en": "Freshly prepared",
+        "es": "Recién preparado"
+      }
+    },
+    {
+      "sku": "PS-087",
+      "order": 87,
+      "category": "Gourmet Appetizers | Aperitivos gourmet",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Green olives",
+        "es": "Aceitunas verdes"
+      },
+      "description": {
+        "en": "Fragata",
+        "es": "Fragata"
+      }
+    },
+    {
+      "sku": "PS-088",
+      "order": 88,
+      "category": "Gourmet Appetizers | Aperitivos gourmet",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Italian salami",
+        "es": "Salami italiano"
+      },
+      "description": {
+        "en": "Fud Cuida-t+ or gourmet alternative",
+        "es": "Fud Cuida-t+ o alternativa gourmet"
+      }
+    },
+    {
+      "sku": "PS-089",
+      "order": 89,
+      "category": "Gourmet Appetizers | Aperitivos gourmet",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Gourmet crackers",
+        "es": "Galletas gourmet"
+      },
+      "description": {
+        "en": "Carr’s Table Water Crackers",
+        "es": "Carr’s Table Water Crackers"
+      }
+    },
+    {
+      "sku": "PS-090",
+      "order": 90,
+      "category": "Ice Cream | Helados",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Vanilla ice cream",
+        "es": "Helado de vainilla"
+      },
+      "description": {
+        "en": "Häagen-Dazs Vanilla",
+        "es": "Häagen-Dazs Vanilla"
+      }
+    },
+    {
+      "sku": "PS-091",
+      "order": 91,
+      "category": "Ice Cream | Helados",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Chocolate ice cream",
+        "es": "Helado de chocolate"
+      },
+      "description": {
+        "en": "Häagen-Dazs Belgian Chocolate",
+        "es": "Häagen-Dazs Belgian Chocolate"
+      }
+    },
+    {
+      "sku": "PS-092",
+      "order": 92,
+      "category": "Ice Cream | Helados",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Strawberry ice cream",
+        "es": "Helado de fresa"
+      },
+      "description": {
+        "en": "Häagen-Dazs Strawberry",
+        "es": "Häagen-Dazs Strawberry"
+      }
+    },
+    {
+      "sku": "PS-093",
+      "order": 93,
+      "category": "Ice Cream | Helados",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cookies & cream ice cream",
+        "es": "Helado de galleta con crema"
+      },
+      "description": {
+        "en": "Häagen-Dazs Cookies & Cream",
+        "es": "Häagen-Dazs Cookies & Cream"
+      }
+    },
+    {
+      "sku": "PS-094",
+      "order": 94,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Still water",
+        "es": "Agua natural"
+      },
+      "description": {
+        "en": "Evian",
+        "es": "Evian"
+      }
+    },
+    {
+      "sku": "PS-095",
+      "order": 95,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sparkling mineral water",
+        "es": "Agua mineral"
+      },
+      "description": {
+        "en": "S.Pellegrino",
+        "es": "S.Pellegrino"
+      }
+    },
+    {
+      "sku": "PS-096",
+      "order": 96,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sparkling mineral water",
+        "es": "Agua mineral"
+      },
+      "description": {
+        "en": "Topo Chico",
+        "es": "Topo Chico"
+      }
+    },
+    {
+      "sku": "PS-097",
+      "order": 97,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Coca-Cola",
+        "es": "Coca-Cola"
+      },
+      "description": {
+        "en": "Original",
+        "es": "Original"
+      }
+    },
+    {
+      "sku": "PS-098",
+      "order": 98,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Diet Coke",
+        "es": "Coca-Cola Light"
+      },
+      "description": {
+        "en": "Coca-Cola Light",
+        "es": "Coca-Cola Light"
+      }
+    },
+    {
+      "sku": "PS-099",
+      "order": 99,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Coca-Cola",
+        "es": "Coca-Cola"
+      },
+      "description": {
+        "en": "Zero Sugar",
+        "es": "Sin azúcar"
+      }
+    },
+    {
+      "sku": "PS-100",
+      "order": 100,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sprite",
+        "es": "Sprite"
+      },
+      "description": {
+        "en": "Original",
+        "es": "Original"
+      }
+    },
+    {
+      "sku": "PS-101",
+      "order": 101,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Dr Pepper",
+        "es": "Dr Pepper"
+      },
+      "description": {
+        "en": "Original",
+        "es": "Original"
+      }
+    },
+    {
+      "sku": "PS-102",
+      "order": 102,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Grapefruit soda",
+        "es": "Refresco de toronja"
+      },
+      "description": {
+        "en": "Squirt",
+        "es": "Squirt"
+      }
+    },
+    {
+      "sku": "PS-103",
+      "order": 103,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Ginger ale",
+        "es": "Ginger ale"
+      },
+      "description": {
+        "en": "Canada Dry",
+        "es": "Canada Dry"
+      }
+    },
+    {
+      "sku": "PS-104",
+      "order": 104,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tonic water",
+        "es": "Agua tónica"
+      },
+      "description": {
+        "en": "Schweppes",
+        "es": "Schweppes"
+      }
+    },
+    {
+      "sku": "PS-105",
+      "order": 105,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Cranberry juice",
+        "es": "Jugo de arándano"
+      },
+      "description": {
+        "en": "Ocean Spray",
+        "es": "Ocean Spray"
+      }
+    },
+    {
+      "sku": "PS-106",
+      "order": 106,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Apple juice",
+        "es": "Jugo de manzana"
+      },
+      "description": {
+        "en": "Martinelli’s 100% Apple Juice",
+        "es": "Martinelli’s 100% jugo de manzana"
+      }
+    },
+    {
+      "sku": "PS-107",
+      "order": 107,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Orange juice",
+        "es": "Jugo de naranja"
+      },
+      "description": {
+        "en": "Freshly squeezed",
+        "es": "Recién exprimido"
+      }
+    },
+    {
+      "sku": "PS-108",
+      "order": 108,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Pineapple juice",
+        "es": "Jugo de piña"
+      },
+      "description": {
+        "en": "Freshly prepared",
+        "es": "Recién preparado"
+      }
+    },
+    {
+      "sku": "PS-109",
+      "order": 109,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tomato juice",
+        "es": "Jugo de tomate"
+      },
+      "description": {
+        "en": "Campbell’s",
+        "es": "Campbell’s"
+      }
+    },
+    {
+      "sku": "PS-110",
+      "order": 110,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Coconut water",
+        "es": "Agua de coco"
+      },
+      "description": {
+        "en": "Calahua",
+        "es": "Calahua"
+      }
+    },
+    {
+      "sku": "PS-111",
+      "order": 111,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sports drink",
+        "es": "Bebida deportiva"
+      },
+      "description": {
+        "en": "Gatorade Lemon-Lime",
+        "es": "Gatorade lima-limón"
+      }
+    },
+    {
+      "sku": "PS-112",
+      "order": 112,
+      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Energy drink",
+        "es": "Bebida energética"
+      },
+      "description": {
+        "en": "Red Bull Original",
+        "es": "Red Bull Original"
+      }
+    },
+    {
+      "sku": "PS-113",
+      "order": 113,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sunscreen",
+        "es": "Protector solar"
+      },
+      "description": {
+        "en": "Neutrogena SPF 50",
+        "es": "Neutrogena SPF 50"
+      }
+    },
+    {
+      "sku": "PS-114",
+      "order": 114,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Kids’ sunscreen",
+        "es": "Protector solar para niños"
+      },
+      "description": {
+        "en": "Banana Boat Kids SPF 50",
+        "es": "Banana Boat Kids SPF 50"
+      }
+    },
+    {
+      "sku": "PS-115",
+      "order": 115,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Insect repellent",
+        "es": "Repelente de insectos"
+      },
+      "description": {
+        "en": "OFF!",
+        "es": "OFF!"
+      }
+    },
+    {
+      "sku": "PS-116",
+      "order": 116,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "After-sun gel",
+        "es": "Gel para después del sol"
+      },
+      "description": {
+        "en": "Banana Boat Aloe Vera",
+        "es": "Banana Boat Aloe Vera"
+      }
+    },
+    {
+      "sku": "PS-117",
+      "order": 117,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Toothpaste",
+        "es": "Pasta de dientes"
+      },
+      "description": {
+        "en": "Colgate Total",
+        "es": "Colgate Total"
+      }
+    },
+    {
+      "sku": "PS-118",
+      "order": 118,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Toothbrush",
+        "es": "Cepillo de dientes"
+      },
+      "description": {
+        "en": "Oral-B Soft",
+        "es": "Oral-B suave"
+      }
+    },
+    {
+      "sku": "PS-119",
+      "order": 119,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mouthwash",
+        "es": "Enjuague bucal"
+      },
+      "description": {
+        "en": "Listerine Cool Mint",
+        "es": "Listerine Cool Mint"
+      }
+    },
+    {
+      "sku": "PS-120",
+      "order": 120,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Women’s deodorant",
+        "es": "Desodorante para mujer"
+      },
+      "description": {
+        "en": "Dove",
+        "es": "Dove"
+      }
+    },
+    {
+      "sku": "PS-121",
+      "order": 121,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Men’s deodorant",
+        "es": "Desodorante para hombre"
+      },
+      "description": {
+        "en": "Old Spice",
+        "es": "Old Spice"
+      }
+    },
+    {
+      "sku": "PS-122",
+      "order": 122,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Women’s razor",
+        "es": "Rastrillo para mujer"
+      },
+      "description": {
+        "en": "Gillette Venus",
+        "es": "Gillette Venus"
+      }
+    },
+    {
+      "sku": "PS-123",
+      "order": 123,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Men’s razor",
+        "es": "Rastrillo para hombre"
+      },
+      "description": {
+        "en": "Gillette Mach3",
+        "es": "Gillette Mach3"
+      }
+    },
+    {
+      "sku": "PS-124",
+      "order": 124,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tampons",
+        "es": "Tampones"
+      },
+      "description": {
+        "en": "Tampax Regular",
+        "es": "Tampax Regular"
+      }
+    },
+    {
+      "sku": "PS-125",
+      "order": 125,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sanitary pads",
+        "es": "Toallas femeninas"
+      },
+      "description": {
+        "en": "Always Ultra Thin",
+        "es": "Always ultradelgadas"
+      }
+    },
+    {
+      "sku": "PS-126",
+      "order": 126,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Wet wipes",
+        "es": "Toallitas húmedas"
+      },
+      "description": {
+        "en": "Huggies Pure Clean",
+        "es": "Huggies Pure Clean"
+      }
+    }
+  ]
+}

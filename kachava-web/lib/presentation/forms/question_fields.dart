@@ -48,7 +48,20 @@ class QuestionFields extends StatelessWidget {
             label: l10n.text(q.label),
             issue:
                 missing.contains(q.id) ? l10n.issue(FormIssue.required) : null,
-            child: _input(q),
+            child: q.help.isEmpty
+                ? _input(q)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(l10n.text(q.help),
+                            key: Key('$keyPrefix-${q.id}-help'),
+                            style: const TextStyle(fontSize: 14)),
+                      ),
+                      _input(q),
+                    ],
+                  ),
           ),
       ],
     );
@@ -104,6 +117,7 @@ class QuestionFields extends StatelessWidget {
             multiple: multiple,
             selected: chosen.contains(o.id),
             title: l10n.text(o.label),
+            subtitle: o.help.isEmpty ? null : l10n.text(o.help),
             onTap: () {
               if (!multiple) return _set(q.id, o.id);
               final next = {...chosen};

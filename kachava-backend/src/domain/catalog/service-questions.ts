@@ -17,6 +17,8 @@ export interface QuestionOption {
   label: LocalizedText;
   /** Offered only in villas with at least this many bedrooms (null = always). */
   minVillaBedrooms?: number | null;
+  /** One explanatory line under the option (absent = none). */
+  help?: LocalizedText | null;
 }
 
 export interface ServiceQuestion {
@@ -26,6 +28,8 @@ export interface ServiceQuestion {
   options: QuestionOption[];
   /** Asked once for each guest in the party instead of once per booking. */
   perGuest: boolean;
+  /** Helper text under the question (absent = none). */
+  help?: LocalizedText | null;
   required: boolean;
   /** Asked only when an earlier question's answer equals `equals` ("true"/"false" for yes/no). */
   showIf: { questionId: string; equals: string } | null;

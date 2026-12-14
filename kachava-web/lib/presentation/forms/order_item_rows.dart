@@ -97,7 +97,7 @@ class _OrderFilterBarState extends State<OrderFilterBar> {
             scrollDirection: Axis.horizontal,
             child: Row(children: [
               _tab(l10n.all, null),
-              for (final c in widget.categories) _tab(c, c),
+              for (final c in widget.categories) _tab(l10n.categoryText(c), c),
             ]),
           ),
       ],
