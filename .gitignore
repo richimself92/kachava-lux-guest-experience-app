@@ -84,5 +84,9 @@ Thumbs.db
 # Photo bank: read from disk by the branding provisioner (not versioned).
 Kachava_lux_photo_bank_organized/
 
+# Source material from the owner (aromatherapy photos, provider catalogs): local only.
+/AROMATHERAPY/
+/PROVIDERS/
+
 # Firestore/Storage emulator exports (local data snapshots, may hold guest data)
 firebase-export-*/
