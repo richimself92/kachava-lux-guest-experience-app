@@ -120,6 +120,9 @@ export class AvailabilityDto {
 
   @IsOptional() @ValidateIf(notNull) @IsIn(OFFERED_WHEN)
   offeredWhen?: OfferedWhen | null;
+
+  @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(50)
+  maxBookingsPerSlot?: number | null;
 }
 
 export const TERMS_TEXT_MAX = 3000;

@@ -266,6 +266,26 @@ export class CreateBookingDto {
   @IsObject()
   @MaxJsonBytes(METADATA_MAX_BYTES)
   metadata?: Record<string, unknown>;
+
+  /** Several options in one booking (e.g. one breakfast dish per guest); replaces `itemId`. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => BookingItemDto)
+  items?: BookingItemDto[];
+}
+
+export class BookingItemDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(SHORT_TEXT_MAX)
+  itemId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  quantity!: number;
 }
 
 export class CreateConciergeRequestDto {

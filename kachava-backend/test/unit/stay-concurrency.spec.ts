@@ -1,3 +1,4 @@
+import { BookingSlotCapacity } from '../../src/modules/guest/booking-slot-capacity.service';
 import { CreateBookingDto } from '../../src/modules/guest/dto/guest.dto';
 import { CatalogItem, CatalogService } from '../../src/domain/catalog/catalog.models';
 import { FirestoreEntityRepository } from '../../src/infrastructure/repositories/firestore-entity.repository';
@@ -48,7 +49,7 @@ async function seedStay(fake: FakeFirestore) {
     booking: new GuestBookingService(repo, services, items, helper, new TaskAutomation(
       new FirestoreTaskRepository(db), new FirestoreSettingsRepository(db), new SystemClock(),
       new FirestoreServiceRequestRepository(db), repo,
-    )),
+    ), new BookingSlotCapacity(new FirestoreServiceRequestRepository(db), services)),
   };
 }
 

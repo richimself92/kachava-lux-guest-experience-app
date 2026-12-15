@@ -172,6 +172,15 @@ function resolveLine(items: CatalogItem[], line: RequestedLine, maxPerItem: numb
 }
 
 /** Validates that the guest can order/book: active service, known and active items, limits. */
+/** Several options in one booking count against the guests on the reservation (one dish per guest). */
+export function assertOnePerGuest(requested: RequestedLine[], guests: number): void {
+  const total = requested.reduce((sum, line) => sum + line.quantity, 0);
+  if (total < 1) throw new BusinessRuleError('Choose at least one option');
+  if (total > Math.max(guests, 1)) {
+    throw new BusinessRuleError(`Choose at most one dish per guest (${Math.max(guests, 1)} on the reservation)`);
+  }
+}
+
 export function resolveOrderLines(
   service: CatalogService,
   items: CatalogItem[],

@@ -63,7 +63,7 @@ function emptyService(kind: ServiceKind): Omit<CatalogService, 'serviceId' | 'se
     pricing: { mode: 'ON_REQUEST', amount: null, currency: 'USD', chargeToFolio: false, note: empty() },
     availability: {
       weekdays: [], timeSlots: [], blockedDates: [], minLeadHours: null, cancellationHours: null,
-      minGuests: null, maxGuests: null, durationMinutes: null, offeredWhen: null,
+      minGuests: null, maxGuests: null, durationMinutes: null, offeredWhen: null, maxBookingsPerSlot: null,
     },
     guestInfo: {
       includes: empty(), excludes: empty(), whatToBring: empty(), location: empty(),

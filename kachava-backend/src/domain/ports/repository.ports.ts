@@ -117,6 +117,8 @@ export interface ServiceRequestRepositoryPort {
   findById(requestId: string): Promise<ServiceRequestEntry | null>;
   /** Open bookings and orders of one catalog service (aggregate count). */
   countOpenForService(serviceId: string): Promise<number>;
+  /** Stays holding an open booking of the service at a resort wall time (`YYYY-MM-DDTHH:mm`). */
+  openStayIdsAt(serviceId: string, at: string): Promise<string[]>;
 }
 
 export interface SettingsRepositoryPort {

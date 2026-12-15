@@ -34,6 +34,7 @@ import {
 import { GuestCatalogService } from './modules/catalog/guest-catalog.service';
 import { GuestAlertFolioHelper } from './modules/guest/guest-alert-folio.helper';
 import { GuestBookingService } from './modules/guest/guest-booking.service';
+import { BookingSlotCapacity } from './modules/guest/booking-slot-capacity.service';
 import { GuestConciergeService } from './modules/guest/guest-concierge.service';
 import { GuestPhotoLinks } from './modules/guest/guest-photo-links.service';
 import { GuestRequestChangesService } from './modules/guest/guest-request-changes.service';
@@ -103,6 +104,7 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     FirebaseIdTokenVerifier,
     GuestAlertFolioHelper,
     GuestBookingService,
+    BookingSlotCapacity,
     GuestConciergeService,
     GuestPhotoLinks,
     GuestRequestChangesService,
