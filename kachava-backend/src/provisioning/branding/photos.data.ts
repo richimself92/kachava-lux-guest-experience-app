@@ -88,6 +88,9 @@ export const SERVICE_PHOTOS: Record<string, PhotoSet> = {
   'sleep-aromatherapy': set(
     photo(`${VILLA_101}/KG_101_29.jpg`, 'Reed diffuser and bath amenities', 'Difusor de varitas y amenidades de baño'),
   ),
+  'villa-prestocking': set(
+    photo(`${VILLA_101}/KG_101_56.jpg`, 'The Kachava Lux villa kitchen with its white island and wine cellar', 'La cocina de la villa Kachava Lux con su isla blanca y cava'),
+  ),
   'pillow-menu': set(
     photo(`${VILLA_101}/KG_101_11.jpg`, 'King bed dressed with pillows by the terrace', 'Cama King con almohadas junto a la terraza'),
     photo(`${VILLA_101}/KG_101_18.jpg`, 'Bedroom with soft linens and pillows', 'Recámara con blancos suaves y almohadas'),
