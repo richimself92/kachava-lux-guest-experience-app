@@ -94,7 +94,7 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
   @override
   Widget build(BuildContext context) {
     final phone = MediaQuery.sizeOf(context).width < 600;
-    final body = _body(phone);
+    final body = phone ? _phoneBody() : _body(phone);
     return phone
         ? Material(
             key: const Key('welcome-modal'),
@@ -117,8 +117,51 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
         ),
       );
 
-  /// The story and photographs scroll; the slide controls and both ways
-  /// forward stay pinned below, always in reach on a phone.
+  /// Phones: everything on one screen, nothing to scroll. The story sits on
+  /// top, the photograph takes whatever height is left and both ways forward
+  /// stay pinned below.
+  Widget _phoneBody() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
+            child: _topBar(),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _story(compact: true)),
+          ),
+          Expanded(
+            child: _slides.isEmpty
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: WelcomeCarousel(
+                      slides: _slides,
+                      l10n: _l10n,
+                      controller: _pages,
+                      onPage: (i) => setState(() => _index = i),
+                      compact: true,
+                    ),
+                  ),
+          ),
+          if (_slides.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: _controls()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _actions()),
+          ),
+        ],
+      );
+
+  /// Wider screens: the story and photographs scroll inside the framed card;
+  /// the slide controls and both ways forward stay pinned below.
   Widget _body(bool phone) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,7 +181,7 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
                       l10n: _l10n,
                       controller: _pages,
                       onPage: (i) => setState(() => _index = i),
-                      aspectRatio: phone ? 4 / 5 : 16 / 10,
+                      aspectRatio: 16 / 10,
                     ),
                   ],
                 ],
@@ -178,22 +221,29 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
     ]);
   }
 
-  List<Widget> _story() {
+  List<Widget> _story({bool compact = false}) {
     final modal = widget.modal;
     final story = _l10n.text(modal.story);
     final headline =
         modal.headlineFor(_l10n.text(modal.headline), widget.firstName);
     return [
-      const SizedBox(height: 6),
+      SizedBox(height: compact ? 0 : 6),
       Semantics(
         header: true,
-        child: Text(headline, style: KachavaTheme.display(26)),
+        child: Text(headline,
+            maxLines: compact ? 2 : null,
+            overflow: compact ? TextOverflow.ellipsis : null,
+            style: KachavaTheme.display(compact ? 22 : 26)),
       ),
       if (story.isNotEmpty) ...[
-        const SizedBox(height: 10),
+        SizedBox(height: compact ? 6 : 10),
         Text(story,
-            style: const TextStyle(
-                fontSize: 15, height: 1.5, color: KachavaColors.muted)),
+            maxLines: compact ? 4 : null,
+            overflow: compact ? TextOverflow.ellipsis : null,
+            style: TextStyle(
+                fontSize: compact ? 14 : 15,
+                height: compact ? 1.4 : 1.5,
+                color: KachavaColors.muted)),
       ],
     ];
   }

@@ -92,6 +92,39 @@ void main() {
     await unmount(tester);
   });
 
+  for (final size in const [Size(320, 568), Size(375, 667), Size(390, 844), Size(360, 740)]) {
+    testWidgets('a ${size.width.toInt()}×${size.height.toInt()} phone shows story, photo and both buttons without scrolling',
+        (tester) async {
+      const story = 'Your private villa in the Riviera Maya jungle is only the '
+          'beginning. From the moment you land until your last sunset, our '
+          'team curates every detail around you.';
+      final welcome = _welcome()
+        ..['story'] = const {'en': story, 'es': story};
+      await pumpPortal(tester, api: _api(welcome: welcome), size: size);
+      expect(tester.takeException(), isNull, reason: 'no overflow');
+      final screen = Offset.zero & size;
+      for (final finder in [
+        find.text('Welcome to Kachava Lux, Ana'),
+        find.text(story),
+        find.byKey(const Key('welcome-carousel')),
+        find.byKey(const Key('welcome-modal-primary')),
+        find.byKey(const Key('welcome-modal-dismiss')),
+      ]) {
+        final rect = tester.getRect(finder);
+        expect(screen.contains(rect.topLeft) && rect.bottom <= size.height,
+            isTrue, reason: '$finder is on screen ($rect)');
+      }
+      expect(tester.getSize(find.byKey(const Key('welcome-carousel'))).height,
+          greaterThanOrEqualTo(150), reason: 'the photo stays meaningful');
+      final vertical = find.descendant(
+          of: _modal(),
+          matching: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down));
+      expect(vertical, findsNothing, reason: 'nothing to scroll on a phone');
+      await unmount(tester);
+    });
+  }
+
   testWidgets('reads in Spanish', (tester) async {
     await pumpPortal(tester,
         api: _api(),

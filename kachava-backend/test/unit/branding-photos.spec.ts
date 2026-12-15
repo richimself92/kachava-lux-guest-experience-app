@@ -30,6 +30,11 @@ describe('Branding photos: menu items', () => {
 });
 
 describe('Branding photos: selection', () => {
+  it('test_villaPrestocking_coverIsTheKachavaLuxKitchen', () => {
+    expect(SERVICE_PHOTOS['villa-prestocking']?.cover.file).toBe('villas/kaan-vip-101/KG_101_56.jpg');
+    expect(SERVICE_PHOTOS['villa-prestocking']?.gallery).toEqual([]);
+  });
+
   it('test_everyPhotoSet_targetsAProvisionedService', () => {
     const keys = new Set(BRANDING_SERVICES.map((s) => s.key));
     expect(Object.keys(SERVICE_PHOTOS).filter((key) => !keys.has(key))).toEqual([]);

@@ -6,8 +6,9 @@ import '../../core/theme/kachava_theme.dart';
 import '../../domain/portal_content.dart';
 import '../common/widgets.dart' show ServicePhoto;
 
-/// The welcome's photographs: one service per page, swipeable, framed 4:5 on
-/// phones and 16:10 wider, the service title set over a warm scrim.
+/// The welcome's photographs: one service per page, swipeable, the service
+/// title set over a warm scrim. Framed at [aspectRatio], or [compact]: filling
+/// the height a phone leaves for it.
 class WelcomeCarousel extends StatelessWidget {
   const WelcomeCarousel({
     super.key,
@@ -15,7 +16,8 @@ class WelcomeCarousel extends StatelessWidget {
     required this.l10n,
     required this.controller,
     required this.onPage,
-    required this.aspectRatio,
+    this.aspectRatio = 16 / 10,
+    this.compact = false,
   });
 
   final List<FeaturedSlide> slides;
@@ -23,6 +25,7 @@ class WelcomeCarousel extends StatelessWidget {
   final PageController controller;
   final ValueChanged<int> onPage;
   final double aspectRatio;
+  final bool compact;
 
   /// Bottom scrim: deep enough for surface text to keep AA on any photo.
   static const _scrim = LinearGradient(
@@ -34,9 +37,7 @@ class WelcomeCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: aspectRatio,
-      child: DecoratedBox(
+    final frame = DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: KachavaColors.lineStrong),
           borderRadius: KachavaTheme.largeBorderRadius,
@@ -54,8 +55,8 @@ class WelcomeCarousel extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
+    return compact ? frame : AspectRatio(aspectRatio: aspectRatio, child: frame);
   }
 
   Widget _page(BuildContext context, FeaturedSlide slide, double width) {
@@ -77,12 +78,19 @@ class WelcomeCarousel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(l10n.text(slide.title),
-            style: KachavaTheme.display(22, color: KachavaColors.surface)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: KachavaTheme.display(compact ? 20 : 22,
+                color: KachavaColors.surface)),
         if (caption.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(caption,
-              style: const TextStyle(
-                  fontSize: 15, height: 1.45, color: KachavaColors.surface)),
+              maxLines: compact ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: compact ? 14 : 15,
+                  height: 1.4,
+                  color: KachavaColors.surface)),
         ],
       ],
     );
