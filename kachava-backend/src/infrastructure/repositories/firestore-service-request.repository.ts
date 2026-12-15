@@ -109,6 +109,12 @@ export class FirestoreServiceRequestRepository implements ServiceRequestReposito
     return snapshot.data().count;
   }
 
+  async openStayIdsAt(serviceId: string, at: string): Promise<string[]> {
+    const snapshot = await this.collection()
+      .where('serviceId', '==', serviceId).where('at', '==', at).where('open', '==', true).get();
+    return [...new Set(snapshot.docs.map((d) => String(d.data().stayId)))];
+  }
+
   private collection(): CollectionReference {
     return this.db.collection(SERVICE_REQUESTS_COLLECTION);
   }

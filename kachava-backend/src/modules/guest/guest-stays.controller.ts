@@ -1,7 +1,7 @@
 import { GuestTransferOptionsView, toGuestTransferOptions } from '../../domain/trips/trip-views';
 import { toGuestPetPolicy } from '../../domain/stays/guest-extras';
 import { GuestPortalView, toGuestPortalView } from '../../domain/portal/portal-view';
-import {
+import { Query,
   Inject,
   Body,
   Controller,
@@ -54,6 +54,7 @@ import {
   UpdatePersonalizationDto,
   UpdateServiceOrderDto,
 } from './dto/guest.dto';
+import { BookingSlotCapacity } from './booking-slot-capacity.service';
 import { GuestCheckInService } from './guest-checkin.service';
 import { GuestPhotoLinks } from './guest-photo-links.service';
 import { GuestRequestChangesService } from './guest-request-changes.service';
@@ -82,6 +83,7 @@ export class GuestStaysController {
     @Inject(CATALOG_IMAGE_STORAGE_PORT) private readonly images: CatalogImageStoragePort,
     @Inject(SETTINGS_REPOSITORY_PORT) private readonly settings: SettingsRepositoryPort,
     private readonly checkIns: GuestCheckInService,
+    private readonly slots: BookingSlotCapacity,
   ) {}
 
   /** Signed PUT for the passport / ID photo of the digital check-in. */
@@ -105,6 +107,12 @@ export class GuestStaysController {
   @Post('express-checkout')
   async expressCheckOut(@CurrentStay() stay: StayAggregate): Promise<GuestStayView> {
     return toGuestStayView(await this.checkIns.expressCheckOut(stay));
+  }
+
+  /** Time slots of a service that other villas already fill on a day (e.g. breakfast with two chefs). */
+  @Get('services/:serviceId/full-slots')
+  fullSlots(@CurrentStay() stay: StayAggregate, @Param('serviceId') serviceId: string, @Query('date') date: string) {
+    return this.slots.fullSlotsFor(serviceId, date, stay.stayId);
   }
 
   /** The guest-safe view plus the ADR-012 signal channels this guest may listen to. */

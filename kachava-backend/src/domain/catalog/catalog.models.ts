@@ -115,6 +115,8 @@ export interface ServiceAvailability {
   maxGuests: number | null;
   durationMinutes: number | null;
   offeredWhen: OfferedWhen | null;
+  /** Villas served in the same date and time slot (e.g. two chefs = 2); absent/null = no limit. */
+  maxBookingsPerSlot?: number | null;
 }
 
 export interface ServiceGuestInfo {

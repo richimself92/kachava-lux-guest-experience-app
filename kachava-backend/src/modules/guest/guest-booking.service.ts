@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as crypto from 'crypto';
 import {
+  assertOnePerGuest,
   buildServiceSnapshot,
   resolveOrderLines,
   ResolvedLine,
@@ -29,6 +30,7 @@ import { CreateBookingDto, LarderCartLineDto } from './dto/guest.dto';
 type OrderLineRequest = Pick<LarderCartLineDto, 'itemId' | 'quantity' | 'ozPerPortion'>;
 import { TaskAutomation } from '../tasks/task-automation.service';
 import { GuestAlertFolioHelper } from './guest-alert-folio.helper';
+import { BookingSlotCapacity } from './booking-slot-capacity.service';
 
 const NOT_ASKED: OrderConsent = { substitutionsAllowed: null, termsAcceptedAt: null };
 
@@ -57,6 +59,7 @@ export class GuestBookingService {
     private readonly items: ServiceItemRepositoryPort,
     private readonly alerts: GuestAlertFolioHelper,
     private readonly taskAutomation: TaskAutomation,
+    private readonly slots: BookingSlotCapacity,
   ) {}
 
   /** Replaces the guest's order for ONE ORDER service; other services' orders are kept. */
@@ -102,9 +105,8 @@ export class GuestBookingService {
     }
     const partySize = dto.partySize ?? Math.max(stay.guestsCount, 1);
     this.assertBookable(service, dto.scheduledDate, partySize);
-    const lines: ResolvedLine[] = dto.itemId
-      ? resolveOrderLines(service, items, [{ itemId: dto.itemId, quantity: 1 }])
-      : (resolveOrderLines(service, items, []), [{ item: null, quantity: 1 }]);
+    await this.slots.assertOpen(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
+    const lines = this.bookingLines(service, items, dto, stay.guestsCount);
     const timeProblem = lines[0].item && dto.scheduledTimeSlot ? itemTimeProblem(lines[0].item, dto.scheduledTimeSlot) : null;
     if (timeProblem) throw new BusinessRuleError(timeProblem);
     const metadata = withAnswerSummary(service, partySize, dto.metadata ?? {});
@@ -125,6 +127,17 @@ export class GuestBookingService {
     }));
     await this.taskAutomation.forBooking(stay, created, service, guestActor(stay));
     return created;
+  }
+
+  /** One option, several (one dish per guest) or none (the service itself). */
+  private bookingLines(service: CatalogService, items: CatalogItem[], dto: CreateBookingDto, guests: number): ResolvedLine[] {
+    if (dto.items?.length) {
+      assertOnePerGuest(dto.items, guests);
+      return resolveOrderLines(service, items, dto.items);
+    }
+    if (dto.itemId) return resolveOrderLines(service, items, [{ itemId: dto.itemId, quantity: 1 }]);
+    resolveOrderLines(service, items, []);
+    return [{ item: null, quantity: 1 }];
   }
 
   /** The service must exist (404); min/max guests and blocked dates are checked (422). */

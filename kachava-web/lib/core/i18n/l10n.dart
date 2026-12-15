@@ -211,6 +211,11 @@ class L10n {
   String get remove => _t('Remove', 'Quitar');
   String get petWeight => _t('Weight (lb)', 'Peso (lb)');
   String get addPet => _t('Add pet', 'Agregar mascota');
+  String dishesChosen(int n, int max) =>
+      _t('$n of $max dishes', '$n de $max platillos');
+  String get chooseDish =>
+      _t('Choose at least one dish', 'Elige al menos un platillo');
+  String get fullyBooked => _t('Fully booked', 'Completo');
   String get dateToConfirm =>
       _t('Date to be confirmed', 'Fecha por confirmar');
   String get childSeatsQuestion =>

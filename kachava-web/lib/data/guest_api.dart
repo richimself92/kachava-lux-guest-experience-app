@@ -59,6 +59,11 @@ abstract interface class GuestApi {
   /// `POST /stays/:uuid/trips/:id/cancel` (only while REQUESTED).
   Future<ApiResult<void>> cancelTrip(String guestUuid, String tripId);
 
+  /// `GET /stays/:uuid/services/:id/full-slots?date=`: the time slots other
+  /// villas already fill on that day (`HH:mm`).
+  Future<ApiResult<List<String>>> fetchFullSlots(
+      String guestUuid, String serviceId, String date);
+
   /// `POST /stays/:uuid/bookings` (BOOKING and PREFERENCE services).
   Future<ApiResult<void>> createBooking(String guestUuid, Json payload);
 

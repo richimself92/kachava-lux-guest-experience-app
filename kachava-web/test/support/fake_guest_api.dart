@@ -33,6 +33,9 @@ class FakeGuestApi implements GuestApi {
   FailureKind? writeFailure;
   Completer<void>? stayGate;
   final List<(String, Object?)> writes = [];
+
+  /// Full time slots by day (`YYYY-MM-DD`), served for any service.
+  final Map<String, List<String>> fullSlots = {};
   int stayFetches = 0;
 
   ApiResult<T> _fail<T>(FailureKind kind) => ApiFailed<T>(kind);
@@ -50,6 +53,11 @@ class FakeGuestApi implements GuestApi {
     if (catalogFailure != null) return _fail(catalogFailure!);
     return ApiOk(catalogJson.map(CatalogService.fromJson).toList());
   }
+
+  @override
+  Future<ApiResult<List<String>>> fetchFullSlots(
+          String guestUuid, String serviceId, String date) async =>
+      ApiOk(fullSlots[date] ?? const []);
 
   @override
   Future<ApiResult<List<GuestTrip>>> fetchTrips(String guestUuid) async =>

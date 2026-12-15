@@ -37,11 +37,12 @@ const _days = '$_a.weekdays';
 const _blocked = '$_a.blockedDates';
 const _cancel = '$_a.cancellationHours';
 const _offered = '$_a.offeredWhen';
+const _perSlot = '$_a.maxBookingsPerSlot';
 const _f = ServiceFormField.items;
 const _p = ServiceFormField.pricing;
 
 const _orderMain = [_f, _slots, _lead];
-const _diningMain = [_p, _maxG, _slots, _f];
+const _diningMain = [_p, _maxG, _slots, _perSlot, _f];
 const _experienceMain = [
   _p, _duration, _slots, _minG, _maxG, _lead, //
   'guestInfo.includes', 'experience.meetingPoint',
@@ -76,7 +77,7 @@ List<String> _availability(ServiceKind kind) => switch (kind) {
         ],
       ServiceKind.preference => [_lead, _days, _slots, _blocked, _offered],
       ServiceKind.transport => [_lead, _maxG, _slots, _blocked, _offered],
-      _ => [_duration, _slots, _minG, _maxG, _lead, _days, _blocked, _offered],
+      _ => [_duration, _slots, _perSlot, _minG, _maxG, _lead, _days, _blocked, _offered],
     };
 
 const _guestInfo = [

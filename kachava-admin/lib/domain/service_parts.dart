@@ -68,6 +68,7 @@ class ServiceAvailability {
     this.maxGuests,
     this.durationMinutes,
     this.offeredWhen,
+    this.maxBookingsPerSlot,
   });
 
   factory ServiceAvailability.fromJson(Map<String, dynamic> json) =>
@@ -87,6 +88,7 @@ class ServiceAvailability {
         maxGuests: JsonRead.intOrNull(json, 'maxGuests'),
         durationMinutes: JsonRead.intOrNull(json, 'durationMinutes'),
         offeredWhen: OfferedWhen.tryParse(json['offeredWhen']),
+        maxBookingsPerSlot: JsonRead.intOrNull(json, 'maxBookingsPerSlot'),
       );
 
   final List<Weekday> weekdays;
@@ -101,6 +103,9 @@ class ServiceAvailability {
   final int? durationMinutes;
   final OfferedWhen? offeredWhen;
 
+  /// Villas served in the same date and time slot (null = no limit).
+  final int? maxBookingsPerSlot;
+
   Map<String, dynamic> toJson() => {
         'weekdays': [for (final d in weekdays) d.wire],
         'timeSlots': [for (final s in timeSlots) s.toJson()],
@@ -111,6 +116,7 @@ class ServiceAvailability {
         'maxGuests': maxGuests,
         'durationMinutes': durationMinutes,
         'offeredWhen': offeredWhen?.wire,
+        'maxBookingsPerSlot': maxBookingsPerSlot,
       };
 }
 

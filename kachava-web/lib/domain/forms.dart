@@ -263,6 +263,10 @@ List<List<T>> paginateFields<T>(List<T> fields) {
 
 class BookingDraft {
   DateTime? day;
+
+  /// One dish per guest (dining menus): item id → how many.
+  final Map<String, int> dishes = {};
+  int get dishCount => dishes.values.fold(0, (sum, n) => sum + n);
   String time = '';
   int guests = 0;
   String notes = '';
@@ -360,6 +364,13 @@ Json bookingChangePayload(BookingDraft d, List<BookingFieldSpec> fields) {
   };
 }
 
+/// Dining menus booked to the villa: the guest picks a dish for each guest
+/// (several options with quantities) instead of one option.
+bool dishPerGuest(CatalogService s) =>
+    s.section == 'DINING' &&
+    s.usageType == UsageType.booking &&
+    s.items.isNotEmpty;
+
 /// Whether the guest books [s] without a date (the Resort Host confirms it).
 bool dateToConfirm(CatalogService s) =>
     !bookingFields(s).any((f) => f.field == BookingField.date);
@@ -384,9 +395,13 @@ Json bookingPayload(BookingDraft d, CatalogService s,
     if (toConfirm) 'dateToConfirm': true,
     ..._answersMetadata(d, s),
   };
+  final dishes = [
+    for (final e in d.dishes.entries)
+      if (e.value > 0) {'itemId': e.key, 'quantity': e.value}
+  ];
   return {
     'serviceId': s.id,
-    if (itemId != null) 'itemId': itemId,
+    if (dishes.isNotEmpty) 'items': dishes else if (itemId != null) 'itemId': itemId,
     'scheduledDate': ResortClock.isoDay(toConfirm ? defaultDay! : d.day!),
     if (d.time.isNotEmpty) 'scheduledTimeSlot': d.time,
     if (d.guests > 0) 'partySize': d.guests,

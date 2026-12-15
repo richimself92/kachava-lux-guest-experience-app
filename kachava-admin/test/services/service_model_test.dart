@@ -47,6 +47,7 @@ Map<String, dynamic> serviceJson({
         'maxGuests': null,
         'durationMinutes': null,
         'offeredWhen': 'DURING_STAY',
+        'maxBookingsPerSlot': 2,
       },
       'guestInfo': {
         'includes': {'en': 'Ice', 'es': 'Hielo'},

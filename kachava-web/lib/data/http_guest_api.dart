@@ -139,6 +139,16 @@ class HttpGuestApi implements GuestApi {
         (data) => asJsonList(data).map(GuestTrip.fromJson).toList(),
       );
 
+  @override
+  Future<ApiResult<List<String>>> fetchFullSlots(
+          String guestUuid, String serviceId, String date) async =>
+      _map(
+        await _send('GET',
+            'stays/$guestUuid/services/$serviceId/full-slots?date=$date',
+            guestUuid: guestUuid),
+        (data) => asStringList(asJson(data)['fullSlots']),
+      );
+
   Future<ApiResult<void>> _command(String method, String path,
           {required String guestUuid, Object? body}) async =>
       _map(await _send(method, path, guestUuid: guestUuid, body: body), (_) {});

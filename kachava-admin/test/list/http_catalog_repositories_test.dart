@@ -359,6 +359,7 @@ void main() {
         'maxGuests': null,
         'durationMinutes': null,
         'offeredWhen': 'BEFORE_ARRIVAL',
+        'maxBookingsPerSlot': null,
       });
       expect(body['guestForm'], {
         'date': true,

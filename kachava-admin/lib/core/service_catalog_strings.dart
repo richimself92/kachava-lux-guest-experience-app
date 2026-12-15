@@ -137,6 +137,7 @@ class ServiceCatalogStrings {
   String get cancelBy => t('Cancel by (h)', 'Cancelar hasta (h)');
   String get minGuests => t('Min guests', 'Mín. personas');
   String get maxGuests => t('Max guests', 'Máx. personas');
+  String get villasPerSlot => t('Villas per time slot', 'Villas por horario');
   String get duration => t('Duration (min)', 'Duración (min)');
   String get offered => t('Offered', 'Se ofrece');
   String get blockedTip =>
