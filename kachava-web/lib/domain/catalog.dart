@@ -125,6 +125,7 @@ class ServiceAvailability {
     this.maxGuests,
     this.durationMinutes,
     this.offeredWhen = OfferedWhen.duringStay,
+    this.maxBookingsPerSlot,
   });
 
   factory ServiceAvailability.fromJson(Object? json) {
@@ -141,6 +142,7 @@ class ServiceAvailability {
       maxGuests: asInt(map['maxGuests']),
       durationMinutes: asInt(map['durationMinutes']),
       offeredWhen: OfferedWhen.parse(asString(map['offeredWhen'])),
+      maxBookingsPerSlot: asInt(map['maxBookingsPerSlot']),
     );
   }
 
@@ -153,6 +155,9 @@ class ServiceAvailability {
   final int? maxGuests;
   final int? durationMinutes;
   final OfferedWhen offeredWhen;
+
+  /// Villas served in the same date and time slot (null = no limit).
+  final int? maxBookingsPerSlot;
 }
 
 class ServiceGuestInfo {

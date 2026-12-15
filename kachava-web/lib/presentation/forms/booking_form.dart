@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
+import '../../core/i18n/l10n.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
@@ -8,6 +9,7 @@ import '../../domain/forms.dart';
 import '../../domain/stay.dart';
 import '../common/widgets.dart';
 import '../../domain/service_questions.dart';
+import 'dish_picker.dart';
 import 'form_scaffold.dart';
 import 'question_fields.dart';
 
@@ -41,6 +43,13 @@ class _BookingFormState extends State<BookingForm> {
       paginateFields([for (var i = 0; i < _fields.length; i++) i]);
   late final bool _hasOptions =
       widget.changing == null && widget.service.items.isNotEmpty;
+
+  /// Dining menus: a dish per guest instead of one option.
+  late final bool _dishes =
+      widget.changing == null && dishPerGuest(widget.service);
+
+  /// Time slots other villas already fill on the chosen day.
+  Set<String> _full = {};
 
   /// Extra questions (new bookings only): once per booking, then per guest.
   late final List<ServiceQuestion> _bookingQs = widget.changing == null
@@ -106,7 +115,7 @@ class _BookingFormState extends State<BookingForm> {
       widget.controller.clock.nowWall());
 
   void _next() {
-    if (_isOptions && _itemId == null) {
+    if (_isOptions && (_dishes ? _draft.dishCount == 0 : _itemId == null)) {
       setState(() => _showIssues = true);
       return;
     }
@@ -184,8 +193,36 @@ class _BookingFormState extends State<BookingForm> {
     );
   }
 
+  int get _maxDishes {
+    final guests = widget.controller.stay?.guestsCount ?? 1;
+    return guests < 1 ? 1 : guests;
+  }
+
+  /// Reads the full time slots of [day] (none when the service has no cap).
+  Future<void> _loadFull(DateTime day) async {
+    if (widget.service.availability.maxBookingsPerSlot == null) return;
+    final result = await widget.controller.fullSlots(widget.service.id, day);
+    if (!mounted || result is! ApiOk<List<String>>) return;
+    setState(() {
+      _full = result.value.toSet();
+      if (_full.contains(_draft.time)) _draft.time = '';
+    });
+  }
+
   List<Widget> _options() {
     final l10n = widget.controller.l10n;
+    if (_dishes) {
+      return [
+        DishPicker(
+          l10n: l10n,
+          items: widget.service.items,
+          chosen: _draft.dishes,
+          maxDishes: _maxDishes,
+          showIssue: _showIssues,
+          onChanged: (id, n) => setState(() => _draft.dishes[id] = n),
+        ),
+      ];
+    }
     return [
       for (final item in widget.service.items)
         ChoiceCard(
@@ -227,7 +264,10 @@ class _BookingFormState extends State<BookingForm> {
             value: _draft.day,
             first: today,
             last: checkOut ?? today.add(const Duration(days: 365)),
-            onChanged: (d) => setState(() => _draft.day = d),
+            onChanged: (d) {
+              setState(() => _draft.day = d);
+              _loadFull(d);
+            },
           ),
         );
       case BookingField.time:
@@ -248,14 +288,7 @@ class _BookingFormState extends State<BookingForm> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final s in slots)
-                          ChoiceChip(
-                            key: Key('slot-${s.start}'),
-                            label: Text(l10n.time(s.start)),
-                            selected: _draft.time == s.start,
-                            onSelected: (_) =>
-                                setState(() => _draft.time = s.start),
-                          ),
+                        for (final s in slots) _slotChip(l10n, s),
                       ],
                     ),
         );
@@ -304,6 +337,22 @@ class _BookingFormState extends State<BookingForm> {
     }
   }
 
+  /// A time slot; full ones (other villas fill them) read "Fully booked".
+  Widget _slotChip(L10n l10n, TimeSlot s) {
+    final full = _full.contains(s.start);
+    return ChoiceChip(
+      key: Key('slot-${s.start}'),
+      label: full
+          ? Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(l10n.time(s.start)),
+              Text(l10n.fullyBooked, style: const TextStyle(fontSize: 12)),
+            ])
+          : Text(l10n.time(s.start)),
+      selected: _draft.time == s.start,
+      onSelected: full ? null : (_) => setState(() => _draft.time = s.start),
+    );
+  }
+
   /// Many slots (e.g. tee times every 20 minutes): one dropdown, not chips.
   Widget _slotMenu(List<TimeSlot> slots) => DropdownButtonFormField<String>(
         key: const Key('booking-time'),
@@ -311,7 +360,7 @@ class _BookingFormState extends State<BookingForm> {
             slots.any((s) => s.start == _draft.time) ? _draft.time : null,
         menuMaxHeight: 320,
         items: [
-          for (final s in slots)
+          for (final s in slots.where((s) => !_full.contains(s.start)))
             DropdownMenuItem(
                 value: s.start,
                 child: Text(widget.controller.l10n.time(s.start))),
@@ -371,8 +420,12 @@ class _BookingFormState extends State<BookingForm> {
       const SizedBox(height: 8),
       Text(l10n.text(widget.service.name),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-      if (item != null)
+      if (item != null && !_dishes)
         Text(l10n.text(item.name), style: const TextStyle(fontSize: 16)),
+      for (final dish in widget.service.items)
+        if ((_draft.dishes[dish.id] ?? 0) > 0)
+          Text('${_draft.dishes[dish.id]} × ${l10n.text(dish.name)}',
+              style: const TextStyle(fontSize: 16)),
       Text(line,
           key: const Key('booking-review-line'),
           style: const TextStyle(

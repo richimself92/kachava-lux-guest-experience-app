@@ -228,6 +228,10 @@ class PortalController extends ChangeNotifier {
   Future<ApiResult<void>> saveOrder(OrderPayload payload) =>
       _write(() => api.saveOrder(_guestUuid, payload));
 
+  /// Time slots of [serviceId] that other villas already fill on [day].
+  Future<ApiResult<List<String>>> fullSlots(String serviceId, DateTime day) =>
+      api.fetchFullSlots(_guestUuid, serviceId, ResortClock.isoDay(day));
+
   Future<ApiResult<void>> createBooking(Json payload) =>
       _write(() => api.createBooking(_guestUuid, payload));
 

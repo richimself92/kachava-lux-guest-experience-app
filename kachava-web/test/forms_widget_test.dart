@@ -7,6 +7,7 @@ import 'package:kachava_guest_portal/data/guest_api.dart';
 import 'package:kachava_guest_portal/domain/catalog.dart';
 import 'package:kachava_guest_portal/domain/journey.dart';
 import 'package:kachava_guest_portal/domain/trip.dart';
+import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/presentation/common/widgets.dart';
 import 'package:kachava_guest_portal/presentation/forms/booking_form.dart';
 import 'package:kachava_guest_portal/presentation/forms/order_form.dart';
@@ -264,6 +265,89 @@ void main() {
   });
 
   group('BOOKING', () {
+    testWidgets(
+        'breakfast: a dish per guest, then a time; full times are blocked',
+        (tester) async {
+      Json dish(String id, String name, String desc) => {
+            ...itemJson(id, nameEn: name, price: 24),
+            'description': {'en': desc, 'es': desc},
+            'image': {
+              'storagePath': 'catalog/items/$id.jpg',
+              'url': 'https://img.test/$id.jpg',
+              'alt': {'en': name, 'es': name},
+              'usageRightsConfirmed': true,
+            },
+          };
+      final api = FakeGuestApi(
+          stay: stayJson(checkIn: '2026-11-03'),
+          catalog: [
+            serviceJson(
+              id: 'brk',
+              section: 'DINING',
+              usageType: 'BOOKING',
+              kind: 'BREAKFAST',
+              nameEn: 'In-villa breakfast',
+              pricing: const {'mode': 'FIXED'},
+              guestForm: const {'date': true, 'time': true, 'notes': true},
+              availability: const {
+                'timeSlots': [
+                  {'start': '08:00', 'end': '09:00'},
+                  {'start': '09:00', 'end': '10:00'},
+                ],
+                'maxBookingsPerSlot': 2,
+              },
+              items: [
+                dish('chilaquiles', 'Kachava Chilaquiles',
+                    'Crisp tortillas in salsa verde with crema and queso fresco.'),
+                dish('benedict', 'Yucatán Benedict',
+                    'Poached eggs over cochinita pibil with hollandaise.'),
+              ],
+            ),
+          ])
+        ..fullSlots['2026-11-03'] = ['08:00'];
+      final c = await _controller(api);
+      await _open(tester,
+          BookingForm(controller: c, service: _svc(c, 'brk'), title: 'Breakfast'));
+      expect(find.text('Crisp tortillas in salsa verde with crema and queso fresco.'),
+          findsOneWidget);
+      expect(
+          tester.getSize(find.descendant(
+              of: find.byKey(const Key('dish-chilaquiles')),
+              matching: find.byType(ServicePhoto))).width,
+          greaterThanOrEqualTo(112));
+      expect(find.text('0 of 2 dishes'), findsOneWidget);
+      await _primary(tester);
+      expect(find.text('Choose at least one dish'), findsOneWidget);
+      await tester.tap(find.byTooltip('+ Kachava Chilaquiles'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('+ Kachava Chilaquiles'));
+      await tester.pump();
+      expect(find.text('2 of 2 dishes'), findsOneWidget);
+      final plusBenedict = tester.widget<IconButton>(find
+          .ancestor(
+              of: find.byTooltip('+ Yucatán Benedict'),
+              matching: find.byType(IconButton))
+          .first);
+      expect(plusBenedict.onPressed, isNull, reason: 'one dish per guest');
+      await _primary(tester);
+      await _pickDay(tester, const Key('booking-date'), '3');
+      await tester.pumpAndSettle();
+      final eight = tester.widget<ChoiceChip>(find.byKey(const Key('slot-08:00')));
+      expect(eight.onSelected, isNull, reason: 'two villas already at 8');
+      expect(find.text('Fully booked'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('slot-09:00')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.text('2 × Kachava Chilaquiles'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['items'], [
+        {'itemId': 'chilaquiles', 'quantity': 2}
+      ]);
+      expect(body.containsKey('itemId'), isFalse);
+      expect(body['scheduledTimeSlot'], '09:00');
+    });
+
     testWidgets('no date asked: date to be confirmed by the Resort Host',
         (tester) async {
       final api = FakeGuestApi(
