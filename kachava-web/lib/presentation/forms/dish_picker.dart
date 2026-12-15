@@ -8,7 +8,7 @@ import '../common/widgets.dart';
 import 'form_scaffold.dart';
 
 /// Dining menu: one dish per guest. Every dish shows its photo (a
-/// medium square, like the aromatherapy menu), its full description and a
+/// medium square, like the aromatherapy menu), its whole description and a
 /// counter; the counters together stop at [maxDishes] (the guests).
 class DishPicker extends StatelessWidget {
   const DishPicker({
@@ -79,8 +79,6 @@ class DishPicker extends StatelessWidget {
                         fontSize: 16, fontWeight: FontWeight.w500)),
                 if (description.isNotEmpty)
                   Text(description,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                           fontSize: 14, color: KachavaColors.muted)),
                 Align(
