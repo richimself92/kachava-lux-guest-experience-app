@@ -30,6 +30,7 @@ void main() {
           ServiceFormField.pricing,
           'availability.maxGuests',
           'availability.timeSlots',
+          'availability.maxBookingsPerSlot',
           ServiceFormField.items,
         ]);
         expect(serviceFormLayout(kind).more,

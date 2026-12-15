@@ -29,6 +29,7 @@ Widget availabilityField(JsonDraft draft, String key, bool isEs) {
     'cancellationHours' => count(s.cancelBy, 0, 720),
     'minGuests' => count(s.minGuests, 1, 500),
     'maxGuests' => count(s.maxGuests, 1, 500),
+    'maxBookingsPerSlot' => count(s.villasPerSlot, 1, 50),
     'durationMinutes' => count(s.duration, 1, 1440),
     'offeredWhen' => _offered(draft, s, isEs),
     _ => throw ArgumentError.value(key, 'key', 'Unknown availability field'),
