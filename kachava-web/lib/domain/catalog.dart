@@ -448,7 +448,7 @@ class CatalogService {
       guestForm.isSet ? guestForm : kindGuestForm;
 
   /// The guest form the admin derives from the kind (bookings ask date,
-  /// time and guests; food and experiences ask diet; wellness asks health).
+  /// time and guests; food asks diet; wellness asks health).
   ServiceGuestForm get kindGuestForm {
     final booking = usageType == UsageType.booking;
     return ServiceGuestForm(
@@ -456,9 +456,7 @@ class CatalogService {
       time: booking,
       guests: booking,
       notes: true,
-      dietary: section == 'DINING' ||
-          kind == 'VILLA_STOCKING' ||
-          kind == 'EXPERIENCE',
+      dietary: section == 'DINING' || kind == 'VILLA_STOCKING',
       health: kind == 'WELLNESS',
     );
   }

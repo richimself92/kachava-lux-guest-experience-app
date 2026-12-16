@@ -112,7 +112,13 @@ class _BookingFormState extends State<BookingForm> {
       _draft,
       [for (final i in idx) _fields[i]],
       widget.service,
-      widget.controller.clock.nowWall());
+      widget.controller.clock.nowWall(),
+      stay: _stayDays);
+
+  /// Arrival (or today once in house) through the departure day.
+  DayRange get _stayDays => bookingDayRange(widget.controller.clock.today(),
+      checkIn: widget.controller.stay?.checkIn,
+      checkOut: widget.controller.stay?.checkOut);
 
   void _next() {
     if (_isOptions && (_dishes ? _draft.dishCount == 0 : _itemId == null)) {
@@ -148,9 +154,8 @@ class _BookingFormState extends State<BookingForm> {
     });
     final changing = widget.changing;
     final result = changing == null
-        ? await widget.controller.createBooking(
-            bookingPayload(_draft, widget.service,
-                itemId: _itemId, defaultDay: _defaultDay))
+        ? await widget.controller.createBooking(bookingPayload(
+            _draft, widget.service, itemId: _itemId, defaultDay: _defaultDay))
         : await widget.controller
             .changeBooking(changing.id, bookingChangePayload(_draft, _fields));
     if (!mounted) return;
@@ -251,10 +256,9 @@ class _BookingFormState extends State<BookingForm> {
         _showIssues ? _issuesFor([index]) : const <BookingField, FormIssue>{};
     final issue =
         issues[spec.field] == null ? null : l10n.issue(issues[spec.field]!);
-    final today = widget.controller.clock.today();
-    final checkOut = widget.controller.stay?.checkOut;
     switch (spec.field) {
       case BookingField.date:
+        final days = _stayDays;
         return LabeledField(
           label: l10n.dateLabel,
           issue: issue,
@@ -262,8 +266,8 @@ class _BookingFormState extends State<BookingForm> {
             fieldKey: const Key('booking-date'),
             l10n: l10n,
             value: _draft.day,
-            first: today,
-            last: checkOut ?? today.add(const Duration(days: 365)),
+            first: days.first,
+            last: days.last,
             onChanged: (d) {
               setState(() => _draft.day = d);
               _loadFull(d);

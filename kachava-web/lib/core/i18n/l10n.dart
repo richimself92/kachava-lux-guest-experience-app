@@ -328,6 +328,8 @@ class L10n {
             'Muy pronto: pídelo a tu Resort Host'),
         FormIssue.dayUnavailable =>
           _t('Day not available', 'Día no disponible'),
+        FormIssue.outsideStay =>
+          _t('Only during your stay', 'Solo durante tu estancia'),
         FormIssue.notServed =>
           _t('Airport not served', 'Aeropuerto no atendido'),
         FormIssue.overCapacity =>
