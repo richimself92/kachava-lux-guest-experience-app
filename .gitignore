@@ -86,3 +86,6 @@ Kachava_lux_photo_bank_organized/
 
 # Firestore/Storage emulator exports (local data snapshots, may hold guest data)
 firebase-export-*/
+
+# Email marketing drafts and assets (client working folder)
+email marketing/
