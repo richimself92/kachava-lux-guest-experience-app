@@ -14,6 +14,7 @@ enum FormIssue {
   pastTime,
   tooSoon,
   dayUnavailable,
+  outsideStay,
   notServed,
   overCapacity,
   tooManyBags,
@@ -241,7 +242,7 @@ List<BookingFieldSpec> bookingFields(CatalogService s) {
     if (f.time || s.availability.timeSlots.isNotEmpty)
       const BookingFieldSpec(BookingField.time),
     if (f.guests) const BookingFieldSpec(BookingField.guests),
-    if (f.dietary) const BookingFieldSpec(BookingField.dietary),
+    if (f.dietary && asksDiet(s)) const BookingFieldSpec(BookingField.dietary),
     if (f.health)
       if (s.healthQuestions.isEmpty)
         const BookingFieldSpec(BookingField.health)
@@ -250,6 +251,28 @@ List<BookingFieldSpec> bookingFields(CatalogService s) {
           BookingFieldSpec(BookingField.health, question: q),
     if (f.notes) const BookingFieldSpec(BookingField.notes),
   ];
+}
+
+/// Experiences outside dining (boat trips, tours) never ask for a diet: staff use
+/// the diet and allergies the guest saved in Preferences.
+bool asksDiet(CatalogService s) =>
+    s.kind != 'EXPERIENCE' || s.section == 'DINING';
+
+/// The days a guest may book: from arrival (or today once in house) through
+/// the departure day; without stay dates, from today for a year.
+class DayRange {
+  const DayRange(this.first, this.last);
+  final DateTime first;
+  final DateTime last;
+
+  bool contains(DateTime day) => !day.isBefore(first) && !day.isAfter(last);
+}
+
+DayRange bookingDayRange(DateTime today,
+    {DateTime? checkIn, DateTime? checkOut}) {
+  final first = checkIn == null || checkIn.isBefore(today) ? today : checkIn;
+  final last = checkOut ?? DateTime.utc(today.year + 1, today.month, today.day);
+  return DayRange(first, last.isBefore(first) ? first : last);
 }
 
 /// Up to 4 fields fit one page; more become a wizard of <= 3 per page.
@@ -295,8 +318,9 @@ Map<BookingField, FormIssue> validateBooking(
   BookingDraft d,
   List<BookingFieldSpec> fields,
   CatalogService s,
-  DateTime nowWall,
-) {
+  DateTime nowWall, {
+  DayRange? stay,
+}) {
   final issues = <BookingField, FormIssue>{};
   final a = s.availability;
   final asked = fields.map((f) => f.field).toSet();
@@ -305,6 +329,8 @@ Map<BookingField, FormIssue> validateBooking(
     final day = d.day;
     if (day == null) {
       issues[BookingField.date] = FormIssue.required;
+    } else if (stay != null && !stay.contains(day)) {
+      issues[BookingField.date] = FormIssue.outsideStay;
     } else if (a.blockedDates.contains(ResortClock.isoDay(day)) ||
         (a.weekdays.isNotEmpty &&
             !a.weekdays.contains(_weekdays[day.weekday - 1]))) {
@@ -401,7 +427,10 @@ Json bookingPayload(BookingDraft d, CatalogService s,
   ];
   return {
     'serviceId': s.id,
-    if (dishes.isNotEmpty) 'items': dishes else if (itemId != null) 'itemId': itemId,
+    if (dishes.isNotEmpty)
+      'items': dishes
+    else if (itemId != null)
+      'itemId': itemId,
     'scheduledDate': ResortClock.isoDay(toConfirm ? defaultDay! : d.day!),
     if (d.time.isNotEmpty) 'scheduledTimeSlot': d.time,
     if (d.guests > 0) 'partySize': d.guests,

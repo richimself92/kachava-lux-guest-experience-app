@@ -15,6 +15,7 @@ import {
 import { PaginatedResult } from '../../common/listing/list-query';
 import {
   ConversationPageQuery,
+  SlotGuard,
   StayAlertFactory,
   StayPageQuery,
   StayRepositoryPort,
@@ -55,6 +56,7 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
     stayId: string,
     mutator: StayMutator<T>,
     alertOf?: StayAlertFactory<T>,
+    guard?: SlotGuard,
   ): Promise<T>;
   abstract pageStays(query: StayPageQuery): Promise<PaginatedResult<StayAggregate>>;
   abstract listOpenStays(limit: number): Promise<StayAggregate[]>;
@@ -131,8 +133,10 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
     bookingId: string,
     change: BookingChange,
     alertOf?: StayAlertFactory<ExperienceBooking>,
+    guard?: SlotGuard,
   ): Promise<ExperienceBooking> {
-    return this.mutateStay(stayId, (s) => guestRules.changeGuestBooking(s, bookingId, change, nowIso()), alertOf);
+    const mutator: StayMutator<ExperienceBooking> = (s) => guestRules.changeGuestBooking(s, bookingId, change, nowIso());
+    return this.mutateStay(stayId, mutator, alertOf, guard);
   }
 
   setJourneyMarks(stayId: string, marks: Partial<JourneyMarks>): Promise<JourneyMarks> {
@@ -143,8 +147,9 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
     stayId: string,
     booking: ExperienceBooking,
     alertOf?: StayAlertFactory<ExperienceBooking>,
+    guard?: SlotGuard,
   ): Promise<ExperienceBooking> {
-    return this.mutateStay(stayId, (s) => mutations.addBooking(s, booking), alertOf);
+    return this.mutateStay(stayId, (s) => mutations.addBooking(s, booking), alertOf, guard);
   }
 
   async transitionServiceRequest(stayId: string, ref: RequestRef, move: RequestMove): Promise<void> {
@@ -189,6 +194,7 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
     stayId: string,
     mutator: StayMutator<T>,
     alertOf?: StayAlertFactory<T>,
+    guard?: SlotGuard,
   ): Promise<T> {
     const withinBudget: StayMutator<T> = (draft) => {
       const result = mutator(draft);
@@ -196,7 +202,7 @@ export abstract class AggregateStayRepository implements StayRepositoryPort {
       if (bytes > MAX_STAY_DOCUMENT_BYTES) throw new StayDocumentTooLargeError(bytes);
       return result;
     };
-    return this.transactStay(stayId, withinBudget, alertOf);
+    return this.transactStay(stayId, withinBudget, alertOf, guard);
   }
 
 }

@@ -32,12 +32,11 @@ List<BookingField> _fieldsOf(String kind, {Json guestForm = const {}}) =>
 
 void main() {
   group('guest form flags fall back to the kind rule', () {
-    test('no flags: experience asks diet, wellness asks health', () {
+    test('no flags: experiences ask no diet, wellness asks health', () {
       expect(_fieldsOf('EXPERIENCE'), [
         BookingField.date,
         BookingField.time,
         BookingField.guests,
-        BookingField.dietary,
         BookingField.notes,
       ]);
       expect(_fieldsOf('WELLNESS'), [
@@ -60,6 +59,17 @@ void main() {
           [BookingField.date, BookingField.notes]);
     });
 
+    test('a stored diet flag is ignored on experiences outside dining', () {
+      const form = {'date': true, 'dietary': true, 'notes': true};
+      expect(_fieldsOf('EXPERIENCE', guestForm: form),
+          [BookingField.date, BookingField.notes],
+          reason: 'the yacht uses the diet saved in Preferences');
+      final chefDinner = CatalogService.fromJson(serviceJson(
+          id: 'chef', section: 'DINING', kind: 'EXPERIENCE', guestForm: form));
+      expect(bookingFields(chefDinner).map((f) => f.field),
+          contains(BookingField.dietary));
+    });
+
     test('kind rule matches the admin derivation', () {
       ServiceGuestForm of(String kind, String section, String usage) =>
           CatalogService.fromJson(serviceJson(
@@ -74,6 +84,43 @@ void main() {
           [false, true, false, false]);
       final pref = of('PREFERENCE', 'IN_VILLA', 'PREFERENCE');
       expect([pref.date, pref.notes, pref.dietary], [false, true, false]);
+    });
+  });
+
+  group('booking calendar covers only the stay', () {
+    final today = DateTime.utc(2026, 12, 10);
+
+    test('before arrival: from check-in through the departure day', () {
+      final range = bookingDayRange(today,
+          checkIn: DateTime.utc(2026, 12, 18),
+          checkOut: DateTime.utc(2026, 12, 21));
+      expect(range.first, DateTime.utc(2026, 12, 18));
+      expect(range.last, DateTime.utc(2026, 12, 21));
+    });
+
+    test('in house: from today through the departure day', () {
+      final range = bookingDayRange(DateTime.utc(2026, 12, 19),
+          checkIn: DateTime.utc(2026, 12, 18),
+          checkOut: DateTime.utc(2026, 12, 21));
+      expect(range.first, DateTime.utc(2026, 12, 19));
+    });
+
+    test('no stay dates: from today, one year ahead', () {
+      final range = bookingDayRange(today);
+      expect(range.first, today);
+      expect(range.last, DateTime.utc(2027, 12, 10));
+    });
+
+    test('a day outside the stay is not valid', () {
+      final s = CatalogService.fromJson(
+          serviceJson(id: 'yacht', section: 'EXPERIENCES'));
+      final d = BookingDraft()..day = DateTime.utc(2026, 12, 22);
+      final issues = validateBooking(
+          d, const [BookingFieldSpec(BookingField.date)], s, _now,
+          stay: bookingDayRange(today,
+              checkIn: DateTime.utc(2026, 12, 18),
+              checkOut: DateTime.utc(2026, 12, 21)));
+      expect(issues[BookingField.date], FormIssue.outsideStay);
     });
   });
 
@@ -186,7 +233,12 @@ void main() {
     final spa = service(
       id: 'spa',
       section: 'WELLNESS',
-      guestForm: const {'date': true, 'time': true, 'guests': true, 'notes': true},
+      guestForm: const {
+        'date': true,
+        'time': true,
+        'guests': true,
+        'notes': true
+      },
       availability: const {
         'minGuests': 1,
         'maxGuests': 2,

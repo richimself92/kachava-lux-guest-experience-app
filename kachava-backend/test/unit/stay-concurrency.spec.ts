@@ -13,7 +13,7 @@ import { SystemClock } from '../../src/infrastructure/time/system-clock';
 import { StayAggregate } from '../../src/domain/models/domain.models';
 import { itemFixture, serviceFixture } from '../support/catalog-fixtures';
 import { FakeFirestore } from '../support/fake-firestore';
-import { populatedStayFixture } from '../support/stay-fixtures';
+import { populatedStayFixture, stayFixture } from '../support/stay-fixtures';
 
 const PARALLEL = 20;
 const STOCKING_SERVICE = serviceFixture({
@@ -22,10 +22,21 @@ const STOCKING_SERVICE = serviceFixture({
   pricing: { mode: 'PER_UNIT', amount: null, currency: 'USD', chargeToFolio: true, note: { en: '', es: '' } },
 });
 
+/** One yacht for the whole resort: one villa per time slot. */
+const YACHT_SERVICE = serviceFixture({
+  serviceId: 'svc-yacht',
+  availability: {
+    ...serviceFixture().availability,
+    timeSlots: [{ start: '09:00', end: '13:00' }, { start: '14:00', end: '18:00' }],
+    durationMinutes: 240,
+    maxBookingsPerSlot: 1,
+  },
+});
+
 function paidBooking(index: number): CreateBookingDto {
   return {
     serviceId: 'svc-1',
-    scheduledDate: '2026-11-10',
+    scheduledDate: '2026-12-02',
     scheduledTimeSlot: '10:00',
     partySize: 1,
     metadata: { ref: `ref_${index}` },
@@ -41,6 +52,7 @@ async function seedStay(fake: FakeFirestore) {
   await repo.createStay(stay);
   await services.create(serviceFixture());
   await services.create(STOCKING_SERVICE);
+  await services.create(YACHT_SERVICE);
   await items.create(itemFixture({ serviceId: 'svc-stock' }));
   const helper = new GuestAlertFolioHelper();
   return {
@@ -101,6 +113,26 @@ describe('Stay mutations under concurrency (fake Firestore with transaction conf
 
     const stored = (await repo.findByStayId(stay.stayId)) as StayAggregate;
     expect(bookingFolioLines(stored)).toBe(1);
+  });
+});
+
+describe('A shared yacht is first come, first served', () => {
+  it('test_guestBooking_8VillasBookTheSameYachtSlotAtOnce_exactlyOneGetsIt', async () => {
+    const fake = new FakeFirestore();
+    const { repo, booking } = await seedStay(fake);
+    const villas = Array.from({ length: 8 }, (_, i) => stayFixture({
+      stayId: `stay-villa-${i}`, villaId: `villa-${i}`, guestTokenUuid: `00000000-0000-4000-8000-00000000000${i}`,
+    }));
+    for (const villa of villas) await repo.createStay(villa);
+
+    const results = await Promise.allSettled(villas.map((villa) => booking.createBooking(villa, {
+      serviceId: 'svc-yacht', scheduledDate: '2026-12-02', scheduledTimeSlot: '09:00', partySize: 2,
+    })));
+
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(rejected).toHaveLength(7);
+    expect(String(rejected[0].reason.message)).toContain('fully booked');
   });
 });
 
