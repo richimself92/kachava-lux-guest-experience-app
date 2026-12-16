@@ -50,14 +50,14 @@ export class GuestRequestChangesService {
     }
     const current = stay.experienceBookings.find((b) => b.bookingId === bookingId);
     if (!current) throw new EntityNotFoundError('Booking', bookingId);
-    await this.bookings.assertBookingFits(
-      current.serviceId,
-      change.scheduledDate ?? current.scheduledDate,
-      change.partySize ?? current.partySize,
-    );
+    const when = {
+      date: change.scheduledDate ?? current.scheduledDate,
+      slot: (change.scheduledTimeSlot ?? current.scheduledTimeSlot) || undefined,
+    };
+    const guard = await this.bookings.assertBookingFits(stay, current.serviceId, when, change.partySize ?? current.partySize);
     const changed = await this.stayRepo.changeGuestBooking(stay.stayId, bookingId, change, (booking) =>
       this.alert(stay, booking, `${booking.title} changed by guest`, this.whenLine(booking)),
-    );
+    guard);
     await this.taskAutomation.rescheduleBooking(changed, guestActor(stay));
     return changed;
   }

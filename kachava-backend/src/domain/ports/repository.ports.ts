@@ -121,6 +121,16 @@ export interface ServiceRequestRepositoryPort {
   openStayIdsAt(serviceId: string, at: string): Promise<string[]>;
 }
 
+/**
+ * Capacity check of a shared resource (one yacht for every villa). The stay transaction reads the
+ * lock document [lockId] first, runs [assertFree], then rewrites the lock, so concurrent bookings
+ * of the same service and day serialize: the later one retries and sees the earlier one.
+ */
+export interface SlotGuard {
+  lockId: string;
+  assertFree(): Promise<void>;
+}
+
 export interface SettingsRepositoryPort {
   get(): Promise<ResortSettings>;
   update(mutate: (current: ResortSettings) => ResortSettings): Promise<ResortSettings>;
@@ -202,6 +212,7 @@ export interface StayRepositoryPort {
     bookingId: string,
     change: BookingChange,
     alertOf?: StayAlertFactory<ExperienceBooking>,
+    guard?: SlotGuard,
   ): Promise<ExperienceBooking>;
   /** Replaces the guest's skipped / self-completed journey task lists that are given. */
   setJourneyMarks(stayId: string, marks: Partial<JourneyMarks>): Promise<JourneyMarks>;
@@ -210,6 +221,7 @@ export interface StayRepositoryPort {
     stayId: string,
     booking: ExperienceBooking,
     alertOf?: StayAlertFactory<ExperienceBooking>,
+    guard?: SlotGuard,
   ): Promise<ExperienceBooking>;
   /** Staff action on one booking or order of the stay (404 unknown, 422 not allowed). */
   transitionServiceRequest(stayId: string, ref: RequestRef, move: RequestMove): Promise<void>;

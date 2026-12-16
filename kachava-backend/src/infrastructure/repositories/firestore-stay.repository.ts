@@ -7,7 +7,7 @@ import type {
 import { normalizeSearchText, PaginatedResult } from '../../common/listing/list-query';
 import { EntityConflictError, ListScanLimitError } from '../../domain/domain-errors';
 import { OperationalAlert, StayAggregate, StayLifecycleStatus } from '../../domain/models/domain.models';
-import { ConversationPageQuery, StayAlertFactory, StayPageQuery } from '../../domain/ports/repository.ports';
+import { ConversationPageQuery, SlotGuard, StayAlertFactory, StayPageQuery } from '../../domain/ports/repository.ports';
 import { conversationSummary } from '../../domain/conversations/conversation-rules';
 import { stayOriginOf } from '../../domain/pms/booking-origin';
 import { stayReservationSource } from '../../domain/stays/reservation-source';
@@ -19,6 +19,9 @@ import {
 } from './aggregate-stay.repository';
 import { toFirestoreDocument } from './firestore-document.mapper';
 import { ServiceRequestIndexWriter, TimeZoneSource } from './firestore-service-request.repository';
+
+/** One document per capped service and day; bookings of it rewrite it to serialize (SlotGuard). */
+export const SLOT_LOCKS_COLLECTION = 'booking_slot_locks';
 
 export const STAYS_COLLECTION = 'stays';
 /** Derived, storage-only field used for `array-contains` guest-name search. */
@@ -186,17 +189,24 @@ export class FirestoreStayRepository extends AggregateStayRepository {
     stayId: string,
     mutator: StayMutator<T>,
     alertOf?: StayAlertFactory<T>,
+    guard?: SlotGuard,
   ): Promise<T> {
     return this.db.runTransaction(async (tx) => {
       const ref = this.stays().doc(stayId);
       const snapshot = await tx.get(ref);
       if (!snapshot.exists) throw new StayNotFoundError(stayId);
+      const lock = guard ? this.db.collection(SLOT_LOCKS_COLLECTION).doc(guard.lockId) : null;
+      if (lock && guard) {
+        await tx.get(lock);
+        await guard.assertFree();
+      }
       const draft = toStayAggregate(snapshot.id, snapshot.data());
       const before = structuredClone(draft);
       const result = mutator(draft);
       const writeRequests = await this.requestIndex.prepare(before, draft);
       tx.set(ref, toStayDocument(draft));
       writeRequests(tx);
+      if (lock) tx.set(lock, { stayId, updatedAt: new Date().toISOString() });
       const alert = alertOf?.(result);
       if (alert) {
         tx.set(this.db.collection(ALERTS_COLLECTION).doc(alert.alertId), toFirestoreDocument(alert));

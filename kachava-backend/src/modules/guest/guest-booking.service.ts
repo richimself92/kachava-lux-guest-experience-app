@@ -22,6 +22,7 @@ import {
   SERVICE_REPOSITORY_PORT,
   ServiceItemRepositoryPort,
   ServiceRepositoryPort,
+  SlotGuard,
   STAY_REPOSITORY_PORT,
   StayRepositoryPort,
 } from '../../domain/ports/repository.ports';
@@ -104,8 +105,9 @@ export class GuestBookingService {
       throw new BusinessRuleError(`Service ${service.serviceId} takes orders, not bookings`);
     }
     const partySize = dto.partySize ?? Math.max(stay.guestsCount, 1);
-    this.assertBookable(service, dto.scheduledDate, partySize);
+    this.assertBookable(service, stay, dto.scheduledDate, partySize);
     await this.slots.assertOpen(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
+    const guard = this.slots.guardFor(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
     const lines = this.bookingLines(service, items, dto, stay.guestsCount);
     const timeProblem = lines[0].item && dto.scheduledTimeSlot ? itemTimeProblem(lines[0].item, dto.scheduledTimeSlot) : null;
     if (timeProblem) throw new BusinessRuleError(timeProblem);
@@ -124,7 +126,7 @@ export class GuestBookingService {
       }),
       event: 'GUEST_REQUEST',
       targetRef: { type: 'BOOKING', id: booking.bookingId },
-    }));
+    }), guard);
     await this.taskAutomation.forBooking(stay, created, service, guestActor(stay));
     return created;
   }
@@ -140,12 +142,16 @@ export class GuestBookingService {
     return [{ item: null, quantity: 1 }];
   }
 
-  /** The service must exist (404); min/max guests and blocked dates are checked (422). */
-  async assertBookingFits(serviceId: string, date: string, partySize: number): Promise<CatalogService> {
+  /**
+   * A changed booking must still fit: the service exists (404); party size, blocked dates, the
+   * stay's dates and a free time slot are checked (422). Returns the slot guard for the write.
+   */
+  async assertBookingFits(stay: StayAggregate, serviceId: string, when: BookingWhen, partySize: number): Promise<SlotGuard | undefined> {
     const { service } = await this.loadService(serviceId);
     if (service.status !== 'ACTIVE') throw new BusinessRuleError(`Service ${serviceId} is not available`);
-    this.assertBookable(service, date, partySize);
-    return service;
+    this.assertBookable(service, stay, when.date, partySize);
+    await this.slots.assertOpen(service, when.date, when.slot, stay.stayId);
+    return this.slots.guardFor(service, when.date, when.slot, stay.stayId);
   }
 
   private async loadService(serviceId: string): Promise<OrderableService> {
@@ -155,7 +161,8 @@ export class GuestBookingService {
     return { service, items };
   }
 
-  private assertBookable(service: CatalogService, date: string, partySize: number): void {
+  private assertBookable(service: CatalogService, stay: StayAggregate, date: string, partySize: number): void {
+    assertWithinStay(stay, date);
     const { minGuests, maxGuests, blockedDates } = service.availability;
     if (minGuests !== null && partySize < minGuests) {
       throw new BusinessRuleError(`At least ${minGuests} guests are required`);
@@ -276,4 +283,18 @@ function orderAnswers(service: CatalogService, raw: Record<string, unknown> | un
   const problems = answerProblems(questions, 1, answers, []);
   if (problems.length > 0) throw new BusinessRuleError('Invalid answers', problems);
   return { answers, answerSummary: answerSummary(questions, answers, []) };
+}
+
+/** The date and time slot a booking asks for. */
+export interface BookingWhen {
+  date: string;
+  slot: string | undefined;
+}
+
+/** Guests book only from their arrival day through their departure day (422 otherwise). */
+function assertWithinStay(stay: StayAggregate, date: string): void {
+  const { checkInDate, checkOutDate } = stay;
+  if ((checkInDate && date < checkInDate) || (checkOutDate && date > checkOutDate)) {
+    throw new BusinessRuleError(`${date} is not during your stay (${checkInDate ?? '…'} to ${checkOutDate ?? '…'})`);
+  }
 }

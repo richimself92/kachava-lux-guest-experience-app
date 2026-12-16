@@ -1,18 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CatalogService } from '../../domain/catalog/catalog.models';
+import { overlappingSlotStarts } from '../../domain/catalog/slot-windows';
 import { BusinessRuleError, EntityNotFoundError } from '../../domain/domain-errors';
 import {
   SERVICE_REPOSITORY_PORT,
   SERVICE_REQUEST_REPOSITORY_PORT,
   ServiceRepositoryPort,
   ServiceRequestRepositoryPort,
+  SlotGuard,
 } from '../../domain/ports/repository.ports';
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * How many villas a service can serve in the same date and time slot (`availability.maxBookingsPerSlot`,
- * e.g. two chefs for breakfast). A stay's own bookings never block it.
+ * How many villas a service can serve at the same time (`availability.maxBookingsPerSlot`, e.g. two
+ * chefs for breakfast, one yacht). A booking holds every time slot its window overlaps, so a 09:00
+ * yacht trip also fills an 11:00 start. A stay's own bookings never block it.
  */
 @Injectable()
 export class BookingSlotCapacity {
@@ -35,6 +38,18 @@ export class BookingSlotCapacity {
     throw new BusinessRuleError(`${slot} on ${date} is fully booked; please choose another time`);
   }
 
+  /**
+   * First come, first served: the booking's transaction re-checks the slot under a per-service-day
+   * lock, so two villas asking at once cannot both get it. Undefined when the service has no cap.
+   */
+  guardFor(service: CatalogService, date: string, slot: string | undefined, stayId: string): SlotGuard | undefined {
+    if (!slot || (service.availability.maxBookingsPerSlot ?? null) === null) return undefined;
+    return {
+      lockId: `${service.serviceId}_${date}`,
+      assertFree: () => this.assertOpen(service, date, slot, stayId),
+    };
+  }
+
   /** The service's time slots that other villas already fill on [date]. */
   async fullSlots(service: CatalogService, date: string, stayId: string): Promise<string[]> {
     const full: string[] = [];
@@ -47,7 +62,11 @@ export class BookingSlotCapacity {
   private async isFull(service: CatalogService, date: string, slot: string, stayId: string): Promise<boolean> {
     const max = service.availability.maxBookingsPerSlot ?? null;
     if (max === null) return false;
-    const others = (await this.requests.openStayIdsAt(service.serviceId, `${date}T${slot}`)).filter((id) => id !== stayId);
-    return others.length >= max;
+    const holders = new Set<string>();
+    for (const start of overlappingSlotStarts(service.availability, slot)) {
+      const stays = await this.requests.openStayIdsAt(service.serviceId, `${date}T${start}`);
+      stays.filter((id) => id !== stayId).forEach((id) => holders.add(id));
+    }
+    return holders.size >= max;
   }
 }
