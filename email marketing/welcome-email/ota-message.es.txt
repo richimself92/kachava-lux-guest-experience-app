@@ -1,0 +1,44 @@
+KACHAVA LUX · Mensaje de bienvenida OTA (canal Cloudbeds) · Español
+Carta 03 por defecto. Usar la Carta 04 solo si la reserva de prueba muestra que la OTA elimina el enlace.
+Campos: {{GREETING}}, {{GUEST_APP_URL}} (enlace personal del huésped).
+
+=== CARTA 03 · con el enlace a la app ===
+
+{{GREETING}}:
+
+Le damos una cálida bienvenida a Kachava Lux Private Residences & Spa. Nos encanta que haya elegido pasar su próxima estancia en Tulum con nosotros.
+
+Mi nombre es Carla Reina, Resort Host Manager. Junto con mi equipo, me aseguraré de que su experiencia sea sencilla y cuidadosamente personalizada.
+
+Su Guest Experience App personal, para explorar nuestros servicios, personalizar su estancia y compartirnos cualquier petición especial antes de su llegada:
+{{GUEST_APP_URL}}
+
+Como la plataforma de reservas no nos comparte su correo electrónico, le agradeceríamos que nos respondiera con su correo preferido y un teléfono con código de país. Así podremos preparar su llegada y enviarle información útil sobre su estancia.
+
+También será un placer reservar sus restaurantes favoritos y compartirle nuestras recomendaciones personales para descubrir lo mejor de Tulum.
+
+Esperamos darle la bienvenida a su residencia privada.
+
+Con un cálido saludo,
+Carla Reina
+Resort Host Manager
+Kachava Lux Private Residences & Spa
+
+=== CARTA 04 · alternativa sin enlace ===
+
+{{GREETING}}:
+
+Le damos una cálida bienvenida a Kachava Lux Private Residences & Spa. Nos encanta que haya elegido hospedarse con nosotros en Tulum.
+
+Con nuestra Guest Experience App podrá descubrir experiencias seleccionadas, explorar nuestros servicios, reservar restaurantes y personalizar su estancia antes de llegar.
+
+Para enviarle su acceso personal y atenderle directamente, ¿podría respondernos con su correo electrónico preferido y un teléfono con código de país?
+
+Con gusto, una de mis Resort Hosts o yo podemos agendar una breve llamada de presentación cuando le resulte conveniente.
+
+Esperamos darle la bienvenida a su residencia privada en Tulum.
+
+Con un cálido saludo,
+Carla Reina
+Resort Host Manager
+Kachava Lux Private Residences & Spa
