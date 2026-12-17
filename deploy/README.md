@@ -106,7 +106,7 @@ Local sample guest links, one per source (the local stack only; `--apply` create
 ## Guest welcome email (ADR-016)
 One-time setup (owner). Without it the backend runs and the Command Center shows the email as not configured.
 1. Check that `reservations@kachavalux.com` is a mailbox someone reads, with the display name guests should
-   see ("Carla Reina · Kachava Lux"): Microsoft 365 may show the mailbox name instead of the one we send.
+   see. Owner decision (2026-12-17): "Reservas Kachava Lux", the mailbox name; the backend sends the same name.
 2. **Entra ID** › App registrations › New: "Kachava Guest Email", single tenant, separate from the staff
    sign-in app. Create a client secret.
 3. **Exchange Online** › RBAC for Applications: give that app the role `Application Mail.Send` with a

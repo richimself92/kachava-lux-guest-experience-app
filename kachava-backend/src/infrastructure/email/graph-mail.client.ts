@@ -94,7 +94,7 @@ export function createGraphMailClient(env: Readonly<Record<string, string | unde
     clientId: env.GRAPH_MAIL_CLIENT_ID?.trim() ?? '',
     clientSecret: resolveOptionalSecret('GRAPH_MAIL_CLIENT_SECRET', env),
     sender: env.GRAPH_MAIL_SENDER?.trim() ?? '',
-    senderName: env.GRAPH_MAIL_SENDER_NAME?.trim() || 'Carla Reina · Kachava Lux',
+    senderName: env.GRAPH_MAIL_SENDER_NAME?.trim() || 'Reservas Kachava Lux',
     loginBaseUrl: env.GRAPH_MAIL_LOGIN_BASE_URL?.trim(),
     graphBaseUrl: env.GRAPH_MAIL_GRAPH_BASE_URL?.trim(),
   });

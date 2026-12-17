@@ -58,6 +58,22 @@ describe('GraphMailClient', () => {
       expect(calls).toHaveLength(2);
     });
 
+  it('test_byDefault_sendsUnderTheMailboxName', async () => {
+    const fetchSpy = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(token())
+      .mockResolvedValueOnce(new Response(null, { status: 202 }));
+    const mail = createGraphMailClient({
+      GRAPH_MAIL_TENANT_ID: 'tenant', GRAPH_MAIL_CLIENT_ID: 'client',
+      GRAPH_MAIL_CLIENT_SECRET: 'top-secret', GRAPH_MAIL_SENDER: 'reservations@test.local',
+    });
+
+    await mail.send(MESSAGE);
+
+    const body = JSON.parse(String(fetchSpy.mock.calls[1][1]?.body));
+    expect(body.message.from.emailAddress.name).toBe('Reservas Kachava Lux');
+    fetchSpy.mockRestore();
+  });
+
   it('test_withoutSettings_itIsNotConfigured', async () => {
     const mail = createGraphMailClient({});
     expect(mail.isConfigured()).toBe(false);

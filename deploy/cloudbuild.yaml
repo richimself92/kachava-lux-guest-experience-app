@@ -61,8 +61,8 @@ substitutions:
   # Minutes between Cloud Scheduler calls to /internal/pms/sync (shown read-only in Settings).
   _PMS_SCHEDULER_EVERY_MINUTES: '60'
   # Guest welcome email (ADR-016): ids of the "Kachava Guest Email" Entra app (not secret); empty = email off.
-  _GRAPH_MAIL_TENANT_ID: ''
-  _GRAPH_MAIL_CLIENT_ID: ''
+  _GRAPH_MAIL_TENANT_ID: '5217322d-6937-4a9d-ae29-a91363f809b5'
+  _GRAPH_MAIL_CLIENT_ID: '32eae371-cee7-425b-9a64-9f87e8565e17'
   _GRAPH_MAIL_SENDER: 'reservations@kachavalux.com'
   # Live test sender until Microsoft 365 is connected; empty = off (see deploy/README.md).
   _TEST_MAIL_USER: ''
