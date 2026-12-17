@@ -1,3 +1,5 @@
+import type { WelcomeMark } from '../email/welcome-approval';
+import type { WelcomeEmailRecord } from '../email/welcome-email';
 import type { GuestCelebration, GuestPets } from '../stays/guest-extras';
 import { RatePlan } from '../catalog/catalog.models';
 import { StayPmsLink } from '../pms/pms.models';
@@ -49,6 +51,8 @@ export interface GuestProfile {
   communicationPref: string;
   phone: string;
   email: string;
+  /** Staff typed the email: the Cloudbeds sync keeps it and OTA guests can be emailed (staff-only). */
+  emailSetByStaff?: boolean;
   avatarUrl: string;
   /** Guest language (e.g. `en`, `es`) set by staff; null/absent when unknown. */
   language?: string | null;
@@ -234,6 +238,10 @@ export interface StayRecord {
   releaseWaiver?: ReleaseWaiver;
   /** When the guest asked for express check-out (staff still close the folio and check out). */
   selfCheckOutRequestedAt?: string | null;
+  /** Last welcome email attempt (staff-only; absent = never sent). */
+  welcomeEmail?: WelcomeEmailRecord | null;
+  /** What staff did about the welcome outside the app (staff-only; absent/null = nothing). */
+  welcomeMark?: WelcomeMark | null;
   createdAt: string;
   updatedAt: string;
 }

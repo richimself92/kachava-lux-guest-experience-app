@@ -5,6 +5,7 @@ import { AppModule } from '../../src/app.module';
 import { SecurityTokenService } from '../../src/common/services/security-token.service';
 import { RbacRole, StaffMember } from '../../src/domain/models/domain.models';
 import { CLOCK_PORT, ClockPort } from '../../src/domain/ports/clock.port';
+import { EMAIL_PORT, EmailPort } from '../../src/domain/ports/email.port';
 import { PMS_RESERVATIONS_PORT, PmsReservationsPort } from '../../src/domain/ports/pms.ports';
 import {
   CATALOG_ITEMS_COLLECTION,
@@ -77,6 +78,8 @@ export interface TestAppOptions {
   clock?: ClockPort | 'system';
   /** Replaces the Cloudbeds client (otherwise the real one, unconfigured without CLOUDBEDS_API_KEY). */
   pms?: PmsReservationsPort;
+  /** Replaces the Microsoft 365 mail client (otherwise the real one, unconfigured in tests). */
+  email?: EmailPort;
 }
 
 /**
@@ -94,6 +97,7 @@ export async function createTestApp(fake = new FakeFirestore(), options: TestApp
     .useValue(signer);
   if (options.clock !== 'system') builder = builder.overrideProvider(CLOCK_PORT).useValue(options.clock ?? new PinnedClock());
   if (options.pms) builder = builder.overrideProvider(PMS_RESERVATIONS_PORT).useValue(options.pms);
+  if (options.email) builder = builder.overrideProvider(EMAIL_PORT).useValue(options.email);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);

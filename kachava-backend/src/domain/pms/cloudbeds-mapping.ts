@@ -60,6 +60,7 @@ export function toPmsReservation(
     syncedAt: link.syncedAt,
     stayId: link.stayId,
     inboxStatus: inboxStatusFor(raw.status, link.stayId),
+    guestCountry: countryCodeOf(mainGuest(raw.guestList)),
     ...plan,
   };
 }
@@ -107,6 +108,13 @@ function stayingGuest(raw: CloudbedsReservation): { name: string; guest?: Cloudb
 
 function phoneOf(guest: CloudbedsGuest | undefined): string | null {
   return textOrNull(guest?.guestCellPhone) ?? textOrNull(guest?.guestPhone);
+}
+
+/** Cloudbeds does not document the format: anything but a two-letter code is dropped. */
+function countryCodeOf(guest: CloudbedsGuest | undefined): string | null {
+  const country: unknown = guest?.guestCountry;
+  const code = typeof country === 'string' ? country.trim().toUpperCase() : '';
+  return /^[A-Z]{2}$/.test(code) ? code : null;
 }
 
 function mainGuest(list: CloudbedsReservation['guestList']): CloudbedsGuest | undefined {

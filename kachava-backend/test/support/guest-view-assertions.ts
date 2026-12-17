@@ -14,6 +14,11 @@ export const GUEST_FORBIDDEN_KEYS = [
   'photoStoragePath',
   'notes',
   'stepUpLockout',
+  'welcomeEmail',
+  'welcomeMark',
+  'emailSetByStaff',
+  'guestCountry',
+  'notConfirmed',
 ];
 
 /** Every object key found anywhere in `value` (arrays and nested objects included). */

@@ -17,6 +17,15 @@ export class FirestoreAlertRepository implements AlertRepositoryPort {
     return structuredClone(alert);
   }
 
+  createAlertOnce(alert: OperationalAlert): Promise<boolean> {
+    return this.db.runTransaction(async (tx) => {
+      const ref = this.alerts().doc(alert.alertId);
+      if ((await tx.get(ref)).exists) return false;
+      tx.set(ref, toFirestoreDocument(alert));
+      return true;
+    });
+  }
+
   acknowledgeAlert(alertId: string, staffId: string): Promise<OperationalAlert | null> {
     return this.db.runTransaction(async (tx) => {
       const ref = this.alerts().doc(alertId);

@@ -7,6 +7,7 @@ export type PmsProvider = typeof PMS_PROVIDER;
 /** Raw Cloudbeds statuses that still need a villa (a reservation with no Kachava stay yet). */
 export const PMS_OPEN_STATUSES: readonly string[] = ['not_confirmed', 'confirmed', 'checked_in'];
 export const PMS_CANCELED_STATUS = 'canceled';
+export const PMS_NOT_CONFIRMED_STATUS = 'not_confirmed';
 
 export const PMS_INBOX_STATUSES = ['PENDING', 'LINKED', 'DISMISSED'] as const;
 export type PmsInboxStatus = (typeof PMS_INBOX_STATUSES)[number];
@@ -58,6 +59,8 @@ export interface PmsRoom {
 
 export interface CloudbedsGuest {
   guestEmail?: string | null;
+  /** Undocumented format; only a two-letter code is used. */
+  guestCountry?: string | null;
   guestPhone?: string | null;
   guestCellPhone?: string | null;
   isMainGuest?: boolean;
@@ -102,6 +105,8 @@ export interface PmsReservation {
   /** VPO when a room was booked on a rate with the KACHAVAVPO promo code; absent on older rows (= STANDARD). */
   ratePlan?: RatePlan;
   ratePlanName?: string | null;
+  /** Two-letter country of the main guest (upper case); null when unknown, absent on older rows. */
+  guestCountry?: string | null;
 }
 
 /** `StayRecord.pms`: the Cloudbeds reservation a stay was created from. */
@@ -119,6 +124,10 @@ export interface StayPmsLink {
    * only under-3s are free, older children count as adults). Cleared when staff edit the party.
    */
   childrenToConfirm?: number;
+  /** Two-letter country of the main guest: only a hint for the email language. Staff-only. */
+  guestCountry?: string | null;
+  /** Cloudbeds has not confirmed the booking yet: staff are warned before welcoming the guest. Staff-only. */
+  notConfirmed?: boolean;
 }
 
 export interface PmsSyncSummary {

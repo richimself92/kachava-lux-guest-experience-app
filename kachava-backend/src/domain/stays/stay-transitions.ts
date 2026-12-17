@@ -24,6 +24,8 @@ export interface StayAdminPatch {
   resortHostStaffId?: string;
   internalNotes?: string;
   language?: string | null;
+  /** Typed by staff: from then on the Cloudbeds sync keeps it. */
+  email?: string;
   wifi?: { ssid?: string; password?: string };
   ratePlan?: RatePlan;
   /** Staff-chosen reservation source (ADR-015); `ratePlan` follows it. */
@@ -64,7 +66,7 @@ export function transitionStay(
   return next;
 }
 
-/** Resort Host, internal notes, guest language and the stay's Wi-Fi override (open stays only). */
+/** Resort Host, internal notes, guest language and email, and the stay's Wi-Fi override (open stays only). */
 export function applyStayAdminPatch(stay: StayAggregate, patch: StayAdminPatch, at: string): StayAggregate {
   if (!isOpenStay(stay)) throw new BusinessRuleError(`Stay is ${stay.status}; it can no longer be edited`);
   const next = structuredClone(stay);
@@ -79,6 +81,9 @@ export function applyStayAdminPatch(stay: StayAggregate, patch: StayAdminPatch, 
   }
   if (patch.internalNotes !== undefined) next.internalNotes = patch.internalNotes.trim();
   if (patch.language !== undefined) next.guestProfile = { ...next.guestProfile, language: patch.language?.trim() || null };
+  if (patch.email !== undefined) {
+    next.guestProfile = { ...next.guestProfile, email: patch.email.trim(), emailSetByStaff: true };
+  }
   if (patch.wifi) {
     next.villaAccess = {
       ...next.villaAccess,

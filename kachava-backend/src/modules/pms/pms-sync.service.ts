@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import * as crypto from 'crypto';
-import { OperationalAlert, StayAggregate } from '../../domain/models/domain.models';
+import { StayAggregate } from '../../domain/models/domain.models';
 import { mergeVpoRateIds, sourceNameKey } from '../../domain/pms/booking-origin';
 import { stayReservationSource } from '../../domain/stays/reservation-source';
 import { toPmsReservation, VpoMatch, vpoNameKey } from '../../domain/pms/cloudbeds-mapping';
+import { newBookingAlert, staySyncAlert } from '../../domain/pms/pms-alerts';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
-import { planStaySync, StaySyncOutcome, StaySyncPlan, syncedStaySource } from '../../domain/pms/pms-stay-sync';
+import { planStaySync, StaySyncOutcome, syncedStaySource } from '../../domain/pms/pms-stay-sync';
 import { nightsBetween } from '../../domain/stays/stay-dates';
 import { StayPackageService } from '../admin/stay-package.service';
 import { CloudbedsReservation, emptySyncSummary, PmsReservation, PmsSettings, PmsSyncSummary, VpoRule, normalizeAgencyRule, normalizeVpoRule } from '../../domain/pms/pms.models';
@@ -19,6 +19,8 @@ import {
   PmsReservationsPort,
 } from '../../domain/ports/pms.ports';
 import {
+  ALERT_REPOSITORY_PORT,
+  AlertRepositoryPort,
   SETTINGS_REPOSITORY_PORT,
   SettingsRepositoryPort,
   STAY_REPOSITORY_PORT,
@@ -41,6 +43,8 @@ export type ScheduledSyncResult = { ran: false } | { ran: true; summary: PmsSync
 /** One sync run: what changed (for counters and realtime signals). */
 interface SyncRun {
   at: string;
+  /** False on the first sync ever: every reservation is new then, and staff would be flooded. */
+  notifyNewBookings: boolean;
   summary: PmsSyncSummary;
   changes: RealtimeChange[];
 }
@@ -59,6 +63,7 @@ export class PmsSyncService {
     @Inject(STAY_REPOSITORY_PORT) private readonly stays: StayRepositoryPort,
     @Inject(SETTINGS_REPOSITORY_PORT) private readonly settings: SettingsRepositoryPort,
     @Inject(CLOCK_PORT) private readonly clock: ClockPort,
+    @Inject(ALERT_REPOSITORY_PORT) private readonly alerts: AlertRepositoryPort,
     private readonly availability: VillaAvailabilityService,
     private readonly publisher: RealtimePublisher,
     private readonly packages: StayPackageService,
@@ -67,8 +72,9 @@ export class PmsSyncService {
   /** 503 without an API key, 502 (recorded in settings) when Cloudbeds fails. */
   async syncNow(mode: 'MANUAL' | 'SCHEDULED' = 'MANUAL'): Promise<PmsSyncResult> {
     if (!this.cloudbeds.isConfigured()) throw new PmsNotConfiguredError();
-    const run: SyncRun = { at: this.clock.now().toISOString(), summary: emptySyncSummary(), changes: [] };
+    const at = this.clock.now().toISOString();
     const current = await this.settings.get();
+    const run: SyncRun = { at, notifyNewBookings: !!current.pms.lastSyncAt, summary: emptySyncSummary(), changes: [] };
     const fetched = await this.fetch(current, mode === 'SCHEDULED');
     const rule = normalizeVpoRule(current.pms.vpoRule);
     const today = resortDate(this.clock.now(), current.timeZone);
@@ -160,7 +166,7 @@ export class PmsSyncService {
     ]);
     const next = toPmsReservation(raw, { syncedAt: run.at, stayId: stay?.stayId ?? null }, vpo, agencies);
     if (stay) count(run, await this.applyToStay(stay, next, run));
-    else countInbox(run, previous, next);
+    else if (countInbox(run, previous, next)) await this.notifyNewBooking(next, run);
     await this.reservations.save(next);
   }
 
@@ -169,14 +175,32 @@ export class PmsSyncService {
     const datesMoved = stay.checkInDate !== range.checkIn || stay.checkOutDate !== range.checkOut;
     const datesOverlap = datesMoved && (await this.availability.isTakenByAnotherStay(stay.villaId, range, stay.stayId));
     const packageEntitlements = await this.freshEntitlements(stay, reservation, datesOverlap);
-    const plan = planStaySync(stay, reservation, { at: run.at, datesOverlap, packageEntitlements });
+    const context = { at: run.at, datesOverlap, packageEntitlements };
+    let plan = planStaySync(stay, reservation, context);
     if (!plan.next) return plan.outcome;
-    const next = plan.next;
-    const alertOf = alertFor(plan, next, reservation, run.at);
-    await this.stays.updateStay(stay.stayId, () => next, alertOf);
+    // Planned again on the stay as stored now, so what staff saved meanwhile (email, welcome) is kept.
+    await this.stays.updateStay(stay.stayId, (current) => {
+      plan = planStaySync(current, reservation, context);
+      return plan.next ?? current;
+    }, (updated) => staySyncAlert(plan, updated, reservation, run.at));
     if (plan.outcome !== 'UNCHANGED') run.changes.push({ scope: 'stay', stayId: stay.stayId, topic: 'stay' });
-    if (alertOf) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
+    if (plan.raiseConflictAlert || plan.raisePartyAlert) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
     return plan.outcome;
+  }
+
+  /**
+   * Written before the reservation, once per reservation id, so an interrupted or overlapping sync
+   * neither skips nor repeats it. A failed notice is logged: the reservation still reaches the inbox.
+   */
+  private async notifyNewBooking(reservation: PmsReservation, run: SyncRun): Promise<void> {
+    if (!run.notifyNewBookings) return;
+    try {
+      const created = await this.alerts.createAlertOnce(newBookingAlert(reservation, run.at));
+      if (created) run.changes.push({ scope: 'admin-only', topic: 'notifications' });
+    } catch (error) {
+      const reason = error instanceof Error ? error.name : 'unknown error';
+      this.logger.warn(`New booking notice for Cloudbeds #${reservation.reservationId} failed: ${reason}`);
+    }
   }
 
   private recordOutcome(outcome: Partial<PmsSettings>): Promise<unknown> {
@@ -208,53 +232,16 @@ function count(run: SyncRun, outcome: StaySyncOutcome): void {
   if (counter) run.summary[counter] += 1;
 }
 
-/** Inbox moves: a reservation newly waiting for a villa, or newly closed without one. */
-function countInbox(run: SyncRun, previous: PmsReservation | null, next: PmsReservation): void {
-  if (previous?.inboxStatus === next.inboxStatus) return;
+/** Inbox moves: newly closed without a villa, or newly waiting for one (true). */
+function countInbox(run: SyncRun, previous: PmsReservation | null, next: PmsReservation): boolean {
+  if (previous?.inboxStatus === next.inboxStatus) return false;
   if (next.inboxStatus === 'PENDING') run.summary.newPending += 1;
   if (next.inboxStatus === 'DISMISSED') run.summary.dismissed += 1;
   run.changes.push({ scope: 'admin-only', topic: 'stay' });
+  return next.inboxStatus === 'PENDING';
 }
 
 function dedupe(changes: RealtimeChange[]): RealtimeChange[] {
   const byKey = new Map(changes.map((c) => [`${c.scope}:${c.stayId ?? ''}:${c.topic}`, c]));
   return [...byKey.values()];
-}
-
-/** One alert per write: a dates conflict outranks children waiting for their ages. */
-function alertFor(plan: StaySyncPlan, stay: StayAggregate, reservation: PmsReservation, at: string) {
-  if (plan.raiseConflictAlert) return () => conflictAlert(stay, reservation, at);
-  if (plan.raisePartyAlert) return () => childrenToConfirmAlert(stay, reservation, at);
-  return undefined;
-}
-
-function childrenToConfirmAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {
-  return {
-    ...conflictAlert(stay, reservation, at),
-    severity: 'NORMAL',
-    title: `${stay.villaName}: confirm the children's ages`,
-    summary: `Cloudbeds #${reservation.reservationId} has ${reservation.children} children without ages; only under-3s are free`,
-  };
-}
-
-function conflictAlert(stay: StayAggregate, reservation: PmsReservation, at: string): OperationalAlert {
-  return {
-    alertId: `alt_${crypto.randomUUID()}`,
-    stayId: stay.stayId,
-    villaId: stay.villaId,
-    villaName: stay.villaName,
-    guestNames: stay.guestProfile.name,
-    category: 'RESERVATION',
-    severity: 'HIGH',
-    title: `${stay.villaName}: Cloudbeds dates overlap another stay`,
-    summary: `Cloudbeds #${reservation.reservationId} moved to ${reservation.checkIn} – ${reservation.checkOut}; dates not applied`,
-    sourceDocumentPath: `stays/${stay.stayId}`,
-    assignedDepartment: null,
-    isAcknowledged: false,
-    acknowledgedByStaffId: null,
-    acknowledgedAt: null,
-    createdAt: at,
-    targetRef: { type: 'STAY', id: stay.stayId },
-    event: 'ITINERARY_CHANGE',
-  };
 }

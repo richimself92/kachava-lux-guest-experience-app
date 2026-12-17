@@ -1,10 +1,13 @@
 # Kachava Lux welcome email: brief for the developer
 
 ## Files
-- `welcome-direct.en.html`, `welcome-direct.es.html`: HTML email for direct bookings (website, VPO, agencies, phone). Based on Carla's Letter 01.
-- `ota-message.en.txt`, `ota-message.es.txt`: plain text for the Cloudbeds OTA channel (Booking.com, Expedia). Letter 03 by default, Letter 04 if the OTA removes links.
+- Templates (single source): `kachava-backend/src/modules/welcome-email/templates/`.
+  - `welcome-direct.{en,es}.html`: email for direct, VPO and agency stays. Based on Carla's Letter 01.
+  - `ota-letter-03.{en,es}.txt`: message for the Cloudbeds OTA channel, with the app link (default).
+  - `ota-letter-04.{en,es}.txt`: the same without a link, if the OTA removes links.
 - `assets/`: logo and photos, already cut to size (2x for retina). Already hosted in the `kachava-lux-store` bucket under `public/email/welcome/v1/` (public read); the templates point there. If a photo changes, upload it under a new `v2/` folder so emails already sent keep working.
-- `preview/`: the templates filled with sample data, to open in a browser. Do not send these.
+- `preview/`: the email with sample data (HTML and PDF), to review. Do not send these. Rebuild them with
+  `npx ts-node test/tools/welcome-email-previews.ts` in `kachava-backend/`.
 
 ## Placeholders
 `{{GREETING}}`, `{{CHECK_IN_DAY}}`, `{{CHECK_IN_YEAR}}`, `{{CHECK_OUT_DAY}}`, `{{CHECK_OUT_YEAR}}`, `{{NIGHTS_TEXT}}`, `{{GUEST_APP_URL}}`.
@@ -20,7 +23,7 @@ Greeting rules (`{{GREETING}}`), using the guest's title from Cloudbeds when pre
  `{{GUEST_APP_URL}}` is the guest's personal magic link from the Kachava backend (`?guestId=<token>`), never a shared URL.
 
 ## Sending
-- From: "Carla Reina · Kachava Lux" <reservations@…>, so guest replies reach the reservations inbox.
+- From: "Carla Reina · Kachava Lux" <reservations@kachavalux.com>, so guest replies reach the reservations inbox.
 - Mechanism: Microsoft Graph `Mail.Send` application permission, limited to that one mailbox (Exchange application access policy / RBAC for Applications). No mailbox password or full access is needed. Store the client secret in Secret Manager.
 - SPF, DKIM and DMARC for the sending domain must pass before go-live.
 - Send once per reservation (record the time it was sent), skip cancelled reservations, and send in English or Spanish by the guest's language.

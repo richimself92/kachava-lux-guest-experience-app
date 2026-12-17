@@ -246,6 +246,8 @@ export interface StayRepositoryPort {
 
 export interface AlertRepositoryPort {
   createAlert(alert: OperationalAlert): Promise<OperationalAlert>;
+  /** False (nothing written) when an alert with this id already exists, read or not. */
+  createAlertOnce(alert: OperationalAlert): Promise<boolean>;
   acknowledgeAlert(
     alertId: string,
     staffId: string,

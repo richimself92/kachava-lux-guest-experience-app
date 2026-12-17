@@ -58,6 +58,11 @@ import { NotificationsController } from './modules/notifications/notifications.c
 import { NotificationsService } from './modules/notifications/notifications.service';
 import { GuestsController, ReservationsController } from './modules/reservations/reservations.controllers';
 import { ReservationsService } from './modules/reservations/reservations.service';
+import { WelcomeEmailController, WelcomeQueueController } from './modules/welcome-email/welcome-email.controller';
+import { WelcomeEmailService } from './modules/welcome-email/welcome-email.service';
+import { WelcomeQueueService } from './modules/welcome-email/welcome-queue.service';
+import { EMAIL_PORT } from './domain/ports/email.port';
+import { createGraphMailClient } from './infrastructure/email/graph-mail.client';
 import { TaskAutomation } from './modules/tasks/task-automation.service';
 import { TasksController } from './modules/tasks/tasks.controller';
 import { TasksService } from './modules/tasks/tasks.service';
@@ -90,6 +95,8 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     GuestTripsController,
     DashboardController,
     ReservationsController,
+    WelcomeEmailController,
+    WelcomeQueueController,
     GuestsController,
     TasksController,
     NotificationsController,
@@ -128,6 +135,8 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     GuestTripsService,
     DashboardService,
     ReservationsService,
+    WelcomeEmailService,
+    WelcomeQueueService,
     TasksService,
     TaskAutomation,
     NotificationsService,
@@ -143,6 +152,7 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     PmsRoomsService,
     PmsSyncTokenGuard,
     { provide: PMS_RESERVATIONS_PORT, useFactory: () => createCloudbedsClient() },
+    { provide: EMAIL_PORT, useFactory: () => createGraphMailClient() },
     { provide: CLOCK_PORT, useClass: SystemClock },
     GuestTokenGuard,
     AdminAuthGuard,

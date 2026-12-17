@@ -35,6 +35,7 @@ function withUnconfiguredFields(stored: Record<string, unknown> | undefined): Re
   return {
     ...settings,
     pms: { ...defaults.pms, ...settings.pms },
+    officeHours: { ...defaults.officeHours, ...settings.officeHours },
     portalContent: { ...defaults.portalContent, ...settings.portalContent },
   };
 }

@@ -79,6 +79,8 @@ export class AdminService {
       now: new Date().toISOString(),
     });
     if (origin.pms) newStay.pms = { ...origin.pms };
+    // A Cloudbeds assign carries the PMS address (a relay for OTA guests), which staff did not type.
+    else if (newStay.guestProfile.email.trim()) newStay.guestProfile.emailSetByStaff = true;
     newStay.source = newStaySource(dto, origin.pms ? { linked: true, origin: origin.pms.origin ?? null } : undefined);
     newStay.ratePlan = ratePlanOfSource(newStay.source.source);
     newStay.packageEntitlements = await this.packages.entitlementsFor(newStay.source.source, newStay.nights);

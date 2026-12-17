@@ -48,4 +48,14 @@ describe('FirestoreAlertRepository', () => {
       instanceA.createAlert(alertFixture('alt_x', '2026-11-13T10:00:00.000Z')),
     ).rejects.toThrow('UNAVAILABLE');
   });
+
+  it('test_createAlertOnce_neverRewritesAnAcknowledgedAlert', async () => {
+    const alert = alertFixture('alt_once', '2026-11-13T10:00:00.000Z');
+
+    expect(await instanceA.createAlertOnce(alert)).toBe(true);
+    await instanceA.acknowledgeAlert('alt_once', 'staff-test');
+
+    expect(await instanceB.createAlertOnce(alert)).toBe(false);
+    expect((await instanceA.listRecent({}, 10))[0].isAcknowledged).toBe(true);
+  });
 });

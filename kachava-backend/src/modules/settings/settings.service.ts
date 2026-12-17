@@ -10,6 +10,7 @@ import {
 } from '../../domain/ports/repository.ports';
 import { definedFields } from '../../common/validation/patch';
 import { normalizePortalContent } from '../../domain/portal/portal-content';
+import { OfficeHours } from '../../domain/time/office-hours';
 import { UpdateSettingsDto } from './settings.dto';
 
 /** Wire shape: `pms` also says whether the Cloudbeds API key is present and how often the Scheduler checks. */
@@ -33,6 +34,7 @@ export class SettingsService {
   async update(dto: UpdateSettingsDto, actor: string): Promise<ResortSettingsView> {
     if (dto.airports) assertUniqueAirports(dto.airports.map((a) => a.code));
     assertIntervalNotBelowCheck(dto.pms?.intervalMinutes);
+    assertOfficeHoursInOrder(dto.officeHours);
     const { pms: pmsPatch, ...rest } = dto;
     const patch = definedFields(rest) as Partial<ResortSettings>;
     if (dto.airports) {
@@ -76,6 +78,10 @@ function assertIntervalNotBelowCheck(intervalMinutes: number | undefined): void 
   throw new BadRequestException(
     `pms.intervalMinutes must be at least ${checkEveryMinutes} (the scheduler checks every ${checkEveryMinutes} minutes)`,
   );
+}
+
+function assertOfficeHoursInOrder(hours: OfficeHours | undefined): void {
+  if (hours && hours.start >= hours.end) throw new BusinessRuleError('Office hours must start before they end');
 }
 
 function assertUniqueAirports(codes: string[]): void {

@@ -1,0 +1,19 @@
+{{GREETING}}:
+
+Le damos una cálida bienvenida a Kachava Lux Private Residences & Spa. Nos encanta que haya elegido pasar su próxima estancia en Tulum con nosotros.
+
+Mi nombre es Carla Reina, Resort Host Manager. Junto con mi equipo, me aseguraré de que su experiencia sea sencilla y cuidadosamente personalizada.
+
+Su Guest Experience App personal, para explorar nuestros servicios, personalizar su estancia y compartirnos cualquier petición especial antes de su llegada:
+{{GUEST_APP_URL}}
+
+Como la plataforma de reservas no nos comparte su correo electrónico, le agradeceríamos que nos respondiera con su correo preferido y un teléfono con código de país. Así podremos preparar su llegada y enviarle información útil sobre su estancia.
+
+También será un placer reservar sus restaurantes favoritos y compartirle nuestras recomendaciones personales para descubrir lo mejor de Tulum.
+
+Esperamos darle la bienvenida a su residencia privada.
+
+Con un cálido saludo,
+Carla Reina
+Resort Host Manager
+Kachava Lux Private Residences & Spa

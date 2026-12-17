@@ -38,7 +38,8 @@ describe('Settings (GET/PATCH /admin/settings)', () => {
         lastSyncSummary: null, lastError: null, configured: false, vpoRule: { ratePlanNames: [], promoCodes: [] },
         agencyRule: { sourceNames: [] },
       },
-      // Digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
+      // Office hours and digital check-in: the only defaults besides Cloudbeds (window 2 days, clean-villa gate on).
+      officeHours: { start: '09:00', end: '18:00' },
       checkInDaysBeforeArrival: 2,
       allowGuestIdUpload: false,
       requireReleaseWaiver: false,

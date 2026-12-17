@@ -1,8 +1,8 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
+  ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
-import { LANGUAGE_PATTERN, LONG_TEXT_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
+import { EMAIL_MAX, LANGUAGE_PATTERN, LONG_TEXT_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
 import { RATE_PLANS, RatePlan } from '../../domain/catalog/catalog.models';
 import { STAY_ENTITLEMENTS_MAX, StayEntitlementDto, StaySourceFieldsDto } from './stay-source.dto';
 import { STAY_ACTIONS, StayAction } from '../../domain/stays/stay-transitions';
@@ -39,6 +39,12 @@ export class UpdateReservationDto extends StaySourceFieldsDto {
   @IsOptional() @ValidateIf((_, value) => value !== null)
   @Matches(LANGUAGE_PATTERN, { message: 'language must be a language code such as en or es' })
   language?: string | null;
+
+  /** The guest's real address; from then on the Cloudbeds sync keeps it. It can be replaced, not cleared. */
+  @ValidateIf((_, value) => value !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsEmail() @MaxLength(EMAIL_MAX)
+  email?: string;
 
   /** Legacy: VPO = DIRECT_VPO, STANDARD = DIRECT_STANDARD; use `source`. Rebuilds the entitlements. */
   @IsOptional()
