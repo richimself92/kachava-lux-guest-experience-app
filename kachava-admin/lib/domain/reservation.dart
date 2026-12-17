@@ -7,11 +7,13 @@ import 'pms.dart';
 import 'reservation_folio.dart';
 import 'stay_checkin.dart';
 import 'stay_package.dart';
+import 'welcome_email.dart';
 
 export 'booking_origin.dart';
 export 'reservation_folio.dart';
 export 'stay_checkin.dart';
 export 'stay_package.dart';
+export 'welcome_email.dart';
 
 /// Stay lifecycle wire values and the staff moves (ADR-011 §4).
 abstract final class StayValues {
@@ -150,6 +152,9 @@ class StayDetail {
     this.releaseWaiver = const ReleaseWaiverStatus(),
     this.selfCheckOutRequestedAt,
     this.villaHousekeepingStatus,
+    this.welcomeEmail,
+    this.welcomeMark,
+    this.emailSetByStaff = false,
   });
 
   factory StayDetail.fromJson(Map<String, dynamic> json) {
@@ -188,6 +193,9 @@ class StayDetail {
               ?.toUtc(),
       villaHousekeepingStatus:
           JsonRead.textOrNull(json, 'villaHousekeepingStatus'),
+      welcomeEmail: WelcomeEmailRecord.tryParse(json['welcomeEmail']),
+      welcomeMark: WelcomeMark.tryParse(json['welcomeMark']),
+      emailSetByStaff: JsonRead.flag(json, 'emailSetByStaff'),
     );
   }
 
@@ -228,13 +236,27 @@ class StayDetail {
   /// Housekeeping of the stay's villa (`CLEAN`, `DIRTY`, `IN_PROGRESS`).
   final String? villaHousekeepingStatus;
 
+  /// The last welcome email; `null` = never sent.
+  final WelcomeEmailRecord? welcomeEmail;
+
+  /// Staff note about the welcome; `null` = none.
+  final WelcomeMark? welcomeMark;
+
+  /// Staff typed [email]: the Cloudbeds sync no longer changes it.
+  final bool emailSetByStaff;
+
   String get id => row.id;
+
+  /// The OTA hides the guest's address: staff write to them in Cloudbeds.
+  bool get isOtaContact =>
+      row.source.source == ReservationSource.ota && !emailSetByStaff;
 }
 
 /// `PATCH /admin/stays/:id`: only the set fields are sent; [action] moves
 /// the status (`CANCEL` needs [reason]).
 class ReservationPatch {
   const ReservationPatch({
+    this.email,
     this.resortHostName,
     this.resortHostStaffId,
     this.internalNotes,
@@ -251,6 +273,9 @@ class ReservationPatch {
     this.childrenUnder3Count,
     this.reservationCode,
   });
+
+  /// The guest's real address; the Cloudbeds sync then keeps it.
+  final String? email;
 
   /// Rebuilds the stay's entitlements from the catalog (usage is kept).
   final ReservationSource? source;
@@ -272,6 +297,7 @@ class ReservationPatch {
   final String? reason;
 
   Map<String, dynamic> toJson() => {
+        if (email != null) 'email': email!.trim(),
         if (resortHostName != null) 'resortHostName': resortHostName,
         if (resortHostStaffId != null) 'resortHostStaffId': resortHostStaffId,
         if (internalNotes != null) 'internalNotes': internalNotes,
@@ -378,7 +404,8 @@ class ReservationRejectedException implements Exception {
 
 /// Reservations (`/admin/stays`). Filters `status`, `villaId` and a date
 /// range on the sort date; sortable by `checkIn` / `checkOut`.
-abstract interface class ReservationRepository implements StayListRepository {
+abstract interface class ReservationRepository
+    implements StayListRepository, WelcomeEmailPort {
   @override
   Future<PagedResult<ReservationRow>> list(ListQuery query);
   Future<StayDetail> get(String id);

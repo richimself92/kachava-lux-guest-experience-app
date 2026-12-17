@@ -27,6 +27,14 @@ class ResortStrings {
   String get settingsSaved => _t('Settings saved', 'Ajustes guardados');
   String get checkIn => _t('Check-in', 'Entrada');
   String get checkOut => _t('Check-out', 'Salida');
+  String get officeOpens => _t('Office opens', 'Abre oficina');
+  String get officeCloses => _t('Office closes', 'Cierra oficina');
+  String get officeHoursInfo => _t(
+      'Every day, resort time. Outside these hours staff are warned before '
+          'sending a welcome email.',
+      'Todos los días, hora del resort. Fuera de este horario se avisa al '
+          'equipo antes de enviar un email de bienvenida.');
+  String get afterOpening => _t('Must be after opening', 'Después de abrir');
   String get pickTime => _t('Pick time', 'Elegir hora');
   String get timeFormat => _t('Use HH:mm', 'Usa HH:mm');
   String get timeZone => _t('Time zone', 'Zona horaria');

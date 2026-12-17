@@ -222,6 +222,30 @@ class AdminApiClient implements AdminWriteGateway {
       _send((headers) => _client.post(_resolveUri(path),
           headers: headers, body: jsonEncode(body)));
 
+  /// A POST that must never run twice (it emails a guest): no retry, not
+  /// even after a 401, and its own [timeout]. Throws
+  /// [AdminRequestNotSentException] when signing in failed before the POST;
+  /// any other transport error means the outcome is unknown.
+  Future<Map<String, dynamic>> postJsonOnce(
+      String path, Map<String, dynamic> body,
+      {required Duration timeout}) async {
+    final String token;
+    try {
+      token = await _ensureToken();
+    } catch (_) {
+      throw const AdminRequestNotSentException();
+    }
+    final response = await _client
+        .post(_resolveUri(path),
+            headers: _bearer(token), body: jsonEncode(body))
+        .timeout(timeout);
+    if (response.statusCode == 401 && session.token == token) {
+      session.expire();
+      _freshIdTokenNext = true;
+    }
+    return _decodeResponse(response);
+  }
+
   @override
   Future<Map<String, dynamic>> patchJson(
     String path,
@@ -293,6 +317,11 @@ class AdminApiException implements Exception {
 
   @override
   String toString() => 'AdminApiException($statusCode): $message';
+}
+
+/// The request never left: the staff session could not be opened.
+class AdminRequestNotSentException implements Exception {
+  const AdminRequestNotSentException();
 }
 
 /// The staff session is missing, expired or rejected (HTTP 401).

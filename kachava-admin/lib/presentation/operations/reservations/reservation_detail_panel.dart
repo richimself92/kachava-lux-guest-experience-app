@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../application/welcome_email_sender.dart';
 import '../../../core/admin_i18n.dart';
+import '../../../core/resort_time.dart';
 import '../../../core/stay_strings.dart';
 import '../../../domain/guest_profile.dart';
 import '../../../domain/realtime_change.dart';
@@ -10,6 +14,7 @@ import '../../components/components.dart';
 import '../ops_fields.dart';
 import 'reservation_summary_tab.dart';
 import 'reservation_tabs.dart';
+import 'welcome_email_section.dart';
 
 /// One reservation: tabs Summary · Preferences · Trips · Folio; the next
 /// status move (Check in / Check out) is the footer's primary button and
@@ -21,18 +26,22 @@ class ReservationDetailPanel extends StatefulWidget {
     required this.reservations,
     required this.guests,
     required this.staff,
+    required this.resortTime,
     required this.onClose,
     required this.onChanged,
     required this.isEs,
     this.onOpenTrips,
     this.onOpenTrip,
     this.canViewIdDocuments = false,
+    this.takeWelcomeRequest,
+    this.onWelcomeChanged,
   });
 
   final ReservationRow row;
   final ReservationRepository reservations;
   final GuestRepository guests;
   final List<StaffMember> staff;
+  final ResortTime resortTime;
   final VoidCallback onClose;
 
   /// Runs after a server-confirmed change (reload the list).
@@ -43,6 +52,12 @@ class ReservationDetailPanel extends StatefulWidget {
 
   /// HOST_ADMIN: the ID badge offers the signed preview.
   final bool canViewIdDocuments;
+
+  /// See [WelcomeEmailSection.takeOpenRequest].
+  final bool Function()? takeWelcomeRequest;
+
+  /// The welcome of this stay may have changed (reload the queue).
+  final VoidCallback? onWelcomeChanged;
 
   @override
   State<ReservationDetailPanel> createState() => _ReservationDetailPanelState();
@@ -57,6 +72,17 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
   /// Resets the Summary form; a real-time reload keeps the staff's edits.
   int _formVersion = 0;
 
+  /// The latest read or save wins; an older answer is dropped.
+  int _readVersion = 0;
+  bool _refreshAfterSave = false;
+
+  /// Lives here so a send outlives its dialog and a reset of the form.
+  late final WelcomeEmailSender _welcome = WelcomeEmailSender(
+    port: widget.reservations,
+    stayId: widget.row.id,
+    reloadStay: _reloadWelcome,
+  );
+
   StayStrings get _s => StayStrings(widget.isEs);
   ReservationRow get _row => _detail?.row ?? widget.row;
 
@@ -64,6 +90,12 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _welcome.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -77,19 +109,42 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
   }
 
   void _show(StayDetail detail) {
-    _detail = detail;
+    _keepForm(detail);
     _formVersion++;
+  }
+
+  void _keepForm(StayDetail detail) {
+    _readVersion++;
+    _detail = detail;
+    _welcome.sync(detail.welcomeEmail, detail.welcomeMark);
+  }
+
+  Future<void> _reloadWelcome() {
+    if (mounted) widget.onWelcomeChanged?.call();
+    return _refresh();
+  }
+
+  /// Reloads the stay without touching the staff's unsaved edits.
+  Future<void> _refresh() async {
+    if (!mounted) return;
+    if (_busy) {
+      _refreshAfterSave = true;
+      return;
+    }
+    final version = ++_readVersion;
+    try {
+      final detail = await widget.reservations.get(widget.row.id);
+      if (!mounted || _busy || version != _readVersion) return;
+      setState(() => _keepForm(detail));
+    } catch (error) {
+      debugPrint('Reservation refresh failed: $error');
+    }
   }
 
   @override
   void onRealtimeInvalidation(RealtimeInvalidation change) {
     if (!change.touchesStay(widget.row.id, const {RealtimeTopic.stay})) return;
-    if (_detail == null || _busy) return;
-    widget.reservations.get(widget.row.id).then((detail) {
-      if (mounted && !_busy) setState(() => _detail = detail);
-    }, onError: (Object error) {
-      debugPrint('Reservation refresh failed: $error');
-    });
+    if (_detail != null) _refresh();
   }
 
   /// Saves [patch]; throws on failure so the caller keeps its edits.
@@ -107,6 +162,10 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
       rethrow;
     } finally {
       if (mounted) setState(() => _busy = false);
+      if (_refreshAfterSave) {
+        _refreshAfterSave = false;
+        unawaited(_refresh());
+      }
     }
   }
 
@@ -199,6 +258,13 @@ class _ReservationDetailPanelState extends State<ReservationDetailPanel>
       detail: detail,
       staff: widget.staff,
       onSave: (patch) => _update(patch, _s.saved),
+      welcomeEmail: WelcomeEmailSection(
+        detail: detail,
+        sender: _welcome,
+        resortTime: widget.resortTime,
+        takeOpenRequest: widget.takeWelcomeRequest,
+        isEs: widget.isEs,
+      ),
       idDocumentUrl: widget.canViewIdDocuments
           ? (guest) =>
               widget.reservations.idDocumentUrl(detail.id, guest: guest)

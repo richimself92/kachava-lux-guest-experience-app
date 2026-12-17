@@ -1,6 +1,9 @@
 import 'catalog_values.dart';
 import 'json_read.dart';
+import 'office_hours.dart';
 import 'pms.dart';
+
+export 'office_hours.dart';
 
 /// One airport configured in Settings (`airports[]`).
 class AirportSetting {
@@ -56,6 +59,7 @@ class AdminSettings {
     this.pms,
     this.checkIn = const GuestCheckInOptions(),
     this.portalContent,
+    this.officeHours,
   });
 
   factory AdminSettings.fromJson(Map<String, dynamic> json) => AdminSettings(
@@ -76,6 +80,7 @@ class AdminSettings {
         portalContent: json['portalContent'] is Map
             ? Map<String, dynamic>.from(json['portalContent'] as Map)
             : null,
+        officeHours: OfficeHours.tryParse(json['officeHours']),
       );
 
   /// `HH:mm` resort time.
@@ -102,6 +107,10 @@ class AdminSettings {
   /// saving General never touches it.
   final Map<String, dynamic>? portalContent;
 
+  /// When welcome emails are approved without a warning; `null` is left out
+  /// of [toJson].
+  final OfficeHours? officeHours;
+
   /// The same settings with a new guest Home content block.
   AdminSettings withPortalContent(Map<String, dynamic> content) =>
       AdminSettings(
@@ -114,6 +123,7 @@ class AdminSettings {
         pms: pms,
         checkIn: checkIn,
         portalContent: content,
+        officeHours: officeHours,
       );
 
   bool get isConfigured =>
@@ -128,6 +138,7 @@ class AdminSettings {
         'transportAlertLeadHours': transportAlertLeadHours,
         ...checkIn.toJson(),
         if (portalContent case final content?) 'portalContent': content,
+        if (officeHours case final hours?) 'officeHours': hours.toJson(),
       };
 }
 

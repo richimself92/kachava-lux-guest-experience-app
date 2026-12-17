@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../application/list_query_store.dart';
 import '../../../application/paged_list_controller.dart';
 import '../../../application/resort_settings_controller.dart';
+import '../../../application/welcome_queue_controller.dart';
 import '../../../core/admin_i18n.dart';
 import '../../../core/booking_origin_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
@@ -24,12 +25,14 @@ import 'booking_origin_cell.dart';
 import 'reservation_create_panel.dart';
 import 'reservation_detail_panel.dart';
 import 'reservations_pms_view.dart';
+import 'stay_open_request.dart';
 
 /// GUEST OPERATIONS › Reservations: Guest, Villa, Arrival, Departure,
 /// Status, Origin; filters status / villa / dates / origin, search, sort
 /// by arrival or departure, pages; "+ New reservation"; detail with
 /// Summary, Preferences, Trips and Folio. With [pms], tabs Reservations ·
-/// To assign (Cloudbeds) and the sync bar ([ReservationsPmsView]).
+/// To assign (Cloudbeds) · Welcome emails and the sync bar
+/// ([ReservationsPmsView]).
 class ReservationsScreen extends StatefulWidget {
   const ReservationsScreen({
     super.key,
@@ -40,7 +43,9 @@ class ReservationsScreen extends StatefulWidget {
     required this.staff,
     required this.isEs,
     this.today,
+    this.resortTime,
     this.openId,
+    this.section,
     this.onOpenTrips,
     this.onOpenTrip,
     this.pms,
@@ -66,8 +71,14 @@ class ReservationsScreen extends StatefulWidget {
   /// Resort day `YYYY-MM-DD`; `null` without a time zone (no date presets).
   final String? today;
 
+  /// Resort wall clock; `null` labels times in UTC.
+  final ResortTime? resortTime;
+
   /// A stay to open on arrival (dashboard row, notification).
   final String? openId;
+
+  /// Tab to open on ([ReservationsPmsView.assignSection]).
+  final String? section;
 
   /// Transportation filtered by the stay's guest.
   final ValueChanged<ReservationRow>? onOpenTrips;
@@ -97,6 +108,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     store: widget.queries,
     storeKey: ReservationsScreen.storeKey,
   );
+  late final WelcomeQueueController _welcome =
+      WelcomeQueueController(widget.reservations, store: widget.queries);
   List<AdminVilla> _villas = const [];
 
   StayStrings get _s => StayStrings(widget.isEs);
@@ -112,6 +125,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   @override
   void dispose() {
     _list.dispose();
+    _welcome.dispose();
     super.dispose();
   }
 
@@ -140,14 +154,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   Widget build(BuildContext context) {
     final pms = widget.pms;
     if (pms == null) {
-      return _all(widget.openId, ReservationsScreen.workspaceKey);
+      return _all(null, ReservationsScreen.workspaceKey);
     }
     return ReservationsPmsView(
       key: ReservationsScreen.workspaceKey,
       pms: pms,
       villas: widget.villas,
       canSync: widget.canSyncPms,
-      reservations: (openStayId) => _all(openStayId ?? widget.openId),
+      reservations: _all,
+      welcome: _welcome,
+      section: widget.section,
       onChanged: _list.load,
       queries: widget.queries,
       settings: widget.settings,
@@ -156,14 +172,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
   }
 
-  Widget _all(String? openId, [Key? key]) => OpenRecordLoader<ReservationRow>(
+  Widget _all(StayOpenRequest? open, [Key? key]) =>
+      OpenRecordLoader<ReservationRow>(
         key: key,
-        id: openId,
+        id: open?.stayId ?? widget.openId,
         load: (id) async => (await widget.reservations.get(id)).row,
-        builder: (context, initial) => _screen(initial),
+        builder: (context, initial) => _screen(initial, open),
       );
 
-  Widget _screen(ReservationRow? initial) => AdminListScreen<ReservationRow>(
+  Widget _screen(ReservationRow? initial, StayOpenRequest? open) =>
+      AdminListScreen<ReservationRow>(
         entity: 'reservations',
         title: _s.reservations,
         controller: _list,
@@ -177,13 +195,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         filters: _filters(),
         emptyMessage: _s.noReservations,
         primaryActionLabel: _s.newReservation,
-        detailBuilder: _detail,
+        detailBuilder: (context, row, close) => _detail(row, close, open),
         initialDetail: initial,
         isEs: widget.isEs,
       );
 
   Widget _detail(
-      BuildContext context, ReservationRow? row, VoidCallback close) {
+      ReservationRow? row, VoidCallback close, StayOpenRequest? open) {
     if (row == null) {
       return ReservationCreatePanel(
         repository: widget.reservations,
@@ -199,11 +217,15 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       reservations: widget.reservations,
       guests: widget.guests,
       staff: widget.staff,
+      resortTime: widget.resortTime ??
+          ResortTime(timeZone: null, resolver: createZoneOffsetResolver()),
       onClose: close,
       onChanged: _list.load,
       onOpenTrips: widget.onOpenTrips,
       onOpenTrip: widget.onOpenTrip,
       canViewIdDocuments: widget.canViewIdDocuments,
+      takeWelcomeRequest: () => open?.takeWelcome(row.id) ?? false,
+      onWelcomeChanged: widget.pms == null ? null : _welcome.refresh,
       isEs: widget.isEs,
     );
   }
@@ -222,10 +244,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         AdminTableColumn(
             label: _s.status,
             cell: (r) => StatusChip.fromStatus(r.status, isEs: widget.isEs)),
-        AdminTableColumn(
-            label: _o.origin,
-            info: _o.info,
-            cell: _originCell),
+        AdminTableColumn(label: _o.origin, info: _o.info, cell: _originCell),
       ];
 
   /// The Cloudbeds origin, plus a warning when its source needs review.

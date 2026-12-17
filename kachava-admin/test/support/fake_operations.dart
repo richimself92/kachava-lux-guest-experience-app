@@ -9,6 +9,7 @@ import 'package:kachava_admin_dashboard/domain/dashboard_view.dart';
 import 'package:kachava_admin_dashboard/domain/guest_profile.dart';
 import 'package:kachava_admin_dashboard/domain/list_query.dart';
 import 'package:kachava_admin_dashboard/domain/paged_result.dart';
+import 'package:kachava_admin_dashboard/domain/pms.dart';
 import 'package:kachava_admin_dashboard/domain/reservation.dart';
 import 'package:kachava_admin_dashboard/domain/staff_member.dart';
 import 'package:kachava_admin_dashboard/presentation/operations/operations_scope.dart';
@@ -50,14 +51,20 @@ ReservationRow testRow(String id,
     );
 
 StayDetail testDetail(ReservationRow row,
-        {String notes = '', String ssid = 'Ceiba-WiFi'}) =>
+        {String notes = '',
+        String ssid = 'Ceiba-WiFi',
+        String? language = 'en',
+        WelcomeEmailRecord? welcomeEmail,
+        WelcomeMark? welcomeMark,
+        String email = '',
+        bool emailSetByStaff = false}) =>
     StayDetail(
       row: row,
       nights: 4,
       guestsCount: 2,
-      email: '',
+      email: email,
       phone: '',
-      language: 'en',
+      language: language,
       occasion: '',
       resortHostStaffId: null,
       wifiSsid: ssid,
@@ -65,6 +72,9 @@ StayDetail testDetail(ReservationRow row,
       internalNotes: notes,
       cancellationReason: null,
       statusHistory: const [],
+      welcomeEmail: welcomeEmail,
+      welcomeMark: welcomeMark,
+      emailSetByStaff: emailSetByStaff,
     );
 
 /// In-memory dashboard: [view] or [error].
@@ -113,9 +123,66 @@ class FakeReservationRepository implements ReservationRepository {
         query);
   }
 
+  /// Welcome email: the drafts previewed, the sends, and their answers.
+  final List<WelcomeDraft> previews = [];
+  final List<({WelcomeDraft draft, String to, bool resend})> sends = [];
+  Future<WelcomePreview> Function(WelcomeDraft draft)? onPreview;
+  Future<WelcomeEmailRecord> Function(WelcomeDraft draft)? onSend;
+  int gets = 0;
+
+  /// The queue, the marks asked for, and refusals of both writes.
+  WelcomeQueue queue = const WelcomeQueue(officeHours: null, rows: []);
+  final List<WelcomeMarkKind?> marks = [];
+  int queueReads = 0;
+  Object? markError;
+  Object? updateError;
+
   @override
-  Future<StayDetail> get(String id) async =>
-      details[id] ?? testDetail(rows.firstWhere((r) => r.id == id));
+  Future<WelcomeQueue> welcomeQueue() async {
+    queueReads++;
+    return queue;
+  }
+
+  @override
+  Future<WelcomeMark?> markWelcome(String stayId, WelcomeMarkKind? kind) async {
+    if (markError != null) throw markError!;
+    marks.add(kind);
+    final mark = kind == null
+        ? null
+        : WelcomeMark(
+            kind: kind, by: 'Lucia', at: DateTime.utc(2026, 12, 17, 15, 32));
+    final d = await get(stayId);
+    details[stayId] = testDetail(d.row,
+        language: d.language,
+        email: d.email,
+        emailSetByStaff: d.emailSetByStaff,
+        welcomeEmail: d.welcomeEmail,
+        welcomeMark: mark);
+    return mark;
+  }
+
+  Object? getError;
+
+  @override
+  Future<WelcomePreview> previewWelcomeEmail(
+      String stayId, WelcomeDraft draft) {
+    previews.add(draft);
+    return onPreview!(draft);
+  }
+
+  @override
+  Future<WelcomeEmailRecord> sendWelcomeEmail(String stayId, WelcomeDraft draft,
+      {required String to, bool resend = false}) {
+    sends.add((draft: draft, to: to, resend: resend));
+    return onSend!(draft);
+  }
+
+  @override
+  Future<StayDetail> get(String id) async {
+    gets++;
+    if (getError != null) throw getError!;
+    return details[id] ?? testDetail(rows.firstWhere((r) => r.id == id));
+  }
 
   @override
   Future<String> create(NewReservation reservation) async {
@@ -129,6 +196,7 @@ class FakeReservationRepository implements ReservationRepository {
 
   @override
   Future<StayDetail> update(String id, ReservationPatch patch) async {
+    if (updateError != null) throw updateError!;
     patches.add((id, patch.toJson()));
     final current = await get(id);
     final status = switch (patch.action) {
@@ -137,9 +205,15 @@ class FakeReservationRepository implements ReservationRepository {
       StayValues.cancel => StayValues.cancelled,
       _ => current.row.status,
     };
-    final row = testRow(id, guest: current.row.guestName, status: status);
-    final updated =
-        testDetail(row, notes: patch.internalNotes ?? current.internalNotes);
+    final row = testRow(id,
+        guest: current.row.guestName,
+        status: status,
+        source: current.row.source);
+    final updated = testDetail(row,
+        notes: patch.internalNotes ?? current.internalNotes,
+        email: patch.email ?? current.email,
+        emailSetByStaff: patch.email != null || current.emailSetByStaff,
+        welcomeMark: current.welcomeMark);
     details[id] = updated;
     return updated;
   }
@@ -326,6 +400,9 @@ class FakeOperations {
   final notifications = FakeNotificationRepository();
   final conversations = FakeConversationRepository();
 
+  /// Cloudbeds tabs of Reservations, when set.
+  PmsRepository? pms;
+
   OperationsDeps get deps => OperationsDeps(
         dashboard: dashboard,
         reservations: reservations,
@@ -333,6 +410,7 @@ class FakeOperations {
         tasks: tasks,
         notifications: notifications,
         conversations: conversations,
+        pms: pms,
       );
 }
 

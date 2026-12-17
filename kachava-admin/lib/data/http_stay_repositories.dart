@@ -10,6 +10,7 @@ import 'admin_api_client.dart';
 import 'admin_http_resource.dart';
 import 'admin_staff_mapper.dart';
 import 'http_trip_repository.dart';
+import 'http_welcome_email.dart';
 
 /// `GET /admin/dashboard` (ADR-011). A 422 `SETTINGS_REQUIRED` becomes
 /// [SettingsRequiredException].
@@ -34,12 +35,14 @@ class HttpDashboardRepository implements DashboardRepository {
 /// `/admin/stays` reservations: rows, detail, edits, creation and folio.
 class HttpReservationRepository implements ReservationRepository {
   HttpReservationRepository(this._client)
-      : _detail = AdminHttpResource(_client, _path, StayDetail.fromJson);
+      : _detail = AdminHttpResource(_client, _path, StayDetail.fromJson),
+        _welcome = HttpWelcomeEmail(_client);
 
   static const String _path = '/stays';
 
   final AdminApiClient _client;
   final AdminHttpResource<StayDetail> _detail;
+  final HttpWelcomeEmail _welcome;
 
   /// The date range filter becomes `from`/`to` on the sort date.
   @override
@@ -91,6 +94,23 @@ class HttpReservationRepository implements ReservationRepository {
           unwrapRecord(await _client.getJson(
               '$_path/${Uri.encodeComponent(id)}/id-document?guest=$guest')),
           'url');
+
+  @override
+  Future<WelcomePreview> previewWelcomeEmail(
+          String stayId, WelcomeDraft draft) =>
+      _welcome.previewWelcomeEmail(stayId, draft);
+
+  @override
+  Future<WelcomeEmailRecord> sendWelcomeEmail(String stayId, WelcomeDraft draft,
+          {required String to, bool resend = false}) =>
+      _welcome.sendWelcomeEmail(stayId, draft, to: to, resend: resend);
+
+  @override
+  Future<WelcomeMark?> markWelcome(String stayId, WelcomeMarkKind? kind) =>
+      _welcome.markWelcome(stayId, kind);
+
+  @override
+  Future<WelcomeQueue> welcomeQueue() => _welcome.welcomeQueue();
 }
 
 /// `/admin/guests`: one row per stay and the staff-only profile.

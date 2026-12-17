@@ -21,6 +21,7 @@ import 'operations/guests/guests_screen.dart';
 import 'operations/messages/messages_workspace.dart';
 import 'operations/notifications_screen.dart';
 import 'operations/operations_scope.dart';
+import 'operations/reservations/reservations_pms_view.dart';
 import 'operations/reservations/reservations_screen.dart';
 import 'operations/tasks/tasks_screen.dart';
 import 'requests/inbox_task_section.dart';
@@ -78,6 +79,9 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
         open(AdminWorkspaceTab.adminTasks, t.id);
       case 'STAY':
         open(AdminWorkspaceTab.adminStays, t.id);
+      case 'PMS_RESERVATION':
+        open(AdminWorkspaceTab.adminStays, t.id,
+            section: ReservationsPmsView.assignSection);
       default:
         final stayId = t.stayId;
         if (stayId != null) open(AdminWorkspaceTab.adminStays, stayId);
@@ -253,7 +257,10 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
         staff: controller.staffDirectory,
         isEs: _isEs,
         today: _resortTime.dayOf(DateTime.now().toUtc()),
-        openId: request?.id,
+        resortTime: _resortTime,
+        // With a section, the id is a Cloudbeds reservation, not a stay.
+        openId: request?.section == null ? request?.id : null,
+        section: request?.section,
         onOpenTrips: _openTrips,
         onOpenTrip: (id) =>
             controller.openRecord(AdminWorkspaceTab.adminTransportation, id),

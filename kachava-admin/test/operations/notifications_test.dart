@@ -14,6 +14,7 @@ import 'package:kachava_admin_dashboard/presentation/services/service_catalog_sc
 import 'package:kachava_admin_dashboard/presentation/workspaces/transportation/trip_scope.dart';
 
 import '../support/fake_operations.dart';
+import '../support/fake_pms.dart';
 import '../support/fake_resort_repositories.dart';
 import '../support/fake_service_catalog.dart';
 import '../transport/fake_transport_repositories.dart';
@@ -82,6 +83,7 @@ void main() {
           _n('n_trip', 'URGENT', 'TRIP', 'trip-1'),
           _n('n_chat', 'ACTION', 'CONVERSATION', 'stay_a'),
           _n('n_stay', 'INFO', 'STAY', 'stay_a'),
+          _n('n_pms', 'ACTION', 'PMS_RESERVATION', 'CB-1'),
           _n('n_task', 'ACTION', 'TASK', 'task_1'),
         ]);
       ops.reservations.rows.add(testRow('stay_a'));
@@ -190,6 +192,14 @@ void main() {
       await pumpApp(tester);
       await openTarget(tester, 'n_stay');
       expect(find.byKey(const Key('reservation-detail')), findsOneWidget);
+    });
+
+    testWidgets('PMS_RESERVATION opens the "To assign" tab', (tester) async {
+      ops.pms = FakePmsRepository();
+      await pumpApp(tester);
+      await openTarget(tester, 'n_pms');
+      expect(find.byKey(const Key('list-pms-reservations')), findsOneWidget);
+      expect(ops.reservations.gets, 0, reason: 'it is not a stay id');
     });
 
     testWidgets('TASK opens the task detail', (tester) async {

@@ -43,14 +43,17 @@ class TextSegmented<T> extends StatelessWidget {
           onTap: () => onChanged(value),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
                     color: on ? KachavaTokens.ink : Colors.transparent),
               ),
             ),
-            child: Text(label, style: style),
+            // As wide as its label: a plain `alignment` would fill the row.
+            child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(label, style: style)),
           ),
         ),
       ),
