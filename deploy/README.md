@@ -119,6 +119,11 @@ One-time setup (owner). Without it the backend runs and the Command Center shows
 
 Entra secrets expire: note the date and renew it before then.
 
+**Live test before Microsoft 365 is connected:** store a Gmail app password in `kachava-test-mail-secret` and deploy with
+`TEST_MAIL_USER=<gmail account> TEST_MAIL_RECIPIENTS=<test addresses, comma separated> ./deploy/deploy-backend.sh`. While it
+is on, every email leaves from that account marked `[TEST]`, and any address outside the list is refused. A deploy
+without those variables turns it off; afterwards delete the secret and revoke the app password.
+
 ## Storage CORS
 Admin photo uploads PUT directly to Cloud Storage with `Content-Type` and `x-goog-content-length-range`
 (signed size limit), so both headers must be allowed. Apply after creating a bucket:

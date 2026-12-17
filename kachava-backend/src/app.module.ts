@@ -63,6 +63,7 @@ import { WelcomeEmailService } from './modules/welcome-email/welcome-email.servi
 import { WelcomeQueueService } from './modules/welcome-email/welcome-queue.service';
 import { EMAIL_PORT } from './domain/ports/email.port';
 import { createGraphMailClient } from './infrastructure/email/graph-mail.client';
+import { createTestMailClient } from './infrastructure/email/test-mail.client';
 import { TaskAutomation } from './modules/tasks/task-automation.service';
 import { TasksController } from './modules/tasks/tasks.controller';
 import { TasksService } from './modules/tasks/tasks.service';
@@ -152,7 +153,7 @@ import { StaffAssignments } from './modules/staff/staff-assignments';
     PmsRoomsService,
     PmsSyncTokenGuard,
     { provide: PMS_RESERVATIONS_PORT, useFactory: () => createCloudbedsClient() },
-    { provide: EMAIL_PORT, useFactory: () => createGraphMailClient() },
+    { provide: EMAIL_PORT, useFactory: () => createTestMailClient() ?? createGraphMailClient() },
     { provide: CLOCK_PORT, useClass: SystemClock },
     GuestTokenGuard,
     AdminAuthGuard,
