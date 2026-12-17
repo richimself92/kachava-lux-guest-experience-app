@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_admin_dashboard/application/paged_list_controller.dart';
+import 'package:kachava_admin_dashboard/data/admin_api_client.dart';
 import 'package:kachava_admin_dashboard/domain/list_query.dart';
 
 import '../support/list_example.dart';
@@ -126,6 +127,14 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.text('1–25 of 132'), findsOneWidget);
+    });
+
+    testWidgets('a role without access is told so, not "Couldn\'t load"',
+        (tester) async {
+      fetcher.failWith = const AdminForbiddenException('HTTP 403');
+      await pumpList(tester);
+      expect(find.textContaining("Your role can't open"), findsOneWidget);
+      expect(find.text("Couldn't load"), findsNothing);
     });
 
     testWidgets('loading shows skeleton rows', (tester) async {
