@@ -44,18 +44,21 @@ This directory contains the production deployment configuration for the `kachava
 ```
 
 ## Cloudbeds sync scheduler
-The backend gets `PMS_SCHEDULER_EVERY_MINUTES=1440` (Settings shows it read-only as `pms.checkEveryMinutes`
-and rejects shorter sync intervals). One Cloud Scheduler job triggers the sync once a day; the backend runs it
+The backend gets `PMS_SCHEDULER_EVERY_MINUTES=60` (Settings shows it read-only as `pms.checkEveryMinutes`
+and rejects shorter sync intervals). One Cloud Scheduler job triggers the sync every hour, so a paid booking reaches staff within 2 hours; the backend runs it
 only when auto-sync is on and the interval has passed (5 min tolerance). Create it once (owner approval required):
 ```bash
 gcloud scheduler jobs create http kachava-pms-sync \
   --project=kachava-lux-guest-experience --location=us-central1 \
-  --schedule="0 6 * * *" --time-zone="America/Cancun" \
+  --schedule="0 * * * *" --time-zone="America/Cancun" \
   --http-method=POST --uri="<API>/api/v1/internal/pms/sync" \
   --headers="X-Sync-Token=$(gcloud secrets versions access latest --secret=kachava-pms-sync-token)"
 ```
 `<API>` is the Cloud Run URL; the token comes from secret `kachava-pms-sync-token` (same value the service
-mounts as `PMS_SYNC_TOKEN`). If the schedule changes, deploy with the matching `PMS_SCHEDULER_EVERY_MINUTES`.
+mounts as `PMS_SYNC_TOKEN`).
+
+Moving an existing daily job to hourly (owner approval): deploy the backend, run `gcloud scheduler jobs update http
+kachava-pms-sync --location=us-central1 --schedule="0 * * * *"`, then choose "Every hour" in Settings › Cloudbeds. If the schedule changes, deploy with the matching `PMS_SCHEDULER_EVERY_MINUTES`.
 
 ## Staff sign-in with Microsoft (ADR-014)
 One-time setup (owner):
@@ -99,6 +102,22 @@ Each step needs the owner's approval. The migration is a dry run unless `--apply
 
 Local sample guest links, one per source (the local stack only; `--apply` creates them):
 `cd kachava-backend && npm run sample:source-stays:local -- --apply`.
+
+## Guest welcome email (ADR-016)
+One-time setup (owner). Without it the backend runs and the Command Center shows the email as not configured.
+1. Check that `reservations@kachavalux.com` is a mailbox someone reads, with the display name guests should
+   see ("Carla Reina · Kachava Lux"): Microsoft 365 may show the mailbox name instead of the one we send.
+2. **Entra ID** › App registrations › New: "Kachava Guest Email", single tenant, separate from the staff
+   sign-in app. Create a client secret.
+3. **Exchange Online** › RBAC for Applications: give that app the role `Application Mail.Send` with a
+   management scope holding only that mailbox. Do **not** also grant `Mail.Send` in Entra: it would let the
+   app send as every mailbox.
+4. **Microsoft Defender** › Email authentication › DKIM: enable it for `kachavalux.com` (two CNAME records).
+5. Store the secret without showing it: `gcloud secrets create kachava-graph-mail-secret --data-file=-`.
+6. Set `_GRAPH_MAIL_TENANT_ID` and `_GRAPH_MAIL_CLIENT_ID` in `deploy/cloudbuild.yaml`, then deploy.
+7. Send to our own Gmail, Outlook and iPhone accounts; check SPF, DKIM and DMARC in the headers.
+
+Entra secrets expire: note the date and renew it before then.
 
 ## Storage CORS
 Admin photo uploads PUT directly to Cloud Storage with `Content-Type` and `x-goog-content-length-range`
