@@ -254,4 +254,34 @@ describe('planStaySync (Cloudbeds wins for dates, guest data, cancellation)', ()
     expect(plan.outcome).toBe('UNCHANGED');
     expect(plan.next?.status).toBe('ACTIVE_STAY');
   });
+
+  it('test_emailSetByStaff_isKept_whileNameAndPhoneFollowCloudbeds', () => {
+    const stay = linkedStay();
+    stay.guestProfile = { ...stay.guestProfile, email: 'real@test.local', emailSetByStaff: true };
+
+    const plan = planStaySync(stay, reservation(), { at: AT, datesOverlap: false });
+
+    expect(plan.next?.guestProfile).toMatchObject({
+      name: 'Lucia Ferrer', phone: '+34 600 000 000', email: 'real@test.local', emailSetByStaff: true,
+    });
+  });
+
+  it('test_guestCountry_isStoredOnThePmsLink_andKeptWhenCloudbedsStopsSendingIt', () => {
+    const guestList = { '76': { guestEmail: 'lucia@example.com', isMainGuest: true, guestCountry: 'MX' } };
+    const first = planStaySync(linkedStay(), reservation({ guestList }), { at: AT, datesOverlap: false });
+
+    expect(first.next?.pms?.guestCountry).toBe('MX');
+    expect(planStaySync(first.next!, reservation(), { at: AT, datesOverlap: false }).next?.pms?.guestCountry).toBe('MX');
+  });
+
+  it('test_notConfirmed_followsCloudbeds_andOlderStaysAreNotTouched', () => {
+    const waiting = planStaySync(linkedStay(), reservation({ status: 'not_confirmed' }), { at: AT, datesOverlap: false });
+    const confirmed = planStaySync(waiting.next!, reservation(), { at: AT, datesOverlap: false });
+
+    expect(waiting.next?.pms?.notConfirmed).toBe(true);
+    expect([confirmed.outcome, confirmed.next?.pms?.notConfirmed]).toEqual(['UPDATED', false]);
+    const older = structuredClone(confirmed.next!);
+    delete older.pms!.notConfirmed;
+    expect(planStaySync(older, reservation(), { at: AT, datesOverlap: false }).outcome).toBe('UNCHANGED');
+  });
 });

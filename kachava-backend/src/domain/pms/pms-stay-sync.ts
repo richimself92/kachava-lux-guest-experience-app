@@ -2,7 +2,7 @@ import { StayAggregate, StayLifecycleStatus } from '../models/domain.models';
 import { PackageEntitlement, rebuildPackageEntitlements } from '../stays/package-entitlements';
 import { normalizedLastName, stayDateFields } from '../stays/stay-dates';
 import { transitionStay } from '../stays/stay-transitions';
-import { PMS_CANCELED_STATUS, PMS_DATES_OVERLAP, PmsReservation } from './pms.models';
+import { PMS_CANCELED_STATUS, PMS_DATES_OVERLAP, PMS_NOT_CONFIRMED_STATUS, PmsReservation } from './pms.models';
 import { VPO_LABEL } from './booking-origin';
 import { ratePlanOfSource, StaySource, stayReservationSource, syncedSource } from '../stays/reservation-source';
 
@@ -31,7 +31,7 @@ export interface StaySyncContext {
 
 /**
  * Applies a Cloudbeds reservation to its linked stay. Cloudbeds wins for dates, guest name,
- * email, phone, party size (children wait for staff to confirm ages), booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
+ * email (unless staff typed it), phone, party size (children wait for staff to confirm ages), booking origin and cancellation and rate plan (a new plan or night count rebuilds entitlements); Kachava keeps villa, celebration, notes, orders and
  * the guest link. Closed stays are never modified; checked_in/checked_out never move the status.
  */
 export function planStaySync(stay: StayAggregate, reservation: PmsReservation, ctx: StaySyncContext): StaySyncPlan {
@@ -87,9 +87,15 @@ function withSyncedAt(stay: StayAggregate, at: string): StayAggregate {
   return stay;
 }
 
-/** Cloudbeds wins; a reservation without a source keeps the stored origin. */
+/** Cloudbeds wins; a reservation without a source or guest country keeps the stored one. */
 function withOrigin(stay: StayAggregate, reservation: PmsReservation): StayAggregate {
-  if (stay.pms) stay.pms = { ...stay.pms, origin: reservation.origin ?? stay.pms.origin ?? null };
+  if (stay.pms) {
+    stay.pms = {
+      ...stay.pms, origin: reservation.origin ?? stay.pms.origin ?? null,
+      guestCountry: reservation.guestCountry ?? stay.pms.guestCountry ?? null,
+      notConfirmed: reservation.status === PMS_NOT_CONFIRMED_STATUS,
+    };
+  }
   return stay;
 }
 
@@ -99,7 +105,7 @@ function applyGuestData(stay: StayAggregate, reservation: PmsReservation): void 
     ...stay.guestProfile,
     name,
     lastNameNormalized: normalizedLastName(name),
-    email: reservation.email ?? stay.guestProfile.email,
+    email: stay.guestProfile.emailSetByStaff ? stay.guestProfile.email : reservation.email ?? stay.guestProfile.email,
     phone: reservation.phone ?? stay.guestProfile.phone,
   };
   applyParty(stay, reservation);
@@ -128,6 +134,7 @@ function syncedFields(stay: StayAggregate): string {
   return JSON.stringify([
     name, email, phone, stay.guestsCount, stay.adultsCount ?? null, stay.childrenUnder3Count ?? null, stay.checkInDate, stay.checkOutDate, stay.status, stay.pms?.conflict ?? null, stay.ratePlan ?? 'STANDARD',
     stay.pms?.origin ?? null, stay.pms?.party ?? null, stay.pms?.childrenToConfirm ?? 0, stayReservationSource(stay).source,
+    stay.pms?.guestCountry ?? null, stay.pms?.notConfirmed === true,
   ]);
 }
 

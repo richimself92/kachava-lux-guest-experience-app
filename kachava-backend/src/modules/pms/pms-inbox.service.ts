@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ListSpec, PaginatedResult, toListQuery } from '../../common/listing/list-query';
 import { BusinessRuleError, EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
 import { StaffMember, StayAggregate } from '../../domain/models/domain.models';
-import { PMS_PROVIDER, PmsReservation } from '../../domain/pms/pms.models';
+import { PMS_NOT_CONFIRMED_STATUS, PMS_PROVIDER, PmsReservation } from '../../domain/pms/pms.models';
 import { suggestVillaId } from '../../domain/pms/villa-suggestion';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import { PMS_RESERVATION_REPOSITORY_PORT, PmsReservationRepositoryPort } from '../../domain/ports/pms.ports';
@@ -68,7 +68,8 @@ export class PmsInboxService {
       {
         pms: {
           provider: PMS_PROVIDER, reservationId, syncedAt: this.clock.now().toISOString(), conflict: null,
-          origin: reservation.origin ?? null,
+          origin: reservation.origin ?? null, guestCountry: reservation.guestCountry ?? null,
+          notConfirmed: reservation.status === PMS_NOT_CONFIRMED_STATUS,
           party: { adults: reservation.adults, children: reservation.children }, childrenToConfirm: reservation.children,
         },
       },

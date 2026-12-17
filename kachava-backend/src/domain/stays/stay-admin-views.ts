@@ -1,3 +1,5 @@
+import type { WelcomeMark } from '../email/welcome-approval';
+import type { WelcomeEmailView } from '../email/welcome-email';
 import { BookingOrigin, stayOriginOf } from '../pms/booking-origin';
 import { StaySource, stayReservationSource } from './reservation-source';
 import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
@@ -53,6 +55,8 @@ export interface StayDetail extends ReservationRow {
   guestsCount: number;
   partnerName: string;
   email: string;
+  /** Staff typed the email (the Cloudbeds sync keeps it). */
+  emailSetByStaff: boolean;
   phone: string;
   language: string | null;
   occasion: string;
@@ -75,6 +79,10 @@ export interface StayDetail extends ReservationRow {
   selfCheckOutRequestedAt: string | null;
   /** Housekeeping of the stay's villa (set by the reservations service; null when unknown). */
   villaHousekeepingStatus: VillaHousekeepingStatus | null;
+  /** Last welcome email (set by the reservations service; null = never sent). */
+  welcomeEmail: WelcomeEmailView | null;
+  /** Contact requested from an OTA guest, or welcomed some other way (null = none). */
+  welcomeMark: WelcomeMark | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -111,6 +119,7 @@ export function toStayDetail(stay: StayAggregate, magicLinkBase: string): StayDe
     guestsCount: stay.guestsCount,
     partnerName: profile.partner ?? '',
     email: profile.email ?? '',
+    emailSetByStaff: profile.emailSetByStaff === true,
     phone: profile.phone ?? '',
     language: profile.language ?? null,
     occasion: celebrationLine(stay.personalization?.celebration) || (profile.celebration ?? ''),
@@ -129,6 +138,8 @@ export function toStayDetail(stay: StayAggregate, magicLinkBase: string): StayDe
     releaseWaiver: toWaiverView(stay),
     selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
     villaHousekeepingStatus: null,
+    welcomeEmail: null,
+    welcomeMark: stay.welcomeMark ? { ...stay.welcomeMark } : null,
     createdAt: stay.createdAt,
     updatedAt: stay.updatedAt,
   };

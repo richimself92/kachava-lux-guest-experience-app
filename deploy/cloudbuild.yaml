@@ -36,9 +36,10 @@ steps:
       - '--max-instances=2'
       - '--concurrency=80'
       - '--cpu-throttling'
-      - '--update-env-vars=^|^NODE_ENV=production|USE_FIRESTORE=true|FIREBASE_PROJECT_ID=$PROJECT_ID|FIRESTORE_DATABASE_ID=${_FIRESTORE_DB}|FIREBASE_STORAGE_BUCKET=${_STORAGE_BUCKET}|GUEST_PORTAL_URL=${_GUEST_PORTAL_URL}|ADMIN_PORTAL_URL=${_ADMIN_PORTAL_URL}|ADMIN_SERVICE_EMAIL=${_ADMIN_SERVICE_EMAIL}|ADMIN_SILENT_LOGIN=false|CORS_ALLOWED_ORIGINS=${_GUEST_PORTAL_URL},${_ADMIN_PORTAL_URL}|PMS_SCHEDULER_EVERY_MINUTES=${_PMS_SCHEDULER_EVERY_MINUTES}'
+      - '--update-env-vars=^|^NODE_ENV=production|USE_FIRESTORE=true|FIREBASE_PROJECT_ID=$PROJECT_ID|FIRESTORE_DATABASE_ID=${_FIRESTORE_DB}|FIREBASE_STORAGE_BUCKET=${_STORAGE_BUCKET}|GUEST_PORTAL_URL=${_GUEST_PORTAL_URL}|ADMIN_PORTAL_URL=${_ADMIN_PORTAL_URL}|ADMIN_SERVICE_EMAIL=${_ADMIN_SERVICE_EMAIL}|ADMIN_SILENT_LOGIN=false|CORS_ALLOWED_ORIGINS=${_GUEST_PORTAL_URL},${_ADMIN_PORTAL_URL}|PMS_SCHEDULER_EVERY_MINUTES=${_PMS_SCHEDULER_EVERY_MINUTES}|GRAPH_MAIL_TENANT_ID=${_GRAPH_MAIL_TENANT_ID}|GRAPH_MAIL_CLIENT_ID=${_GRAPH_MAIL_CLIENT_ID}|GRAPH_MAIL_SENDER=${_GRAPH_MAIL_SENDER}|TEST_MAIL_USER=${_TEST_MAIL_USER}|TEST_MAIL_RECIPIENTS=${_TEST_MAIL_RECIPIENTS}'
       # _PMS_SECRETS: optional Cloudbeds mounts appended by deploy/deploy-backend.sh only when the
       # secrets exist (",CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key:latest,PMS_SYNC_TOKEN=..."); empty = sync off.
+      # It also carries GRAPH_MAIL_CLIENT_SECRET (guest welcome email, ADR-016) under the same rule.
       - '--update-secrets=STAFF_JWT_SECRET=${_JWT_SECRET_NAME}:latest,REALTIME_ADMIN_CHANNEL=${_REALTIME_SECRET_NAME}:latest${_PMS_SECRETS}'
 
 images:
@@ -58,7 +59,14 @@ substitutions:
   _REALTIME_SECRET_NAME: 'kachava-realtime-admin-channel'
   _PMS_SECRETS: ''
   # Minutes between Cloud Scheduler calls to /internal/pms/sync (shown read-only in Settings).
-  _PMS_SCHEDULER_EVERY_MINUTES: '1440'
+  _PMS_SCHEDULER_EVERY_MINUTES: '60'
+  # Guest welcome email (ADR-016): ids of the "Kachava Guest Email" Entra app (not secret); empty = email off.
+  _GRAPH_MAIL_TENANT_ID: '5217322d-6937-4a9d-ae29-a91363f809b5'
+  _GRAPH_MAIL_CLIENT_ID: '32eae371-cee7-425b-9a64-9f87e8565e17'
+  _GRAPH_MAIL_SENDER: 'reservations@kachavalux.com'
+  # Live test sender until Microsoft 365 is connected; empty = off (see deploy/README.md).
+  _TEST_MAIL_USER: ''
+  _TEST_MAIL_RECIPIENTS: ''
 
 options:
   logging: CLOUD_LOGGING_ONLY

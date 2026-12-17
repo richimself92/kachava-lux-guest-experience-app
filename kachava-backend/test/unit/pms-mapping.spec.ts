@@ -11,7 +11,7 @@ describe('Cloudbeds reservation mapping', () => {
       reservationId: 'CB-1001', provider: 'CLOUDBEDS', status: 'confirmed', guestName: 'Lucia Ferrer',
       email: 'lucia@example.com', phone: '+34 600 000 000', adults: 2, children: 1,
       checkIn: '2026-12-10', checkOut: '2026-12-14', roomId: null, roomTypeName: 'Ocean Villa', sourceName: 'Booking.com',
-      modifiedAt: '2026-11-24T15:30:00.000Z', syncedAt: SYNCED_AT, stayId: null, inboxStatus: 'PENDING',
+      modifiedAt: '2026-11-24T15:30:00.000Z', syncedAt: SYNCED_AT, stayId: null, inboxStatus: 'PENDING', guestCountry: null,
       ratePlan: 'STANDARD', ratePlanName: null, sourceId: null, origin: null,
     });
   });
@@ -148,5 +148,18 @@ describe('Cloudbeds reservation mapping', () => {
     ['canceled', 'stay_1', 'LINKED'],
   ])('test_inboxStatusFor_%s_stay%s_is%s', (status, stayId, expected) => {
     expect(inboxStatusFor(status, stayId)).toBe(expected);
+  });
+
+  it.each([
+    ['mx', 'MX'], [' US ', 'US'], ['Mexico', null], ['', null], [null, null], [undefined, null], [484, null],
+  ])('test_guestCountry_%s_is_%s', (guestCountry, expected) => {
+    const guestList = {
+      '1': { guestEmail: 'a@example.com', guestCountry: 'FR' },
+      '2': { guestEmail: 'b@example.com', isMainGuest: true, guestCountry: guestCountry as string },
+    };
+
+    const mapped = toPmsReservation(cloudbedsReservation({ guestList }), { syncedAt: SYNCED_AT, stayId: null });
+
+    expect(mapped.guestCountry).toBe(expected);
   });
 });

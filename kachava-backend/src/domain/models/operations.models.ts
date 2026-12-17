@@ -189,7 +189,9 @@ export type AlertTargetType =
   | 'ORDER'
   | 'REQUEST'
   | 'FEEDBACK'
-  | 'CONVERSATION';
+  | 'CONVERSATION'
+  /** A Cloudbeds reservation still waiting for a villa. */
+  | 'PMS_RESERVATION';
 
 /** The record an alert opens; when absent it is derived from `sourceDocumentPath`. */
 export interface AlertTargetRef {
@@ -209,6 +211,7 @@ export type NotificationEvent =
 
 export interface OperationalAlert {
   alertId: string;
+  /** Empty, like the villa, when the alert is about a reservation without a stay yet. */
   stayId: string;
   villaId: string;
   villaName: string;

@@ -16,7 +16,7 @@ import 'stay_inclusions_section.dart';
 import 'stay_pms_line.dart';
 import 'stay_source_fields.dart';
 
-/// Summary tab: guest link (Copy), stay facts, the rate plan package, Resort
+/// Summary tab: guest link (Copy), [welcomeEmail], stay facts, the rate plan package, Resort
 /// Host, party, Wi-Fi and internal notes. Edits are saved with one "Save"
 /// (open stays only). A Cloudbeds-linked stay follows the Cloudbeds rate
 /// plan on every sync, so its rate plan is read-only here.
@@ -27,6 +27,7 @@ class ReservationSummaryTab extends StatefulWidget {
     required this.staff,
     required this.onSave,
     required this.isEs,
+    this.welcomeEmail,
     this.idDocumentUrl,
   });
 
@@ -36,6 +37,9 @@ class ReservationSummaryTab extends StatefulWidget {
   /// Throws on failure (the edits stay in the form).
   final Future<void> Function(ReservationPatch patch) onSave;
   final bool isEs;
+
+  /// Section under the guest link; it is not part of the form.
+  final Widget? welcomeEmail;
 
   /// HOST_ADMIN: signs a preview link of a registered guest's passport
   /// photo (0 = lead guest).
@@ -157,6 +161,10 @@ class _ReservationSummaryTabState extends State<ReservationSummaryTab> {
       children: [
         _link(),
         const SizedBox(height: KachavaTokens.space4),
+        if (widget.welcomeEmail case final section?) ...[
+          section,
+          const SizedBox(height: KachavaTokens.space4),
+        ],
         StayPmsLine(link: _d.pms, origin: _d.row.origin, isEs: widget.isEs),
         ReservationCheckInBadges(
             detail: _d, isEs: widget.isEs, idDocumentUrl: widget.idDocumentUrl),

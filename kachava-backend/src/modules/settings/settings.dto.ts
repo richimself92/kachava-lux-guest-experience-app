@@ -7,6 +7,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsTimeZone,
@@ -17,7 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { LONG_TEXT_MAX, SHORT_TEXT_MAX, TIME_OF_DAY_PATTERN } from '../../common/validation/field-limits';
+import { LONG_TEXT_MAX, MaxJsonBytes, METADATA_MAX_BYTES, SHORT_TEXT_MAX, TIME_OF_DAY_PATTERN } from '../../common/validation/field-limits';
 import { PMS_SYNC_INTERVALS, PmsSyncInterval } from '../../domain/pms/pms.models';
 import { PortalContentDto } from './portal-content.dto';
 
@@ -145,6 +146,15 @@ export class StayPoliciesDto {
   sanitationFeeUsdPerPerson!: number;
 }
 
+/** Office hours, resort time (both required when the block is sent; `start` before `end`). */
+export class OfficeHoursDto {
+  @Matches(TIME_OF_DAY_PATTERN, { message: 'officeHours.start must be HH:mm' })
+  start!: string;
+
+  @Matches(TIME_OF_DAY_PATTERN, { message: 'officeHours.end must be HH:mm' })
+  end!: string;
+}
+
 export class UpdateSettingsDto {
   @IsOptional()
   @ValidateIf(notNull)
@@ -221,4 +231,11 @@ export class UpdateSettingsDto {
   @ValidateNested()
   @Type(() => StayPoliciesDto)
   stayPolicies?: StayPoliciesDto | null;
+
+  @ValidateIf((_: object, value: unknown) => value !== undefined)
+  @IsObject()
+  @MaxJsonBytes(METADATA_MAX_BYTES)
+  @ValidateNested()
+  @Type(() => OfficeHoursDto)
+  officeHours?: OfficeHoursDto;
 }

@@ -31,6 +31,7 @@ const ADMIN_RULES: readonly RouteRule[] = [
   [/^requests\b/, 'requests'],
   [/^tasks\b/, 'tasks'],
   [/^trips\b/, 'trips'],
+  [/^stays\/:stayId\/welcome-email\/preview$/, null],
   [/^stays\b/, 'stay'],
   [/^services\b/, 'catalog'],
   [/^settings\b/, 'settings'],

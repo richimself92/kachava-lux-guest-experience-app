@@ -85,8 +85,8 @@ void main() {
       (tester) async {
     await _pump(tester);
     expect(find.text('Settings'), findsOneWidget);
-    // check-in, check-out, alert lead (text fields) + time zone (menu).
-    expect(find.text('Not set'), findsNWidgets(4));
+    // check-in, check-out, alert lead, office hours + time zone (menu).
+    expect(find.text('Not set'), findsNWidgets(6));
     expect(find.text('No airports'), findsOneWidget);
     expect(find.text('Add airport'), findsOneWidget);
     expect(find.byKey(const Key('settings-save')), findsOneWidget);
@@ -117,6 +117,36 @@ void main() {
     expect(find.text('Use HH:mm'), findsOneWidget);
     expect(find.text('1 to 168 hours'), findsOneWidget);
     expect(repo.updates, isEmpty);
+  });
+
+  testWidgets('office hours: saved together; closing must come later',
+      (tester) async {
+    final repo = FakeSettingsRepository(const AdminSettings(
+        officeHours: OfficeHours(start: '09:00', end: '18:00')));
+    await _pump(tester, repo: repo);
+    Future<void> save() async {
+      await tester.tap(find.byKey(const Key('settings-save')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('09:00'), findsOneWidget);
+    await _type(tester, 'settings-office-end', '08:00');
+    await save();
+    expect(find.text('Must be after opening'), findsOneWidget);
+    await _type(tester, 'settings-office-end', '');
+    await save();
+    expect(find.text('Use HH:mm'), findsOneWidget);
+    expect(repo.updates, isEmpty);
+    await _type(tester, 'settings-office-start', '10:00');
+    await _type(tester, 'settings-office-end', '15:00');
+    await save();
+    expect(repo.updates.single.toJson()['officeHours'],
+        {'start': '10:00', 'end': '15:00'});
+  });
+
+  test('settings without office hours never send them', () {
+    expect(AdminSettings.fromJson(const {}).toJson(),
+        isNot(contains('officeHours')));
   });
 
   testWidgets('a typed zone that is not listed is refused', (tester) async {
@@ -244,7 +274,7 @@ void main() {
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('ZONA HORARIA'), findsOneWidget); // klLabel
     expect(find.text('Sin aeropuertos'), findsOneWidget);
-    expect(find.text('Sin configurar'), findsNWidgets(4));
+    expect(find.text('Sin configurar'), findsNWidgets(6));
     expect(tester.takeException(), isNull);
   });
 }

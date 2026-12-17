@@ -5,6 +5,7 @@ import {
   EntityNotFoundError,
   ListScanLimitError,
 } from '../../domain/domain-errors';
+import { EmailNotConfiguredError, EmailRejectedError, EmailUnconfirmedError } from '../../domain/email/email-errors';
 import { PmsNotConfiguredError, PmsUnavailableError } from '../../domain/pms/pms-errors';
 import {
   StayDocumentTooLargeError,
@@ -69,6 +70,20 @@ function classifyPmsError(exception: unknown): ClassifiedError | null {
   return null;
 }
 
+/** Guest email failures: messages are ours and carry no guest data. */
+function classifyEmailError(exception: unknown): ClassifiedError | null {
+  if (exception instanceof EmailNotConfiguredError) {
+    return { status: HttpStatus.SERVICE_UNAVAILABLE, error: 'ServiceUnavailable', message: exception.message };
+  }
+  if (exception instanceof EmailRejectedError) {
+    return { status: HttpStatus.BAD_GATEWAY, error: 'BadGateway', message: exception.message };
+  }
+  if (exception instanceof EmailUnconfirmedError) {
+    return { status: HttpStatus.GATEWAY_TIMEOUT, error: 'GatewayTimeout', message: exception.message };
+  }
+  return null;
+}
+
 function classifyDomainError(exception: unknown): ClassifiedError | null {
   if (exception instanceof EntityNotFoundError) {
     return { status: HttpStatus.NOT_FOUND, error: 'NotFound', message: exception.message };
@@ -98,7 +113,7 @@ function classifyDomainError(exception: unknown): ClassifiedError | null {
 /** Maps any thrown value to the HTTP answer the client receives. */
 export function classifyError(exception: unknown): ClassifiedError {
   if (exception instanceof HttpException) return classifyHttpException(exception);
-  const domainError = classifyDomainError(exception) ?? classifyPmsError(exception);
+  const domainError = classifyDomainError(exception) ?? classifyPmsError(exception) ?? classifyEmailError(exception);
   if (domainError) return domainError;
   if (exception instanceof StayNotFoundError) {
     return { status: HttpStatus.NOT_FOUND, error: 'NotFound', message: 'Stay not found.' };

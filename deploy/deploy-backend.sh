@@ -6,8 +6,11 @@ REGION="${GCP_REGION:-us-central1}"
 AR_REPO="${AR_REPO:-cloud-run-source-deploy}"
 SERVICE_NAME="${SERVICE_NAME:-kachava-backend}"
 GUEST_PORTAL_URL="${GUEST_PORTAL_URL:-https://kachava-lux-guest-experience.web.app}"
-# How often Cloud Scheduler calls POST /api/v1/internal/pms/sync (job kachava-pms-sync, daily 06:00).
-PMS_SCHEDULER_EVERY_MINUTES="${PMS_SCHEDULER_EVERY_MINUTES:-1440}"
+# How often Cloud Scheduler calls POST /api/v1/internal/pms/sync (job kachava-pms-sync, hourly).
+PMS_SCHEDULER_EVERY_MINUTES="${PMS_SCHEDULER_EVERY_MINUTES:-60}"
+# Test sender for the welcome email (a Gmail account and the only addresses it may write to); empty = off.
+TEST_MAIL_USER="${TEST_MAIL_USER:-}"
+TEST_MAIL_RECIPIENTS="${TEST_MAIL_RECIPIENTS:-}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -21,13 +24,14 @@ for SECRET in kachava-staff-jwt-secret kachava-realtime-admin-channel; do
   }
 done
 
-# Optional Cloudbeds sync secrets: mounted only when present, so the backend still deploys (sync off).
+# Optional secrets (Cloudbeds sync, guest email): mounted only when present, so the backend still deploys.
 PMS_SECRETS=""
-for PAIR in CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key PMS_SYNC_TOKEN=kachava-pms-sync-token; do
+for PAIR in CLOUDBEDS_API_KEY=kachava-cloudbeds-api-key PMS_SYNC_TOKEN=kachava-pms-sync-token \
+  GRAPH_MAIL_CLIENT_SECRET=kachava-graph-mail-secret TEST_MAIL_PASSWORD=kachava-test-mail-secret; do
   if gcloud secrets describe "${PAIR#*=}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
     PMS_SECRETS="${PMS_SECRETS},${PAIR}:latest"
   else
-    echo "WARN: secret ${PAIR#*=} not found; ${PAIR%%=*} stays unset (Cloudbeds sync disabled)." >&2
+    echo "WARN: secret ${PAIR#*=} not found; ${PAIR%%=*} stays unset (that integration is disabled)." >&2
   fi
 done
 
@@ -43,8 +47,8 @@ for SA in "${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com" "${PROJECT_NUMBER}-
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/run.admin" --quiet >/dev/null 2>&1 || true
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" --member="serviceAccount:${SA}" --role="roles/iam.serviceAccountUser" --quiet >/dev/null 2>&1 || true
 done
-# The Cloud Run runtime account must read the optional Cloudbeds secrets it mounts.
-for SECRET in kachava-cloudbeds-api-key kachava-pms-sync-token; do
+# The Cloud Run runtime account must read the optional secrets it mounts.
+for SECRET in kachava-cloudbeds-api-key kachava-pms-sync-token kachava-graph-mail-secret kachava-test-mail-secret; do
   if [[ "${PMS_SECRETS}" == *"${SECRET}"* ]]; then
     gcloud secrets add-iam-policy-binding "${SECRET}" --project="${PROJECT_ID}" --condition=None --quiet \
       --member="serviceAccount:${PROJECT_NUMBER}-compute@developer.gserviceaccount.com" \
@@ -67,7 +71,7 @@ echo "==> [3/4] Submitting Cloud Build to build & deploy ${SERVICE_NAME}..."
 cd "${REPO_ROOT}"
 gcloud builds submit \
   --config=deploy/cloudbuild.yaml \
-  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS};_PMS_SCHEDULER_EVERY_MINUTES=${PMS_SCHEDULER_EVERY_MINUTES}" \
+  --substitutions="^;^_ADMIN_SERVICE_EMAIL=${ADMIN_SERVICE_EMAIL};_PMS_SECRETS=${PMS_SECRETS};_PMS_SCHEDULER_EVERY_MINUTES=${PMS_SCHEDULER_EVERY_MINUTES};_TEST_MAIL_USER=${TEST_MAIL_USER};_TEST_MAIL_RECIPIENTS=${TEST_MAIL_RECIPIENTS}" \
   --project="${PROJECT_ID}" \
   .
 

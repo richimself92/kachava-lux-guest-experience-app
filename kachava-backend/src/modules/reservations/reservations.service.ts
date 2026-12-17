@@ -3,6 +3,7 @@ import { magicLinkBase } from '../../common/config/guest-portal';
 import { ListQuery, PaginatedResult, toListQuery } from '../../common/listing/list-query';
 import { definedFields } from '../../common/validation/patch';
 import { BusinessRuleError, EntityNotFoundError } from '../../domain/domain-errors';
+import { toWelcomeEmailView } from '../../domain/email/welcome-email';
 import { StayAggregate } from '../../domain/models/domain.models';
 import { CLOCK_PORT, ClockPort } from '../../domain/ports/clock.port';
 import {
@@ -98,7 +99,10 @@ export class ReservationsService {
     const detail = toStayDetail(stay, magicLinkBase());
     const names = detail.packageEntitlements.length > 0 ? await this.packages.serviceNames() : new Map();
     const packageEntitlements = detail.packageEntitlements.map((e) => ({ ...e, serviceName: names.get(e.serviceId) ?? null }));
-    return { ...detail, packageEntitlements, villaHousekeepingStatus: villa?.housekeepingStatus ?? null };
+    return {
+      ...detail, packageEntitlements, villaHousekeepingStatus: villa?.housekeepingStatus ?? null,
+      welcomeEmail: toWelcomeEmailView(stay, this.clock.now()),
+    };
   }
 
   /** Field edits apply first, then the optional status move; both commit in one transaction. */

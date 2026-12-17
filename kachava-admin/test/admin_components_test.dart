@@ -252,6 +252,33 @@ void main() {
         greaterThanOrEqualTo(40));
   });
 
+  testWidgets('test_textSegmented_sideBySide_wrapsOnlyWhenItDoesNotFit',
+      (tester) async {
+    Future<List<Offset>> positions(double width) async {
+      await tester.pumpWidget(host(Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          child: TextSegmented<String>(
+            key: const Key('seg'),
+            options: const {'a': 'Mr', 'b': 'Mrs', 'c': 'Ms', 'd': 'None'},
+            selected: 'a',
+            onChanged: (_) {},
+          ),
+        ),
+      )));
+      return [
+        for (final v in ['a', 'b', 'c', 'd'])
+          tester.getTopLeft(find.byKey(Key('seg-$v')))
+      ];
+    }
+
+    final wide = await positions(232);
+    expect({for (final p in wide) p.dy}, hasLength(1), reason: '$wide');
+    expect(wide[0].dx < wide[1].dx && wide[1].dx < wide[2].dx, isTrue);
+    expect({for (final p in await positions(90)) p.dy}.length, greaterThan(1));
+  });
+
   testWidgets('test_pageHeader_eyebrowTitleMetaAndBottomHairline',
       (tester) async {
     Future<void> pump(double width) async {

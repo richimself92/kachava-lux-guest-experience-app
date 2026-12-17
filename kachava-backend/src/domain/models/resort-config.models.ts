@@ -1,5 +1,6 @@
 import { AuditTrail, CatalogImage, LocalizedText } from '../catalog/catalog.models';
 import { defaultPmsSettings, PmsRoom, PmsSettings } from '../pms/pms.models';
+import { DEFAULT_OFFICE_HOURS, OfficeHours } from '../time/office-hours';
 import { emptyPortalContent, PortalContent } from '../portal/portal-content';
 
 /** Configuration entities created from the admin. Nothing here has a value preloaded in code. */
@@ -70,8 +71,8 @@ export interface StayPolicies {
 }
 
 /**
- * Resort settings. A null/empty value means "not configured yet"; only Cloudbeds and the digital
- * check-in options have code defaults.
+ * Resort settings. A null/empty value means "not configured yet"; only Cloudbeds, the digital
+ * check-in options and the office hours have code defaults.
  */
 export interface ResortSettings {
   checkInTime: string | null;
@@ -92,6 +93,8 @@ export interface ResortSettings {
   portalContent: PortalContent;
   /** House policies, deposit and fees; null until configured. */
   stayPolicies: StayPolicies | null;
+  /** When staff answer guests; only a warning when approving welcome emails outside them. */
+  officeHours: OfficeHours;
   updatedAt: string | null;
   updatedBy: string | null;
 }
@@ -107,6 +110,7 @@ export function unconfiguredSettings(): ResortSettings {
     ...defaultGuestCheckInSettings(),
     portalContent: emptyPortalContent(),
     stayPolicies: null,
+    officeHours: { ...DEFAULT_OFFICE_HOURS },
     updatedAt: null,
     updatedBy: null,
   };

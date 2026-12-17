@@ -21,10 +21,11 @@ import 'settings_checkin.dart';
 import 'settings_cloudbeds.dart';
 import '../services/source_inclusions_matrix.dart';
 import 'settings_portal.dart';
+import 'settings_time_field.dart';
 import 'staff_tab.dart';
 
 /// Settings (top bar gear), in two tabs:
-/// - General: check-in/out times, time zone, airports, the trip alert lead
+/// - General: check-in/out times, office hours, time zone, airports, the trip alert lead
 ///   time and the digital check-in options, in one form with one Save. Unset values show "Not set";
 ///   nothing is pre-filled.
 /// - Staff: the roster that feeds every owner picker ([StaffTab]).
@@ -219,12 +220,14 @@ class _SettingsForm extends StatefulWidget {
 }
 
 class _SettingsFormState extends State<_SettingsForm> {
-  static final RegExp _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
-
   final _formKey = GlobalKey<FormState>();
   late final _checkIn = TextEditingController(text: widget.initial.checkInTime);
   late final _checkOut =
       TextEditingController(text: widget.initial.checkOutTime);
+  late final _officeStart =
+      TextEditingController(text: widget.initial.officeHours?.start);
+  late final _officeEnd =
+      TextEditingController(text: widget.initial.officeHours?.end);
   late final _alertLead = TextEditingController(
       text: widget.initial.transportAlertLeadHours?.toString());
   late final _zone = TextEditingController(text: widget.initial.timeZone);
@@ -244,15 +247,35 @@ class _SettingsFormState extends State<_SettingsForm> {
 
   @override
   void dispose() {
-    for (final c in [_checkIn, _checkOut, _alertLead, _zone]) {
+    for (final c in [
+      _checkIn,
+      _checkOut,
+      _officeStart,
+      _officeEnd,
+      _alertLead,
+      _zone,
+    ]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  String? _validateTime(String? value) {
-    final text = (value ?? '').trim();
-    return text.isEmpty || _hhmm.hasMatch(text) ? null : _s.timeFormat;
+  String? _validateOfficeStart(String? value) =>
+      _validateOffice(value!, other: _officeEnd);
+
+  /// Both times; or none, on a server that sent none.
+  String? _validateOffice(String value, {required TextEditingController other}) {
+    final ok = value.isNotEmpty ||
+        (other.text.trim().isEmpty && widget.initial.officeHours == null);
+    return ok ? null : _s.timeFormat;
+  }
+
+  String? _validateOfficeEnd(String? value) {
+    final start = _officeStart.text.trim();
+    if (value!.isNotEmpty && start.isNotEmpty && value.compareTo(start) <= 0) {
+      return _s.afterOpening;
+    }
+    return _validateOffice(value, other: _officeStart);
   }
 
   String? _validateLead(String? value) {
@@ -282,7 +305,15 @@ class _SettingsFormState extends State<_SettingsForm> {
       airports: _airports,
       transportAlertLeadHours: int.tryParse(_alertLead.text.trim()),
       checkIn: _guestCheckIn,
+      officeHours: _officeHours(),
     );
+  }
+
+  OfficeHours? _officeHours() {
+    final start = _officeStart.text.trim();
+    final end = _officeEnd.text.trim();
+    if (start.isEmpty || end.isEmpty) return null;
+    return OfficeHours(start: start, end: end);
   }
 
   Future<void> _save() async {
@@ -299,22 +330,6 @@ class _SettingsFormState extends State<_SettingsForm> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  Future<void> _pickTime(TextEditingController target) async {
-    final parts = target.text.split(':');
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-          hour: int.tryParse(parts.first) ?? 12,
-          minute: parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0),
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
-    if (picked == null) return;
-    String two(int v) => v.toString().padLeft(2, '0');
-    target.text = '${two(picked.hour)}:${two(picked.minute)}';
   }
 
   @override
@@ -382,29 +397,26 @@ class _SettingsFormState extends State<_SettingsForm> {
           sized(160, _timeField(_s.checkOut, _checkOut, 'settings-check-out')),
           sized(360, _zoneField(wide ? 360 : constraints.maxWidth)),
           sized(160, _leadField()),
+          sized(
+              160,
+              _timeField(_s.officeOpens, _officeStart, 'settings-office-start',
+                  info: _s.officeHoursInfo, validator: _validateOfficeStart)),
+          sized(
+              160,
+              _timeField(_s.officeCloses, _officeEnd, 'settings-office-end',
+                  validator: _validateOfficeEnd)),
         ]);
       });
 
-  Widget _timeField(String label, TextEditingController c, String key) =>
-      AdminTextFormField(
-        label: label,
-        controller: c,
-        fieldKey: Key(key),
-        hintText: _s.notSet,
-        keyboardType: TextInputType.datetime,
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9:]')),
-          LengthLimitingTextInputFormatter(5),
-        ],
-        validator: _validateTime,
-        suffixIcon: IconButton(
-          key: Key('$key-pick'),
-          tooltip: _s.pickTime,
-          icon: const Icon(Icons.schedule, size: 20),
-          onPressed: () => _pickTime(c),
-        ),
-        isEs: widget.isEs,
-      );
+  Widget _timeField(String label, TextEditingController c, String key,
+          {String? info, FormFieldValidator<String>? validator}) =>
+      SettingsTimeField(
+          label: label,
+          info: info,
+          controller: c,
+          keyName: key,
+          validator: validator,
+          isEs: widget.isEs);
 
   Widget _leadField() => AdminTextFormField(
         label: _s.alertLead,
