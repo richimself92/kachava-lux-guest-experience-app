@@ -21,6 +21,9 @@ class AdminListStrings {
   String get noResults => _t('No results', 'Sin resultados');
   String get clearFilters => _t('Clear filters', 'Quitar filtros');
   String get loadError => _t("Couldn't load", 'No se pudo cargar');
+  String get noAccess => _t(
+      "Your role can't open this section. Ask an administrator.",
+      'Tu rol no tiene acceso a esta sección. Pide acceso a un administrador.');
   String get retry => _t('Retry', 'Reintentar');
   String get rowsPerPage => _t('Rows per page', 'Filas por página');
   String get previousPage => _t('Previous page', 'Página anterior');

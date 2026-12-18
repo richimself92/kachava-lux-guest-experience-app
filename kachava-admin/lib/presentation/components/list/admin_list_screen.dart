@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../application/paged_list_controller.dart';
 import '../../../core/admin_list_strings.dart';
 import '../../../core/theme/kachava_tokens.dart';
+import '../../../domain/admin_access_denied.dart';
 import '../../../domain/realtime_change.dart';
 import '../admin_data_table.dart';
 import '../info_tooltip.dart';
@@ -346,7 +347,7 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>>
           alignment: Alignment.topLeft,
           child: AdminStateLine(
             key: Key('list-${widget.entity}-error'),
-            message: _s.loadError,
+            message: _c.error is AdminAccessDenied ? _s.noAccess : _s.loadError,
             actionLabel: _s.retry,
             onAction: _c.retry,
             isError: true,
