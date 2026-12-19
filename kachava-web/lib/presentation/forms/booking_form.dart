@@ -214,6 +214,16 @@ class _BookingFormState extends State<BookingForm> {
     });
   }
 
+  /// The item's price, or the included tag while the stay covers it.
+  String? _itemPrice(CatalogItem item) {
+    final c = widget.controller;
+    final stay = c.stay;
+    if (stay != null && stay.includesItem(widget.service.id, item.id)) {
+      return stay.isPackage ? c.l10n.includedInPackage : c.l10n.includedInStay;
+    }
+    return item.priceUSD == null ? null : c.l10n.money(item.priceUSD!);
+  }
+
   List<Widget> _options() {
     final l10n = widget.controller.l10n;
     if (_dishes) {
@@ -234,7 +244,7 @@ class _BookingFormState extends State<BookingForm> {
           key: Key('option-${item.id}'),
           selected: _itemId == item.id,
           title: l10n.text(item.name),
-          subtitle: item.priceUSD == null ? null : l10n.money(item.priceUSD!),
+          subtitle: _itemPrice(item),
           leading: item.image == null
               ? null
               : ServicePhoto(image: item.image, l10n: l10n, radius: 8),

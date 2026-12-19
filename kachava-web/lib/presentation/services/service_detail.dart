@@ -133,7 +133,10 @@ class _ServiceDetailState extends State<ServiceDetail> {
                   const SizedBox(height: 12),
                   Text(l10n.text(s.name), style: KachavaTheme.display(22)),
                   const SizedBox(height: 8),
-                  ServiceChips(l10n: l10n, service: s),
+                  ServiceChips(
+                      l10n: l10n,
+                      service: s,
+                      includedLabel: includedLabelOf(widget.controller, s)),
                   if (summary.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(summary,
@@ -280,35 +283,57 @@ class _ServiceDetailState extends State<ServiceDetail> {
   }
 }
 
-/// Price tag + lead-time tag (square labels, never pills).
+/// "Included in your package / stay ✓" while the guest's stay still covers
+/// [service]; null when the guest pays for it.
+String? includedLabelOf(PortalController controller, CatalogService service) {
+  final stay = controller.stay;
+  if (stay == null || !stay.includesInPackage(service.id)) return null;
+  final l10n = controller.l10n;
+  return stay.isPackage ? l10n.includedInPackage : l10n.includedInStay;
+}
+
+/// Price tag + lead-time tag (square labels, never pills). A service the
+/// stay covers shows [includedLabel] in place of its price.
 class ServiceChips extends StatelessWidget {
-  const ServiceChips({super.key, required this.l10n, required this.service});
+  const ServiceChips(
+      {super.key,
+      required this.l10n,
+      required this.service,
+      this.includedLabel});
   final L10n l10n;
   final CatalogService service;
+  final String? includedLabel;
 
   @override
   Widget build(BuildContext context) {
     final lead = l10n.leadTime(service.availability.minLeadHours);
     // Rectangular tag on wash; ink text (muted on wash is below AA).
-    Widget chip(String text, {Key? key}) => Container(
+    Widget chip(String text, {Key? key, bool included = false}) => Container(
           key: key,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: KachavaColors.wash,
+            border:
+                included ? Border.all(color: KachavaColors.lineStrong) : null,
             borderRadius: KachavaTheme.borderRadius,
           ),
           child: Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 14,
-                  color: KachavaColors.ink,
+                  color: included ? KachavaColors.brand : KachavaColors.ink,
                   fontFeatures: KachavaTheme.tabular)),
         );
+    final included = includedLabel;
     return Wrap(
       spacing: 8,
       runSpacing: 6,
       children: [
-        chip(l10n.price(service.pricing, service.itemPriceRange),
-            key: Key('price-${service.id}')),
+        if (included != null)
+          chip(included,
+              key: Key('service-included-${service.id}'), included: true)
+        else
+          chip(l10n.price(service.pricing, service.itemPriceRange),
+              key: Key('price-${service.id}')),
         if (lead.isNotEmpty) chip(lead),
       ],
     );

@@ -480,6 +480,13 @@ class GuestStay {
   bool includesInPackage(String serviceId) => entitlements
       .any((e) => e.serviceId == serviceId && e.remainingQuantity > 0);
 
+  /// The stay still covers [itemId] of the service: an entitlement of the
+  /// whole service or of that very item has units left.
+  bool includesItem(String serviceId, String itemId) => entitlements.any((e) =>
+      e.serviceId == serviceId &&
+      (e.itemId == null || e.itemId == itemId) &&
+      e.remainingQuantity > 0);
+
   /// One row per included service, with where it stands; [openTrips] are
   /// services with a transfer in progress (trips live outside the stay).
   List<IncludedService> includedServicesWith(Iterable<String> openTrips) =>
