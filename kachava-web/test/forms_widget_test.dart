@@ -70,6 +70,13 @@ Future<void> _pickFromMenu(WidgetTester tester, Key field, String value) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps the stay day `YYYY-MM-DD` of a booking form.
+Future<void> _pickStayDay(WidgetTester tester, String isoDay) async {
+  await tester.ensureVisible(find.byKey(Key('booking-day-$isoDay')));
+  await tester.tap(find.byKey(Key('booking-day-$isoDay')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
   await tester.tap(find.byKey(field));
   await tester.pumpAndSettle();
@@ -79,6 +86,50 @@ Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
 }
 
 void main() {
+  testWidgets(
+      'experiences list the reservation days, even across a month change',
+      (tester) async {
+    final api = FakeGuestApi(
+        stay: stayJson(checkIn: '2026-12-31', checkOut: '2027-01-04'),
+        catalog: [
+          serviceJson(
+              id: 'fire',
+              section: 'EXPERIENCES',
+              guestForm: const {'date': true, 'time': true, 'guests': true},
+              availability: const {
+                'minLeadHours': 24,
+                'timeSlots': [
+                  {'start': '18:00', 'end': '21:00'}
+                ],
+              }),
+        ]);
+    final c = PortalController(
+      api: api,
+      prefs: MemoryDevicePrefs(),
+      initialUri: portalUri(),
+      clock: clockAt(DateTime.utc(2026, 12, 19, 10)),
+    );
+    await c.refresh();
+    await _open(tester,
+        BookingForm(controller: c, service: _svc(c, 'fire'), title: 'Fire'));
+
+    for (final day in [
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+      '2027-01-04'
+    ]) {
+      expect(find.byKey(Key('booking-day-$day')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('booking-day-2026-12-30')), findsNothing);
+    expect(find.text('Thu Dec 31'), findsOneWidget);
+    await _pickStayDay(tester, '2027-01-02');
+    final chosen =
+        tester.widget<ChoiceChip>(find.byKey(const Key('booking-day-2027-01-02')));
+    expect(chosen.selected, isTrue);
+  });
+
   group('quoted ORDER (Villa Pre-Stocking: no prices)', () {
     testWidgets(
         'no money anywhere; count, substitution with help, quote note, answers',
@@ -811,6 +862,55 @@ void main() {
       expect(find.byKey(const Key('vehicle-suv')), findsNothing);
       expect(find.byKey(const Key('vehicle-suv-vpo')), findsOneWidget);
       expect(find.textContaining('Included in your package ✓'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a stay whose inclusion covers the transfer sees its priced vehicles '
+        'as included', (tester) async {
+      final api = FakeGuestApi(stay: {
+        ...stayJson(ratePlan: 'VPO'),
+        'reservationSource': 'DIRECT_VPO',
+        'experienceMode': 'PACKAGE',
+        'packageEntitlements': [
+          {
+            'serviceId': 'trip1',
+            'itemId': null,
+            'includedQuantity': 2,
+            'usedQuantity': 0,
+            'remainingQuantity': 2,
+          },
+        ],
+      }, catalog: fullCatalog());
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              title: '1.1 Flight & transfer',
+              presetType: TripType.arrival,
+              core: CoreTask.flight));
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1482');
+      await _primary(tester);
+
+      final suv = find.byKey(const Key('vehicle-suv'));
+      expect(
+          find.descendant(
+              of: suv,
+              matching: find.textContaining('Included in your package')),
+          findsOneWidget);
+      expect(find.textContaining('\$85 USD'), findsNothing);
+
+      await tester.tap(suv);
+      await tester.pump();
+      await _primary(tester);
+      expect(find.text('Step 4 of 4'), findsOneWidget);
+      expect(find.text('Included in your package ✓'), findsOneWidget);
+      expect(find.text('\$85 USD'), findsNothing);
     });
 
     testWidgets('1.1 opens with the transfer photo, only on the first page',

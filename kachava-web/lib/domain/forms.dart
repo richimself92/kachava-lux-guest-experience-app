@@ -275,6 +275,38 @@ DayRange bookingDayRange(DateTime today,
   return DayRange(first, last.isBefore(first) ? first : last);
 }
 
+/// One day of the stay a booking may be placed on.
+class StayDayChoice {
+  const StayDayChoice(this.day, {required this.bookable});
+  final DateTime day;
+
+  /// False when the service's weekdays, blocked dates or lead time rule it out.
+  final bool bookable;
+}
+
+/// Longest stay listed day by day; longer ranges keep the calendar.
+const int maxListedStayDays = 31;
+
+/// Each day of [stay] with whether [s] can be booked on it; empty when the
+/// range is too long to list (no stay dates).
+List<StayDayChoice> stayDayChoices(
+    CatalogService s, DayRange stay, DateTime nowWall) {
+  final count = stay.last.difference(stay.first).inDays + 1;
+  if (count > maxListedStayDays) return const [];
+  const spec = [BookingFieldSpec(BookingField.date)];
+  return [
+    for (var i = 0; i < count; i++)
+      for (final day in [
+        DateTime.utc(stay.first.year, stay.first.month, stay.first.day + i)
+      ])
+        StayDayChoice(day,
+            bookable: validateBooking(
+                    BookingDraft()..day = day, spec, s, nowWall,
+                    stay: stay)
+                .isEmpty),
+  ];
+}
+
 /// Up to 4 fields fit one page; more become a wizard of <= 3 per page.
 List<List<T>> paginateFields<T>(List<T> fields) {
   if (fields.length <= 4) return [fields];

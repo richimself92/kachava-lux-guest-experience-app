@@ -12,6 +12,8 @@ import '../../domain/service_questions.dart';
 import 'dish_picker.dart';
 import 'form_scaffold.dart';
 import 'question_fields.dart';
+import 'stay_day_chips.dart';
+import '../services/included_label.dart';
 
 /// BOOKING: [option] → date → time slot → people → configured questions
 /// → Review → "Book". Up to 4 fields share one page. With [changing] it
@@ -215,14 +217,11 @@ class _BookingFormState extends State<BookingForm> {
   }
 
   /// The item's price, or the included tag while the stay covers it.
-  String? _itemPrice(CatalogItem item) {
-    final c = widget.controller;
-    final stay = c.stay;
-    if (stay != null && stay.includesItem(widget.service.id, item.id)) {
-      return stay.isPackage ? c.l10n.includedInPackage : c.l10n.includedInStay;
-    }
-    return item.priceUSD == null ? null : c.l10n.money(item.priceUSD!);
-  }
+  String? _itemPrice(CatalogItem item) =>
+      includedItemLabelOf(widget.controller, widget.service.id, item.id) ??
+      (item.priceUSD == null
+          ? null
+          : widget.controller.l10n.money(item.priceUSD!));
 
   List<Widget> _options() {
     final l10n = widget.controller.l10n;
@@ -268,21 +267,10 @@ class _BookingFormState extends State<BookingForm> {
         issues[spec.field] == null ? null : l10n.issue(issues[spec.field]!);
     switch (spec.field) {
       case BookingField.date:
-        final days = _stayDays;
         return LabeledField(
           label: l10n.dateLabel,
           issue: issue,
-          child: DateField(
-            fieldKey: const Key('booking-date'),
-            l10n: l10n,
-            value: _draft.day,
-            first: days.first,
-            last: days.last,
-            onChanged: (d) {
-              setState(() => _draft.day = d);
-              _loadFull(d);
-            },
-          ),
+          child: _dayPicker(l10n),
         );
       case BookingField.time:
         final slots = slotsFor(widget.service, _itemId);
@@ -352,6 +340,33 @@ class _BookingFormState extends State<BookingForm> {
   }
 
   /// A time slot; full ones (other villas fill them) read "Fully booked".
+  /// The reservation's days as choices; a calendar only without stay dates.
+  Widget _dayPicker(L10n l10n) {
+    final days = _stayDays;
+    void pick(DateTime d) {
+      setState(() => _draft.day = d);
+      _loadFull(d);
+    }
+
+    final choices =
+        stayDayChoices(widget.service, days, widget.controller.clock.nowWall());
+    if (choices.isNotEmpty) {
+      return StayDayChips(
+          key: const Key('booking-date'),
+          l10n: l10n,
+          choices: choices,
+          value: _draft.day,
+          onChanged: pick);
+    }
+    return DateField(
+        fieldKey: const Key('booking-date'),
+        l10n: l10n,
+        value: _draft.day,
+        first: days.first,
+        last: days.last,
+        onChanged: pick);
+  }
+
   Widget _slotChip(L10n l10n, TimeSlot s) {
     final full = _full.contains(s.start);
     return ChoiceChip(

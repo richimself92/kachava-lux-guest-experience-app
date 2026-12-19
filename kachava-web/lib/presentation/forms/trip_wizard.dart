@@ -10,6 +10,7 @@ import '../../domain/trip.dart';
 import '../common/widgets.dart';
 import 'form_scaffold.dart';
 import 'trip_review.dart';
+import '../services/included_label.dart';
 
 /// TRIP wizard: 1 When → 2 Flight (or Route) → 3 Group → 4 Review → Send.
 /// 1.1 and 3.1 preset the type; drafts are saved per guest.
@@ -36,6 +37,10 @@ class TripWizard extends StatefulWidget {
 }
 
 class _TripWizardState extends State<TripWizard> {
+  /// The included tag of a vehicle the stay's inclusion covers.
+  String? _includedOf(CatalogItem vehicle) =>
+      includedItemLabelOf(widget.controller, widget.service.id, vehicle.id);
+
   /// The vehicles this stay's source is offered (VPO: the included ones).
   late final CatalogService _service =
       widget.service.forSource(widget.controller.stay?.reservationSource ?? '');
@@ -228,6 +233,7 @@ class _TripWizardState extends State<TripWizard> {
               service: _service,
               issueOf: _issue,
               update: setState,
+              includedOf: _includedOf,
             ),
           ],
         _ => [
@@ -237,6 +243,7 @@ class _TripWizardState extends State<TripWizard> {
               service: _service,
               onEdit: () => setState(() => _page = 0),
               pickup: _reviewPickup,
+              includedOf: _includedOf,
             ),
           ],
       },
