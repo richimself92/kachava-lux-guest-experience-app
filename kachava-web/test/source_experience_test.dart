@@ -11,14 +11,15 @@ import 'support/fixtures.dart';
 /// `experienceMode` (PACKAGE or A_LA_CARTE) and `reservationSource`.
 
 Json _entitlement(String serviceId,
-        {int included = 1,
+        {String? itemId,
+        int included = 1,
         int used = 0,
         int? remaining,
         String? group,
         String? option}) =>
     {
       'serviceId': serviceId,
-      'itemId': null,
+      'itemId': itemId,
       'includedQuantity': included,
       'usedQuantity': used,
       'remainingQuantity': remaining ?? included - used,
@@ -125,6 +126,30 @@ void main() {
       final ota = GuestStay.fromJson(
           guestUuid, _stay('OTA', 'A_LA_CARTE', welcome: _welcome()));
       expect(ota.welcomeModal.eyebrow.en, 'MORE THAN A STAY');
+    });
+  });
+
+  group('included items', () {
+    GuestStay stayWith(List<Json> entitlements) => GuestStay.fromJson(
+        guestUuid, _stay('DIRECT_VPO', 'PACKAGE', entitlements: entitlements));
+
+    test('an entitlement of the whole service covers every item', () {
+      final stay = stayWith([_entitlement('spa')]);
+      expect(stay.includesItem('spa', 'massage-60'), isTrue);
+      expect(stay.includesItem('spa', 'massage-90'), isTrue);
+      expect(stay.includesItem('golf', 'round'), isFalse);
+    });
+
+    test('an entitlement of one item covers only that item', () {
+      final stay = stayWith([_entitlement('spa', itemId: 'massage-60')]);
+      expect(stay.includesItem('spa', 'massage-60'), isTrue);
+      expect(stay.includesItem('spa', 'massage-90'), isFalse);
+    });
+
+    test('a used-up entitlement covers nothing', () {
+      final stay = stayWith([_entitlement('spa', included: 2, used: 2)]);
+      expect(stay.includesInPackage('spa'), isFalse);
+      expect(stay.includesItem('spa', 'massage-60'), isFalse);
     });
   });
 
@@ -361,5 +386,54 @@ void main() {
     expect(find.text('Everything is arranged.'), findsOneWidget);
     expect(find.text('Welcome, Ana'), findsOneWidget);
     await unmount(tester);
+  });
+
+  group('price of an included service', () {
+    Future<void> pumpServices(WidgetTester tester, Json stay) async {
+      await pumpPortal(tester,
+          api: FakeGuestApi(stay: stay, catalog: fullCatalog()),
+          size: const Size(1280, 2400));
+      await _closeWelcome(tester);
+      await _openServices(tester);
+    }
+
+    testWidgets('a VPO stay sees the included transfer without a price',
+        (tester) async {
+      await pumpServices(
+          tester,
+          _stay('DIRECT_VPO', 'PACKAGE',
+              entitlements: [_entitlement('trip1')]));
+      expect(find.byKey(const Key('service-included-trip1')), findsOneWidget);
+      expect(find.byKey(const Key('price-trip1')), findsNothing);
+      expect(find.text('\$45 USD'), findsNothing);
+      expect(find.byKey(const Key('price-spa')), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the detail of an included service reads included',
+        (tester) async {
+      await pumpServices(tester,
+          _stay('DIRECT_VPO', 'PACKAGE', entitlements: [_entitlement('spa')]));
+      await tester.tap(find.byKey(const Key('service-card-spa')));
+      await tester.pumpAndSettle();
+      final detail = find.byKey(const Key('service-detail-spa'));
+      expect(
+          find.descendant(
+              of: detail, matching: find.text('Included in your package ✓')),
+          findsOneWidget);
+      expect(find.descendant(of: detail, matching: find.text('\$120 / person')),
+          findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('a used-up inclusion shows the price again', (tester) async {
+      await pumpServices(
+          tester,
+          _stay('DIRECT_VPO', 'PACKAGE',
+              entitlements: [_entitlement('trip1', included: 2, used: 2)]));
+      expect(find.byKey(const Key('service-included-trip1')), findsNothing);
+      expect(find.byKey(const Key('price-trip1')), findsOneWidget);
+      await unmount(tester);
+    });
   });
 }
