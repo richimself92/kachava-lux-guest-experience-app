@@ -70,6 +70,13 @@ Future<void> _pickFromMenu(WidgetTester tester, Key field, String value) async {
   await tester.pumpAndSettle();
 }
 
+/// Taps the stay day `YYYY-MM-DD` of a booking form.
+Future<void> _pickStayDay(WidgetTester tester, String isoDay) async {
+  await tester.ensureVisible(find.byKey(Key('booking-day-$isoDay')));
+  await tester.tap(find.byKey(Key('booking-day-$isoDay')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
   await tester.tap(find.byKey(field));
   await tester.pumpAndSettle();
@@ -79,6 +86,50 @@ Future<void> _pickDay(WidgetTester tester, Key field, String day) async {
 }
 
 void main() {
+  testWidgets(
+      'experiences list the reservation days, even across a month change',
+      (tester) async {
+    final api = FakeGuestApi(
+        stay: stayJson(checkIn: '2026-12-31', checkOut: '2027-01-04'),
+        catalog: [
+          serviceJson(
+              id: 'fire',
+              section: 'EXPERIENCES',
+              guestForm: const {'date': true, 'time': true, 'guests': true},
+              availability: const {
+                'minLeadHours': 24,
+                'timeSlots': [
+                  {'start': '18:00', 'end': '21:00'}
+                ],
+              }),
+        ]);
+    final c = PortalController(
+      api: api,
+      prefs: MemoryDevicePrefs(),
+      initialUri: portalUri(),
+      clock: clockAt(DateTime.utc(2026, 12, 19, 10)),
+    );
+    await c.refresh();
+    await _open(tester,
+        BookingForm(controller: c, service: _svc(c, 'fire'), title: 'Fire'));
+
+    for (final day in [
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+      '2027-01-04'
+    ]) {
+      expect(find.byKey(Key('booking-day-$day')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('booking-day-2026-12-30')), findsNothing);
+    expect(find.text('Thu Dec 31'), findsOneWidget);
+    await _pickStayDay(tester, '2027-01-02');
+    final chosen =
+        tester.widget<ChoiceChip>(find.byKey(const Key('booking-day-2027-01-02')));
+    expect(chosen.selected, isTrue);
+  });
+
   group('quoted ORDER (Villa Pre-Stocking: no prices)', () {
     testWidgets(
         'no money anywhere; count, substitution with help, quote note, answers',

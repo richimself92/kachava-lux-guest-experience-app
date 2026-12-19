@@ -111,6 +111,30 @@ void main() {
       expect(range.last, DateTime.utc(2027, 12, 10));
     });
 
+    test('a short stay lists each of its days; lead time and weekdays block',
+        () {
+      final s = CatalogService.fromJson(serviceJson(
+          id: 'fire',
+          section: 'EXPERIENCES',
+          availability: const {
+            'minLeadHours': 24,
+            'weekdays': ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'],
+          }));
+      final stay = bookingDayRange(DateTime.utc(2026, 12, 31),
+          checkIn: DateTime.utc(2026, 12, 31),
+          checkOut: DateTime.utc(2027, 1, 4));
+      final days = stayDayChoices(s, stay, DateTime.utc(2026, 12, 31, 10));
+      expect(days.map((d) => d.day.day), [31, 1, 2, 3, 4]);
+      expect(days.map((d) => d.bookable), [false, true, true, false, true],
+          reason: 'Dec 31 is inside the 24 h lead time; Jan 3 is a Sunday');
+    });
+
+    test('a stay without dates (or a very long one) keeps the calendar', () {
+      final s = CatalogService.fromJson(
+          serviceJson(id: 'fire', section: 'EXPERIENCES'));
+      expect(stayDayChoices(s, bookingDayRange(today), _now), isEmpty);
+    });
+
     test('a day outside the stay is not valid', () {
       final s = CatalogService.fromJson(
           serviceJson(id: 'yacht', section: 'EXPERIENCES'));
