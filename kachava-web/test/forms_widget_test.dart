@@ -813,6 +813,55 @@ void main() {
       expect(find.textContaining('Included in your package ✓'), findsOneWidget);
     });
 
+    testWidgets(
+        'a stay whose inclusion covers the transfer sees its priced vehicles '
+        'as included', (tester) async {
+      final api = FakeGuestApi(stay: {
+        ...stayJson(ratePlan: 'VPO'),
+        'reservationSource': 'DIRECT_VPO',
+        'experienceMode': 'PACKAGE',
+        'packageEntitlements': [
+          {
+            'serviceId': 'trip1',
+            'itemId': null,
+            'includedQuantity': 2,
+            'usedQuantity': 0,
+            'remainingQuantity': 2,
+          },
+        ],
+      }, catalog: fullCatalog());
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              title: '1.1 Flight & transfer',
+              presetType: TripType.arrival,
+              core: CoreTask.flight));
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1482');
+      await _primary(tester);
+
+      final suv = find.byKey(const Key('vehicle-suv'));
+      expect(
+          find.descendant(
+              of: suv,
+              matching: find.textContaining('Included in your package')),
+          findsOneWidget);
+      expect(find.textContaining('\$85 USD'), findsNothing);
+
+      await tester.tap(suv);
+      await tester.pump();
+      await _primary(tester);
+      expect(find.text('Step 4 of 4'), findsOneWidget);
+      expect(find.text('Included in your package ✓'), findsOneWidget);
+      expect(find.text('\$85 USD'), findsNothing);
+    });
+
     testWidgets('1.1 opens with the transfer photo, only on the first page',
         (tester) async {
       await openTrip(tester);

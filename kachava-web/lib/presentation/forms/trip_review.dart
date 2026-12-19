@@ -19,12 +19,16 @@ class TripReview extends StatelessWidget {
     required this.service,
     required this.onEdit,
     this.pickup,
+    this.includedOf = noneIncluded,
   });
 
   final L10n l10n;
   final TripDraft draft;
   final CatalogService service;
   final VoidCallback onEdit;
+
+  /// The included tag of a vehicle the stay covers (null = priced).
+  final String? Function(CatalogItem vehicle) includedOf;
 
   /// Departures: the villa pickup (chosen or suggested); null = resort sets it.
   final DateTime? pickup;
@@ -68,15 +72,17 @@ class TripReview extends StatelessWidget {
           const SizedBox(height: 4),
           Row(children: [
             Expanded(child: Text(l10n.text(vehicle.name), style: body)),
-            if (vehicle.packageOnly || vehicle.priceUSD != null)
-              Text(
-                  vehicle.packageOnly
-                      ? l10n.includedInPackage
-                      : l10n.money(vehicle.priceUSD!),
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      fontFeatures: KachavaTheme.tabular)),
+            if (_vehiclePrice(vehicle) case final price?) ...[
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(price,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: KachavaTheme.tabular)),
+              ),
+            ],
           ]),
         ],
         if (draft.type == TripType.departure)
@@ -95,7 +101,19 @@ class TripReview extends StatelessWidget {
       ],
     );
   }
+
+  /// Included (package-only vehicle or covered by the stay), else its price.
+  String? _vehiclePrice(CatalogItem v) =>
+      includedOf(v) ??
+      (v.packageOnly
+          ? l10n.includedInPackage
+          : v.priceUSD == null
+              ? null
+              : l10n.money(v.priceUSD!));
 }
+
+/// No vehicle is covered by the stay.
+String? noneIncluded(CatalogItem vehicle) => null;
 
 /// Page 3 of the TRIP wizard: passengers, bags and vehicle cards.
 class TripGroup extends StatelessWidget {
@@ -106,6 +124,7 @@ class TripGroup extends StatelessWidget {
     required this.service,
     required this.issueOf,
     required this.update,
+    this.includedOf = noneIncluded,
   });
 
   final L10n l10n;
@@ -115,6 +134,9 @@ class TripGroup extends StatelessWidget {
 
   /// Applies a draft change and rebuilds the wizard.
   final void Function(VoidCallback change) update;
+
+  /// The included tag of a vehicle the stay covers (null = priced).
+  final String? Function(CatalogItem vehicle) includedOf;
 
   void _setPassengers(int v) => update(() {
         draft.passengers = v;
@@ -201,9 +223,14 @@ class TripGroup extends StatelessWidget {
         title: l10n.text(v.name),
         subtitle: [
           if (v.capacity != null) l10n.seats(v.capacity!.passengers),
-          if (v.packageOnly) l10n.includedInPackage,
-          if (v.priceUSD != null) l10n.money(v.priceUSD!),
-          if (!v.packageOnly && v.priceUSD == null) l10n.vehicleOnRequest,
+          if (includedOf(v) case final included?)
+            included
+          else if (v.packageOnly)
+            l10n.includedInPackage
+          else if (v.priceUSD != null)
+            l10n.money(v.priceUSD!)
+          else
+            l10n.vehicleOnRequest,
         ].join(' · '),
         leading: v.image == null
             ? null

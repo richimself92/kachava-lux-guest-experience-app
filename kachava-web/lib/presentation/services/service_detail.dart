@@ -8,6 +8,7 @@ import '../../core/theme/kachava_theme.dart';
 import '../../domain/catalog.dart';
 import '../common/widgets.dart';
 import 'service_actions.dart';
+import 'included_label.dart';
 
 /// Bottom sheet on phones, 480px side panel from 640px. Esc / swipe closes.
 Future<void> showServiceDetail(
@@ -281,15 +282,6 @@ class _ServiceDetailState extends State<ServiceDetail> {
         ),
     ];
   }
-}
-
-/// "Included in your package / stay ✓" while the guest's stay still covers
-/// [service]; null when the guest pays for it.
-String? includedLabelOf(PortalController controller, CatalogService service) {
-  final stay = controller.stay;
-  if (stay == null || !stay.includesInPackage(service.id)) return null;
-  final l10n = controller.l10n;
-  return stay.isPackage ? l10n.includedInPackage : l10n.includedInStay;
 }
 
 /// Price tag + lead-time tag (square labels, never pills). A service the

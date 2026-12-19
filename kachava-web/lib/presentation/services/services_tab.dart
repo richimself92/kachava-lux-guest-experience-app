@@ -9,6 +9,7 @@ import '../../core/theme/kachava_theme.dart';
 import '../../domain/catalog.dart';
 import '../common/widgets.dart';
 import 'service_detail.dart';
+import 'included_label.dart';
 
 enum WhenFilter { any, before, during }
 

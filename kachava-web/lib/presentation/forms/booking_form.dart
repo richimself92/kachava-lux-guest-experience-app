@@ -12,6 +12,7 @@ import '../../domain/service_questions.dart';
 import 'dish_picker.dart';
 import 'form_scaffold.dart';
 import 'question_fields.dart';
+import '../services/included_label.dart';
 
 /// BOOKING: [option] → date → time slot → people → configured questions
 /// → Review → "Book". Up to 4 fields share one page. With [changing] it
@@ -215,14 +216,11 @@ class _BookingFormState extends State<BookingForm> {
   }
 
   /// The item's price, or the included tag while the stay covers it.
-  String? _itemPrice(CatalogItem item) {
-    final c = widget.controller;
-    final stay = c.stay;
-    if (stay != null && stay.includesItem(widget.service.id, item.id)) {
-      return stay.isPackage ? c.l10n.includedInPackage : c.l10n.includedInStay;
-    }
-    return item.priceUSD == null ? null : c.l10n.money(item.priceUSD!);
-  }
+  String? _itemPrice(CatalogItem item) =>
+      includedItemLabelOf(widget.controller, widget.service.id, item.id) ??
+      (item.priceUSD == null
+          ? null
+          : widget.controller.l10n.money(item.priceUSD!));
 
   List<Widget> _options() {
     final l10n = widget.controller.l10n;
