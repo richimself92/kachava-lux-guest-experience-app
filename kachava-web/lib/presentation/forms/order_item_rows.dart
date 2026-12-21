@@ -152,6 +152,11 @@ class OrderItemRow extends StatelessWidget {
               children: [
                 Text(name,
                     maxLines: 2, overflow: TextOverflow.ellipsis, style: _name),
+                if (l10n.text(item.description).trim().isNotEmpty)
+                  Text(l10n.text(item.description).trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _muted),
                 if (price != null) Text(l10n.money(price!), style: _muted),
               ],
             ),
