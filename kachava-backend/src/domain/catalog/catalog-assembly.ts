@@ -34,7 +34,7 @@ export function mergeDefined<T>(current: T, patch: unknown): T {
 }
 
 const KIND_TEMPLATES: { [F in keyof ServiceKindDetails]: () => NonNullable<ServiceKindDetails[F]> } = {
-  bar: () => ({ ageConfirmationRequired: false }),
+  bar: () => ({ ageConfirmationRequired: false, mixersPerBottle: null }),
   dining: () => ({ pairingAvailable: false }),
   stocking: () => ({ maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false }),
   experience: () => ({ itinerary: [], meetingPoint: empty(), languages: [], minAge: null }),

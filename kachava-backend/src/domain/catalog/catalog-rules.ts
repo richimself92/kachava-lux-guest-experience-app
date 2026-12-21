@@ -171,6 +171,22 @@ function resolveLine(items: CatalogItem[], line: RequestedLine, maxPerItem: numb
   return { item, quantity: line.quantity, ozPerPortion: line.ozPerPortion ?? null };
 }
 
+/**
+ * Lux Bar: each bottle includes `bar.mixersPerBottle` free mixers (the items priced at 0) of the
+ * guest's choice; more mixers than the bottles include is 422.
+ */
+export function assertMixersFit(service: CatalogService, lines: ResolvedLine[]): void {
+  const perBottle = service.bar?.mixersPerBottle ?? null;
+  if (perBottle === null) return;
+  const count = (mixer: boolean) => lines
+    .filter((line) => line.item !== null && (line.item.priceUSD === 0) === mixer)
+    .reduce((sum, line) => sum + line.quantity, 0);
+  const allowed = count(false) * perBottle;
+  if (count(true) > allowed) {
+    throw new BusinessRuleError(`Choose at most ${allowed} mixers (${perBottle} per bottle)`);
+  }
+}
+
 /** Validates that the guest can order/book: active service, known and active items, limits. */
 /** Several options in one booking count against the guests on the reservation (one dish per guest). */
 export function assertOnePerGuest(requested: RequestedLine[], guests: number): void {

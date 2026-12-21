@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import {
   assertOnePerGuest,
   buildServiceSnapshot,
+  assertMixersFit,
   resolveOrderLines,
   ResolvedLine,
 } from '../../domain/catalog/catalog-rules';
@@ -76,6 +77,7 @@ export class GuestBookingService {
     }
     const requested = requestedLines.filter((line) => line.quantity > 0);
     const lines = resolveOrderLines(service, items, requested);
+    assertMixersFit(service, lines);
     const now = new Date().toISOString();
     const consent = requested.length > 0 ? resolveOrderConsent(service, answers, now) : NOT_ASKED;
     const questionAnswers = requested.length > 0 ? orderAnswers(service, answers.answers) : {};

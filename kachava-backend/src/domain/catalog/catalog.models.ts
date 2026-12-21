@@ -151,6 +151,11 @@ export interface ServiceOperation {
 
 export interface BarDetails {
   ageConfirmationRequired: boolean;
+  /**
+   * Free mixers the guest picks per bottle (Lux Bar: 6); the service's items priced at 0 are the
+   * mixers. Null/absent = no mixer allowance (older documents have none).
+   */
+  mixersPerBottle?: number | null;
 }
 
 export interface DiningDetails {

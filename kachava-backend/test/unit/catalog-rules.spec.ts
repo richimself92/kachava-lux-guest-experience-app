@@ -1,5 +1,6 @@
 import {
   activationProblems,
+  assertMixersFit,
   assertCatalogImages,
   assertKindDetailsMatch,
   assertValidService,
@@ -105,6 +106,33 @@ describe('image paths', () => {
 
   it('test_assertCatalogImages_catalogUpload_isAccepted', () => {
     expect(() => assertCatalogImages([image('catalog/services/items/a.webp')])).not.toThrow();
+  });
+});
+
+describe('complimentary mixers (Lux Bar)', () => {
+  const bar = serviceFixture({ kind: 'BAR', bar: { ageConfirmationRequired: true, mixersPerBottle: 6 } });
+  const gin = itemFixture({ itemId: 'gin', priceUSD: 157 });
+  const vodka = itemFixture({ itemId: 'vodka', priceUSD: 92 });
+  const tonic = itemFixture({ itemId: 'tonic', priceUSD: 0 });
+  const cola = itemFixture({ itemId: 'cola', priceUSD: 0 });
+
+  it('test_assertMixersFit_sixFreeMixersPerBottle_areAccepted', () => {
+    const lines = [{ item: gin, quantity: 1 }, { item: vodka, quantity: 1 }, { item: tonic, quantity: 8 }, { item: cola, quantity: 4 }];
+
+    expect(() => assertMixersFit(bar, lines)).not.toThrow();
+  });
+
+  it('test_assertMixersFit_moreMixersThanTheBottlesInclude_is422', () => {
+    const lines = [{ item: gin, quantity: 1 }, { item: tonic, quantity: 5 }, { item: cola, quantity: 2 }];
+
+    expect(() => assertMixersFit(bar, lines)).toThrow(BusinessRuleError);
+    expect(() => assertMixersFit(bar, lines)).toThrow('Choose at most 6 mixers (6 per bottle)');
+  });
+
+  it('test_assertMixersFit_withoutMixersPerBottle_checksNothing', () => {
+    const plain = serviceFixture({ kind: 'BAR', bar: { ageConfirmationRequired: true } });
+
+    expect(() => assertMixersFit(plain, [{ item: tonic, quantity: 30 }])).not.toThrow();
   });
 });
 

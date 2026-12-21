@@ -172,6 +172,9 @@ export class OperationDto {
 
 export class BarDetailsDto {
   @IsOptional() @IsBoolean() ageConfirmationRequired?: boolean;
+
+  @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(24)
+  mixersPerBottle?: number | null;
 }
 
 export class DiningDetailsDto {

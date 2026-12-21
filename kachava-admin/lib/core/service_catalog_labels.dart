@@ -85,6 +85,8 @@ class ServiceCatalogLabels {
   /// Type-specific field label.
   String kindField(String key) => switch (key) {
         'ageConfirmationRequired' => _t('Age check', 'Verificar edad'),
+        'mixersPerBottle' =>
+          _t('Free mixers per bottle', 'Mezcladores gratis por botella'),
         'pairingAvailable' => _t('Pairing', 'Maridaje'),
         'maxPerItem' => _t('Max per item', 'Máx. por ítem'),
         'orderDeadlineHoursBeforeCheckIn' => _t('Deadline (h)', 'Límite (h)'),
@@ -109,6 +111,10 @@ class ServiceCatalogLabels {
   String? kindFieldTip(String key) => switch (key) {
         'ageConfirmationRequired' => _t('Guests confirm drinking age.',
             'El huésped confirma su mayoría de edad.'),
+        'mixersPerBottle' => _t(
+            'Items priced at \$0 are the mixers guests pick for each bottle.',
+            'Los ítems con precio \$0 son los mezcladores que el huésped elige '
+                'por botella.'),
         'orderDeadlineHoursBeforeCheckIn' =>
           _t('Hours before check-in.', 'Horas antes del check-in.'),
         'askSubstitutions' => _t(

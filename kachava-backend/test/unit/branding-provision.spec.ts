@@ -6,7 +6,7 @@ import { CatalogItem, CatalogService } from '../../src/domain/catalog/catalog.mo
 import { assertValidItem } from '../../src/domain/catalog/item-rules';
 import { Villa } from '../../src/domain/models/resort-config.models';
 import { PRESTOCKING_CATEGORIES, PRESTOCKING_ITEMS } from '../../src/provisioning/branding/prestocking-official.data';
-import { AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from '../../src/provisioning/branding/in-villa-items.data';
+import { AROMA_ITEMS, LUX_BAR_ITEMS, LUX_BAR_MIXERS, PILLOW_ITEMS } from '../../src/provisioning/branding/in-villa-items.data';
 import { CreateItemDto } from '../../src/modules/catalog/dto/item.dto';
 import { CreateServiceDto } from '../../src/modules/catalog/dto/service.dto';
 import { UpdateSettingsDto } from '../../src/modules/settings/settings.dto';
@@ -397,7 +397,17 @@ describe('Branding data: in-villa menus (2026-12-13)', () => {
     expect(new Set(LUX_BAR_ITEMS.map((i) => i.sku)).size).toBe(25);
   });
 
-  it.each([...PILLOW_ITEMS, ...AROMA_ITEMS, ...LUX_BAR_ITEMS].map((i) => [i.sku, i] as const))(
+  it('test_luxBar_includes6FreeMixersPerBottle_ofTheGuestsChoice', () => {
+    const luxBar = BRANDING_SERVICES.find((s) => s.key === 'lux-bar')!;
+
+    expect(luxBar.service.bar?.mixersPerBottle).toBe(6);
+    expect(LUX_BAR_MIXERS.map((i) => [i.name.en, i.priceUSD])).toEqual([
+      ['Tonic water', 0], ['Mineral water', 0], ['Coca-Cola', 0], ['Coca-Cola Zero', 0],
+    ]);
+    expect(luxBar.items).toEqual([...LUX_BAR_ITEMS, ...LUX_BAR_MIXERS]);
+  });
+
+  it.each([...PILLOW_ITEMS, ...AROMA_ITEMS, ...LUX_BAR_ITEMS, ...LUX_BAR_MIXERS].map((i) => [i.sku, i] as const))(
     'test_%s_isBilingual_andPassesTheAdminDto', (_sku, item) => {
       expect(item.name.es.trim() && item.description?.es?.trim()).toBeTruthy();
       if (item.category) expect(item.category).toMatch(/^[^|]+ \| [^|]+$/);
