@@ -141,15 +141,26 @@ class TripGroup extends StatelessWidget {
   void _setPassengers(int v) => update(() {
         draft.passengers = v;
         if (draft.childSeats > v) draft.childSeats = v;
-        final fits =
-            vehiclesFor(service, v).any((x) => x.id == draft.vehicleId);
-        if (!fits) draft.vehicleId = null;
+        _keepFittingVehicle();
       });
+
+  void _setBags(int v) => update(() {
+        draft.luggage = v;
+        _keepFittingVehicle();
+      });
+
+  /// A vehicle the party or its bags no longer fit is unselected.
+  void _keepFittingVehicle() {
+    final fits = vehiclesFor(service, draft.passengers, bags: draft.luggage)
+        .any((x) => x.id == draft.vehicleId);
+    if (!fits) draft.vehicleId = null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final max = maxTripPassengers(service);
-    final vehicles = vehiclesFor(service, draft.passengers);
+    final vehicles =
+        vehiclesFor(service, draft.passengers, bags: draft.luggage);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,7 +185,7 @@ class TripGroup extends StatelessWidget {
             label: l10n.bags,
             value: draft.luggage,
             max: 100,
-            onChanged: (v) => update(() => draft.luggage = v),
+            onChanged: _setBags,
           ),
         ),
         ..._childSeats(),
@@ -234,7 +245,8 @@ class TripGroup extends StatelessWidget {
         ].join(' · '),
         leading: v.image == null
             ? null
-            : ServicePhoto(image: v.image, l10n: l10n, radius: 8),
+            : ServicePhoto.product(
+                image: v.image, l10n: l10n, aspectRatio: 16 / 9),
         onTap: () => update(() => draft.vehicleId = v.id),
       );
 }

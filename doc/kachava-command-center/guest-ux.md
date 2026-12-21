@@ -45,6 +45,16 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 - **Breakfast (data):** dining room; per person one main dish, fresh juice, coffee or tea and fresh fruit; one bread basket per reservation.
 - **1.2 Preferences:** diet & allergies → **Celebration** (birthday, anniversary, honeymoon, proposal, other or "Nothing this time"; date, for whom, note) → **Pets** (yes/no; species, name, weight in lb; note; the Settings pet policy, 2 pets / 20 lb, is enforced by the server) → preference services. Staff see one line of each (Reservations › Preferences / Summary).
 
+## Client round — 2026-12-21
+- **Content is staff-owned:** names, descriptions and photos (Fire & Gather flank steak, Private Yoga, Art of Celebration, Tulum-only transport + disclaimer, bottle and aromatherapy photos, duplicate-looking pre-stocking items) are edited by the team in the Command Center; code only decides how they render.
+- **Package choice rows** ("Golf or Massages"): tapping asks which option, then opens that service's detail (or its section when the option spans several services). Before, it opened the Services tab on whatever section was last used (often In-Villa).
+- **Product photos** (preference choices, order rows, vehicles, transfer cards) use `BoxFit.contain` on the wash so bottles, pillows and SUVs show whole; scenic covers still fill their card.
+- **Pillow bedroom:** on a single-choice PREFERENCE service, its top-level CHOICE / MULTI_CHOICE questions (the bedroom) render as chips inside the chosen card, options limited by the villa's bedrooms (`minVillaBedrooms`). Changing only the bedroom re-books the saved choice with the new answers.
+- **Vehicles by bags:** a vehicle shows only when it fits both the passengers and the bags (`capacity.luggage`; SUV ≤ 6 bags); a selected vehicle that no longer fits is cleared.
+- **Lux Bar mixers:** `bar.mixersPerBottle` (Command Center › Services › type fields, "Free mixers per bottle"); the bar's items priced at $0 are the mixers. The guest sees "Each bottle includes 6 mixers…" and "3 of 6 selected"; mixer steppers stop at bottles × 6, fewer bottles give mixers back (last first), and the server rejects more (422). Footer: "1 bottle · 3 mixers included · $92.71 USD".
+- **Orders send their question answers:** `PUT /orders/:serviceId` now carries `answers` (the required pre-stocking "Substitution preference" was dropped, so every pre-stocking order was 422).
+- **Rejected writes say why:** "Check the details · <server reason>" instead of the bare line, so a blocked booking can be diagnosed from a screenshot.
+
 ## 3. Services tab (large catalogs)
 - Top: search (300 ms debounce; name, one line, tags in the current language) + section chips (All · each section; selected = filled + ✓) + "When" chip (Any / Before / During). "All" = section blocks: header + 3 cards + "See all N"; one section = 12 cards + "Show 12 more" (no infinite scroll). Grid: 1 column <640px, 2 at 640-1023, 3 from 1024 (max 960). Live region "12 services"; none → "No results" + "Clear".
 - **Card** (whole card is the target): 16:9 photo (box reserved, lazy, alt EN/ES), name (serif), one line (ellipsis), price chip ("Included ✓" · "$45 / person" · "On request"), lead time ("24 h ahead"). No paragraphs.

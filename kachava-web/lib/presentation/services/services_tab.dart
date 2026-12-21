@@ -340,7 +340,13 @@ class ServiceCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ServicePhoto(image: service.cover, l10n: l10n),
+                ServicePhoto(
+                    image: service.cover,
+                    l10n: l10n,
+                    // Vehicles read whole; scenes fill the card.
+                    fit: service.section == 'TRANSPORTATION'
+                        ? BoxFit.contain
+                        : BoxFit.cover),
                 const SizedBox(height: 8),
                 Text(name,
                     maxLines: 2,

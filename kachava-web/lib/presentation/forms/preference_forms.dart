@@ -15,7 +15,7 @@ import '../common/widgets.dart';
 import 'diet_allergy_fields.dart';
 import 'form_scaffold.dart';
 import 'guest_extras_fields.dart';
-import 'question_fields.dart';
+import 'preference_picker.dart';
 
 /// Items already chosen for a PREFERENCE service.
 /// The guest's live bookings of [s] (one per chosen item).
@@ -31,13 +31,15 @@ Set<String> savedChoices(PortalController c, CatalogService s) =>
 /// Saves the choices: one booking per newly chosen item (PREFERENCE usage),
 /// each with the answers to the service's questions (e.g. the bedroom), then
 /// withdraws the items no longer chosen, so a changed choice replaces the
-/// earlier one instead of hiding behind it.
+/// earlier one instead of hiding behind it. When [answersChanged] (a new
+/// bedroom), the items already chosen are booked again with the new answers.
 Future<ApiResult<void>> saveChoices(
     PortalController c, CatalogService s, Set<String> selected,
-    {Answers answers = const {}}) async {
+    {Answers answers = const {}, bool answersChanged = false}) async {
   final day = c.stay?.checkIn ?? c.clock.today();
   final saved = _savedBookings(c, s).toList();
-  final already = {for (final b in saved) b.itemId!};
+  final already =
+      answersChanged ? const <String>{} : {for (final b in saved) b.itemId!};
   final questions = bookingQuestions(s.questions);
   for (final itemId in selected.difference(already)) {
     final r = await c.createBooking({
@@ -49,7 +51,8 @@ Future<ApiResult<void>> saveChoices(
     });
     if (r is ApiFailed) return r;
   }
-  for (final b in saved.where((b) => !selected.contains(b.itemId))) {
+  for (final b
+      in saved.where((b) => answersChanged || !selected.contains(b.itemId))) {
     final r = await c.cancelBooking(b.id);
     if (r is ApiFailed) return r;
   }
@@ -73,12 +76,16 @@ class PreferenceChoices extends StatelessWidget {
     required this.service,
     required this.selected,
     required this.onChanged,
+    this.footerOf,
   });
 
   final L10n l10n;
   final CatalogService service;
   final Set<String> selected;
   final ValueChanged<Set<String>> onChanged;
+
+  /// Extra content inside an item's card (null = none).
+  final Widget? Function(CatalogItem item)? footerOf;
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +102,10 @@ class PreferenceChoices extends StatelessWidget {
             subtitle: l10n.text(item.description),
             subtitleLines: 4,
             leadingWidth: 112,
+            footer: footerOf?.call(item),
             leading: item.image == null
                 ? null
-                : ServicePhoto(
-                    image: item.image, l10n: l10n, radius: 8, aspectRatio: 1),
+                : ServicePhoto.product(image: item.image, l10n: l10n),
             onTap: () {
               if (service.multipleChoice) {
                 final next = {...selected};
@@ -137,6 +144,7 @@ class _PreferenceFormState extends State<PreferenceForm> {
   late final List<ServiceQuestion> _questions =
       bookingQuestions(widget.service.questions);
   Answers _answers = {};
+  bool _answersChanged = false;
   bool _busy = false;
   bool _showIssues = false;
   String? _error;
@@ -153,7 +161,7 @@ class _PreferenceFormState extends State<PreferenceForm> {
     });
     final result = await saveChoices(
         widget.controller, widget.service, _selected,
-        answers: _answers);
+        answers: _answers, answersChanged: _answersChanged);
     if (!mounted) return;
     if (result is ApiFailed<void>) {
       setState(() {
@@ -186,23 +194,19 @@ class _PreferenceFormState extends State<PreferenceForm> {
                 style:
                     const TextStyle(fontSize: 14, color: KachavaColors.muted)),
           ),
-        PreferenceChoices(
+        PreferencePicker(
           l10n: l10n,
           service: widget.service,
           selected: _selected,
           onChanged: (v) => setState(() => _selected = v),
+          answers: _answers,
+          onAnswers: (a) => setState(() {
+            _answers = a;
+            _answersChanged = true;
+          }),
+          bedrooms: widget.controller.stay?.villaBedrooms,
+          showIssues: _showIssues,
         ),
-        if (_questions.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          QuestionFields(
-            l10n: l10n,
-            questions: _questions,
-            answers: _answers,
-            bedrooms: widget.controller.stay?.villaBedrooms,
-            showIssues: _showIssues,
-            onChanged: (a) => setState(() => _answers = a),
-          ),
-        ],
       ],
     );
   }
@@ -232,6 +236,9 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
   late AllergyAnswer _allergies;
   late final List<Set<String>> _choices;
   late final List<Answers> _answers = [for (final _ in widget.services) {}];
+  late final List<bool> _answersChanged = [
+    for (final _ in widget.services) false
+  ];
   late final CelebrationDraft _celebration =
       CelebrationDraft.fromJson(widget.controller.stay?.celebration);
   late final PetsDraft _pets = PetsDraft.fromJson(widget.controller.stay?.pets);
@@ -265,8 +272,7 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
     }
     final incomplete = switch (_page) {
       1 => !_celebration.isComplete,
-      2 => !_pets.isComplete ||
-          !_pets.fits(widget.controller.stay?.petPolicy),
+      2 => !_pets.isComplete || !_pets.fits(widget.controller.stay?.petPolicy),
       0 => false,
       _ => missingAnswers(
               bookingQuestions(widget.services[_page - _ownPages].questions),
@@ -294,7 +300,8 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       final i = _page - _ownPages;
       result = await saveChoices(
           widget.controller, widget.services[i], _choices[i],
-          answers: _answers[i]);
+          answers: _answers[i], answersChanged: _answersChanged[i]);
+      if (result is ApiOk<void>) _answersChanged[i] = false;
     }
     if (!mounted) return;
     if (result is ApiFailed<void>) {
@@ -379,26 +386,21 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
                             style: const TextStyle(
                                 fontSize: 14, color: KachavaColors.muted)),
                       const SizedBox(height: 8),
-                      PreferenceChoices(
+                      PreferencePicker(
+                        key: ValueKey('pref-picker-${service.id}'),
                         l10n: l10n,
                         service: service,
                         selected: _choices[_page - _ownPages],
                         onChanged: (v) =>
                             setState(() => _choices[_page - _ownPages] = v),
+                        answers: _answers[_page - _ownPages],
+                        onAnswers: (a) => setState(() {
+                          _answers[_page - _ownPages] = a;
+                          _answersChanged[_page - _ownPages] = true;
+                        }),
+                        bedrooms: widget.controller.stay?.villaBedrooms,
+                        showIssues: _showIssues,
                       ),
-                      if (service.questions.any((q) => !q.perGuest)) ...[
-                        const SizedBox(height: 16),
-                        QuestionFields(
-                          key: ValueKey('pref-questions-${service.id}'),
-                          l10n: l10n,
-                          questions: bookingQuestions(service.questions),
-                          answers: _answers[_page - _ownPages],
-                          bedrooms: widget.controller.stay?.villaBedrooms,
-                          showIssues: _showIssues,
-                          onChanged: (a) =>
-                              setState(() => _answers[_page - _ownPages] = a),
-                        ),
-                      ],
                     ],
     );
   }

@@ -270,7 +270,11 @@ class ChoiceCard extends StatelessWidget {
     this.enabled = true,
     this.leadingWidth = 72,
     this.subtitleLines = 1,
+    this.footer,
   });
+
+  /// Extra content under the text (e.g. the bedroom of a chosen pillow).
+  final Widget? footer;
 
   /// Width of the [leading] photo (preference menus show medium squares).
   final double leadingWidth;
@@ -340,6 +344,7 @@ class ChoiceCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 14, color: KachavaColors.muted)),
+                      if (footer != null) footer!,
                     ],
                   ),
                 ),
