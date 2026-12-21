@@ -44,6 +44,7 @@ function prestockingItems(file: string | null): ItemSpec[] {
   return parsePrestockingFile(JSON.parse(fs.readFileSync(path, 'utf8'))).rows.map((row) => ({
     sku: row.sku, name: row.name, category: row.category, priceUSD: row.priceUSD, netCostMXN: row.netCostMXN,
     sourceUrl: row.sourceUrl, pricingUnit: row.pricingUnit, portionOzOptions: row.portionOzOptions, order: row.order,
+    ...(row.description ? { description: row.description } : {}),
   }));
 }
 

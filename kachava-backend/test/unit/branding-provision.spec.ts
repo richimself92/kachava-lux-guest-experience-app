@@ -5,7 +5,7 @@ import { assertValidService } from '../../src/domain/catalog/catalog-rules';
 import { CatalogItem, CatalogService } from '../../src/domain/catalog/catalog.models';
 import { assertValidItem } from '../../src/domain/catalog/item-rules';
 import { Villa } from '../../src/domain/models/resort-config.models';
-import { PRESTOCKING_CATEGORIES, PRESTOCKING_ITEMS } from '../../src/provisioning/branding/prestocking-official.data';
+import { PRESTOCKING_CATEGORIES, PRESTOCKING_ITEMS, PRESTOCKING_USD_RATE_MXN } from '../../src/provisioning/branding/prestocking-official.data';
 import { AROMA_ITEMS, LUX_BAR_ITEMS, LUX_BAR_MIXERS, PILLOW_ITEMS } from '../../src/provisioning/branding/in-villa-items.data';
 import { CreateItemDto } from '../../src/modules/catalog/dto/item.dto';
 import { CreateServiceDto } from '../../src/modules/catalog/dto/service.dto';
@@ -435,30 +435,69 @@ describe('Branding data: in-villa menus (2026-12-13)', () => {
   });
 });
 
-describe('Branding data: Villa Pre-Stocking official catalog (126 products, no prices)', () => {
+describe('Branding data: Villa Pre-Stocking chef price list (Costeo 14 dic: 93 Pre-Stock + 12 Minibar)', () => {
   const count = (category: string) => PRESTOCKING_ITEMS.filter((i) => i.category === category).length;
 
-  it('test_126Products_in11Categories_withTheOfficialCounts', () => {
-    expect(PRESTOCKING_ITEMS).toHaveLength(126);
-    expect(PRESTOCKING_CATEGORIES.map(count)).toEqual([12, 13, 11, 11, 12, 12, 13, 5, 4, 19, 14]);
-    expect(PRESTOCKING_ITEMS[0]).toMatchObject({ sku: 'PS-001', name: { en: 'Chocolate chip cookies' } });
-    expect(PRESTOCKING_ITEMS[125]).toMatchObject({ sku: 'PS-126', name: { en: 'Wet wipes' }, description: { en: 'Huggies Pure Clean' } });
+  const priced = PRESTOCKING_ITEMS.filter((i) => i.sku.startsWith('PSC-'));
+
+  it('test_105ChefProducts_plusThe14PersonalCareItems_in11Categories', () => {
+    expect(priced).toHaveLength(105);
+    expect(PRESTOCKING_ITEMS).toHaveLength(119);
+    expect(PRESTOCKING_CATEGORIES.map(count)).toEqual([12, 13, 11, 11, 12, 12, 13, 5, 4, 12, 14]);
+    expect(PRESTOCKING_CATEGORIES[9]).toBe('Minibar | Minibar');
   });
 
-  it('test_noPrices_bilingual_andEveryItemPassesTheAdminDto', () => {
-    for (const item of PRESTOCKING_ITEMS) {
-      expect(item.priceUSD).toBeNull();
-      expect(item.name.es.trim() && item.description?.es?.trim()).toBeTruthy();
+  it('test_personalCare_keepsItsSkusAndBrands_unpriced_forTheHostToQuote', () => {
+    const care = PRESTOCKING_ITEMS.filter((i) => i.category === 'Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje');
+    expect(care.map((i) => i.sku)).toEqual(Array.from({ length: 14 }, (_, n) => `PS-${113 + n}`));
+    expect(care[0]).toMatchObject({ name: { en: 'Sunscreen', es: 'Protector solar' }, description: { en: 'Neutrogena SPF 50' }, priceUSD: null, order: 106 });
+    expect(care.every((i) => errorsOf(CreateItemDto, i).length === 0)).toBe(true);
+  });
+
+  it('test_brandAndPresentation_inTheDescription_andTheSalePriceInUsd', () => {
+    // Sale price 133.5 MXN / 19.94 = 6.70 USD; cost 44.5 MXN stays admin-only.
+    expect(PRESTOCKING_ITEMS[0]).toMatchObject({
+      sku: 'PSC-001', name: { en: 'Chocolate chip cookies', es: 'Galletas con chispas de chocolate' },
+      description: { en: 'Chips Ahoy! Original · Pack 267 g', es: 'Chips Ahoy! Original · Paquete 267 g' },
+      priceUSD: 6.7, netCostMXN: 44.5,
+    });
+    expect(PRESTOCKING_ITEMS[104]).toMatchObject({
+      sku: 'PSC-105', name: { en: 'Red Bull', es: 'Red Bull' }, category: 'Minibar | Minibar',
+      description: { en: 'Red Bull · Can 250 ml', es: 'Red Bull · Lata 250 ml' }, priceUSD: 6.62, netCostMXN: 44,
+    });
+    expect(PRESTOCKING_USD_RATE_MXN).toBe(19.94);
+  });
+
+  it('test_everyChefItemPriced_bilingual_andPassesTheAdminDto', () => {
+    for (const item of priced) {
+      expect(item.priceUSD).toBeGreaterThan(0);
+      expect(Number((item.priceUSD as number).toFixed(2))).toBe(item.priceUSD);
+      expect(item.name.es.trim() && item.description?.en?.includes(' · ') && item.description?.es?.includes(' · ')).toBeTruthy();
       expect(item.category).toMatch(/^[^|]+ \| [^|]+$/);
       expect(errorsOf(CreateItemDto, item)).toEqual([]);
     }
   });
 
-  it('test_theServiceIsQuotedOnRequest_withSubstitutionAndSpecialRequests', () => {
+  it('test_theServiceIsPricedByItem_inUsd_withSubstitutionAndSpecialRequests', () => {
     const entry = BRANDING_SERVICES.find((s) => s.key === 'villa-prestocking')!;
-    expect(entry.service.pricing).toMatchObject({ mode: 'ON_REQUEST', chargeToFolio: false });
+    expect(entry.service.pricing).toMatchObject({ mode: 'FIXED', amount: null, chargeToFolio: false });
+    expect(entry.service.pricing?.note?.en).toContain('1 USD = 19.94 MXN');
     expect(entry.service.pricing?.note?.es).toContain('enlace de pago seguro');
     expect(entry.service.questions?.map((q) => q.id)).toEqual(['substitution', 'special_requests']);
+    expect(errorsOf(CreateServiceDto, { ...entry.service, status: 'DISABLED' })).toEqual([]);
+  });
+});
+
+describe('Branding data: Pillow Menu bedroom', () => {
+  it('test_asksTheBedroom_masterAndTwoGuestBedrooms_byVillaSize', () => {
+    const entry = BRANDING_SERVICES.find((s) => s.key === 'pillow-menu')!;
+    const [bedroom] = entry.service.questions ?? [];
+    expect(bedroom).toMatchObject({ id: 'bedroom', type: 'CHOICE', required: true, perGuest: false });
+    expect(bedroom.options.map((o) => [o.id, o.label.en, o.label.es, o.minVillaBedrooms ?? null])).toEqual([
+      ['room_1', 'Master Bedroom (Room 1)', 'Recámara principal (Habitación 1)', null],
+      ['room_2', 'Guest Bedroom (Room 2)', 'Recámara de huéspedes (Habitación 2)', 2],
+      ['room_3', 'Guest Bedroom 2 (Room 3)', 'Recámara de huéspedes 2 (Habitación 3)', 3],
+    ]);
     expect(errorsOf(CreateServiceDto, { ...entry.service, status: 'DISABLED' })).toEqual([]);
   });
 });

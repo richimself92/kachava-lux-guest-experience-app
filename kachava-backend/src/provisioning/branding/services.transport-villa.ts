@@ -9,6 +9,22 @@ const preference = (order: number) => ({
   kind: 'PREFERENCE', section: 'IN_VILLA', usageType: 'PREFERENCE', pricing: included(), order,
   availability: { offeredWhen: 'BOTH' }, preference: { selection: 'SINGLE', changeDeadlineHours: 24 },
 }) as const;
+const room = (n: number, en: string, es: string) => ({
+  id: `room_${n}`, label: { en: `${en} (Room ${n})`, es: `${es} (Habitación ${n})` },
+  minVillaBedrooms: n > 1 ? n : null,
+});
+
+/** The bedroom each pillow goes to (client round 2026-12-21); options follow the villa's bedrooms. */
+export const PILLOW_BEDROOM_QUESTION = {
+  id: 'bedroom', type: 'CHOICE' as const, perGuest: false, required: true, showIf: null,
+  label: { en: 'Bedroom', es: 'Habitación' },
+  options: [
+    room(1, 'Master Bedroom', 'Recámara principal'),
+    room(2, 'Guest Bedroom', 'Recámara de huéspedes'),
+    room(3, 'Guest Bedroom 2', 'Recámara de huéspedes 2'),
+  ],
+};
+
 const inVillaRequest = {
   kind: 'EXPERIENCE', section: 'IN_VILLA', usageType: 'BOOKING', guestForm: bookingForm,
   availability: { offeredWhen: 'DURING_STAY' },
@@ -50,7 +66,7 @@ export const IN_VILLA_SERVICES: ProvisionedService[] = [
   service({ key: 'pillow-menu', aliases: ['Pillow menu'], order: 10,
     name: ['Pillow Menu', 'Menú de almohadas'], short: ['Choose your pillow before arrival', 'Elige tu almohada antes de llegar'],
     items: PILLOW_ITEMS },
-  preference(10)),
+  { ...preference(10), questions: [PILLOW_BEDROOM_QUESTION] }),
   service({ key: 'sleep-aromatherapy', aliases: ['Aromatherapy'], order: 20,
     name: ['Nightly Sleep Well Aromatherapy', 'Aromaterapia nocturna Sleep Well'],
     short: ['A calming scent at turndown every night', 'Un aroma relajante en el servicio de cortesía cada noche'],
@@ -69,7 +85,7 @@ export const IN_VILLA_SERVICES: ProvisionedService[] = [
     short: ['Groceries and drinks waiting in your villa', 'Despensa y bebidas esperándote en tu villa'],
     items: PRESTOCKING_ITEMS },
   { kind: 'VILLA_STOCKING', section: 'IN_VILLA', usageType: 'ORDER',
-    pricing: { mode: 'ON_REQUEST', amount: null, chargeToFolio: false, note: PRESTOCKING_QUOTE_NOTE },
+    pricing: { mode: 'FIXED', amount: null, chargeToFolio: false, note: PRESTOCKING_QUOTE_NOTE },
     availability: { offeredWhen: 'BEFORE_ARRIVAL' },
     stocking: { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false },
     questions: PRESTOCKING_QUESTIONS }),

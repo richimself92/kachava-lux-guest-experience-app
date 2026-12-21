@@ -208,6 +208,23 @@ describe('buildServiceSnapshot pricing', () => {
     expect(buildServiceSnapshot(service, [{ item: null, quantity: 1 }], 1, NOW).totalUSD).toBe(150);
   });
 
+  it('test_snapshot_prestockingItemWithoutPrice_isQuotedByTheHost', () => {
+    const service = serviceFixture({
+      kind: 'VILLA_STOCKING', experience: null,
+      stocking: { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false },
+      pricing: { ...serviceFixture().pricing, mode: 'FIXED', amount: null },
+    });
+    const lines = [
+      { item: itemFixture({ itemId: 'milk', priceUSD: 4.81 }), quantity: 2 },
+      { item: itemFixture({ itemId: 'sunscreen', priceUSD: null }), quantity: 1 },
+    ];
+
+    const snapshot = buildServiceSnapshot(service, lines, 1, NOW);
+
+    expect(snapshot.lines.map((l) => l.lineTotalUSD)).toEqual([9.62, null]);
+    expect(snapshot.totalUSD).toBeNull();
+  });
+
   it('test_snapshot_pricedModeWithoutAmount_isRejected', () => {
     const service = serviceFixture({ pricing: { ...serviceFixture().pricing, mode: 'FIXED', amount: null } });
 
