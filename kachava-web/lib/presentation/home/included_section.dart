@@ -8,6 +8,7 @@ import '../../domain/catalog.dart';
 import '../../domain/stay.dart';
 import '../common/kit.dart';
 import '../services/service_detail.dart';
+import 'home_sheets.dart';
 
 /// ADR-015: what the stay includes, one row per catalog service with where
 /// it stands. Package stays see it first as "Your package"
@@ -16,12 +17,18 @@ import '../services/service_detail.dart';
 /// included or the catalog has not loaded.
 class IncludedSection extends StatelessWidget {
   const IncludedSection(
-      {super.key, required this.controller, required this.onOpenServices});
+      {super.key,
+      required this.controller,
+      required this.onOpenServices,
+      this.onOpenSection});
 
   final PortalController controller;
 
   /// Opens the Services tab (rows that span several services).
   final VoidCallback onOpenServices;
+
+  /// Opens the Services tab on one section (an option of several services).
+  final ValueChanged<String>? onOpenSection;
 
   @override
   Widget build(BuildContext context) {
@@ -55,26 +62,66 @@ class IncludedSection extends StatelessWidget {
   /// One name per option: the service's own, or the section the option's
   /// services share (e.g. any wellness treatment); repeated names once.
   List<String> _optionLabels(IncludedService included) {
-    final l10n = controller.l10n;
     final labels = <String>[];
     for (final option in included.options) {
-      final services = option.map(_serviceOf).whereType<CatalogService>();
-      if (services.isEmpty) continue;
-      final sections = services.map((s) => s.section).toSet();
-      final label = services.length == 1 || sections.length > 1
-          ? services.map((s) => l10n.text(s.name)).join(' · ')
-          : l10n.section(sections.single);
-      if (!labels.contains(label)) labels.add(label);
+      final label = _optionLabel(option);
+      if (label != null && !labels.contains(label)) labels.add(label);
     }
     return labels;
   }
 
-  /// One service opens its detail; a choice of several opens Services.
+  String? _optionLabel(List<String> option) {
+    final l10n = controller.l10n;
+    final services = option.map(_serviceOf).whereType<CatalogService>();
+    if (services.isEmpty) return null;
+    final sections = services.map((s) => s.section).toSet();
+    return services.length == 1 || sections.length > 1
+        ? services.map((s) => l10n.text(s.name)).join(' · ')
+        : l10n.section(sections.single);
+  }
+
+  /// A choice asks which option first; one service opens its detail.
   void _open(BuildContext context, IncludedService included) {
-    final ids = included.serviceIds.toSet();
-    final service = ids.length == 1 ? _serviceOf(ids.single) : null;
-    if (service == null) return onOpenServices();
-    showServiceDetail(context, controller, service);
+    if (included.isChoice) return _chooseOption(context, included);
+    _openOption(context, included.serviceIds);
+  }
+
+  /// One service opens its detail, a section of them opens that section.
+  void _openOption(BuildContext context, List<String> option) {
+    final services =
+        option.toSet().map(_serviceOf).whereType<CatalogService>().toList();
+    if (services.length == 1) {
+      showServiceDetail(context, controller, services.single);
+      return;
+    }
+    final sections = services.map((s) => s.section).toSet();
+    final openSection = onOpenSection;
+    if (sections.length == 1 && openSection != null) {
+      return openSection(sections.single);
+    }
+    onOpenServices();
+  }
+
+  /// "A or B": one line per option, each opening what it names.
+  void _chooseOption(BuildContext context, IncludedService included) {
+    final l10n = controller.l10n;
+    showHomeSheet(context,
+        sheetKey: 'included-options',
+        title: l10n.eitherOf(_optionLabels(included)),
+        children: [
+          for (final option in included.options)
+            if (_optionLabel(option) case final label?)
+              ListTile(
+                key: Key('included-option-${option.first}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(label, style: KachavaTheme.display(17)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _openOption(context, option);
+                },
+              ),
+        ]);
   }
 
   /// Name(s), units left and "choose one" when it applies, its status.
