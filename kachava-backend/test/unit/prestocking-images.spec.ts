@@ -15,13 +15,13 @@ const item = (over: Partial<CatalogItem>): CatalogItem =>
 describe('pre-stocking category covers', () => {
   it('test_everyOfficialCategory_hasOnePhoto', () => {
     expect(Object.keys(PRESTOCKING_CATEGORY_PHOTOS)).toEqual(PRESTOCKING_CATEGORIES);
-    expect(new Set(PRESTOCKING_ITEMS.map((i) => PRESTOCKING_CATEGORY_PHOTOS[i.category as string]?.file)).size).toBe(10);
+    expect(new Set(PRESTOCKING_ITEMS.map((i) => PRESTOCKING_CATEGORY_PHOTOS[i.category as string]?.file)).size).toBe(11);
   });
 
   it('test_eachCategory_getsItsCover_inCatalogOrder', () => {
     const plan = planPrestockingCovers([], PRESTOCKING_CATEGORY_PHOTOS, pathOf, PREFIX);
 
-    expect(plan.covers).toHaveLength(10);
+    expect(plan.covers).toHaveLength(11);
     expect(plan.covers[0]).toEqual({
       category: PRESTOCKING_CATEGORIES[0],
       image: { storagePath: `${PREFIX}snacks.jpg`, alt: PRESTOCKING_CATEGORY_PHOTOS[PRESTOCKING_CATEGORIES[0]].alt, usageRightsConfirmed: true },

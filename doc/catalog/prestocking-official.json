@@ -1,5 +1,5 @@
 {
-  "source": "Kachava Lux Villa Pre-Stocking price list approved by the chef (Kachava_Lux_Costeo_PreStock_Minibar_Cotizado 14,dic.xlsx; USD at 19.94 MXN, 2026-12-21). Generated from kachava-backend/src/provisioning/branding/prestocking-official.data.ts; edit that file, not this one.",
+  "source": "Kachava Lux Villa Pre-Stocking price list approved by the chef (Kachava_Lux_Costeo_PreStock_Minibar_Cotizado 14,dic.xlsx; USD at 19.94 MXN, 2026-12-21) plus the owner's Personal Care items (unpriced, quoted by the Resort Host). Generated from kachava-backend/src/provisioning/branding/prestocking-official.data.ts; edit that file, not this one.",
   "service": {
     "pricing": {
       "mode": "FIXED",
@@ -19,7 +19,8 @@
     "Pantry & Condiments | Despensa y condimentos",
     "Gourmet Appetizers | Aperitivos gourmet",
     "Ice Cream | Helados",
-    "Minibar | Minibar"
+    "Minibar | Minibar",
+    "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje"
   ],
   "items": [
     {
@@ -1805,6 +1806,230 @@
       "description": {
         "en": "Red Bull · Can 250 ml",
         "es": "Red Bull · Lata 250 ml"
+      }
+    },
+    {
+      "sku": "PS-113",
+      "order": 106,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sunscreen",
+        "es": "Protector solar"
+      },
+      "description": {
+        "en": "Neutrogena SPF 50",
+        "es": "Neutrogena SPF 50"
+      }
+    },
+    {
+      "sku": "PS-114",
+      "order": 107,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Kids’ sunscreen",
+        "es": "Protector solar para niños"
+      },
+      "description": {
+        "en": "Banana Boat Kids SPF 50",
+        "es": "Banana Boat Kids SPF 50"
+      }
+    },
+    {
+      "sku": "PS-115",
+      "order": 108,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Insect repellent",
+        "es": "Repelente de insectos"
+      },
+      "description": {
+        "en": "OFF!",
+        "es": "OFF!"
+      }
+    },
+    {
+      "sku": "PS-116",
+      "order": 109,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "After-sun gel",
+        "es": "Gel para después del sol"
+      },
+      "description": {
+        "en": "Banana Boat Aloe Vera",
+        "es": "Banana Boat Aloe Vera"
+      }
+    },
+    {
+      "sku": "PS-117",
+      "order": 110,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Toothpaste",
+        "es": "Pasta de dientes"
+      },
+      "description": {
+        "en": "Colgate Total",
+        "es": "Colgate Total"
+      }
+    },
+    {
+      "sku": "PS-118",
+      "order": 111,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Toothbrush",
+        "es": "Cepillo de dientes"
+      },
+      "description": {
+        "en": "Oral-B Soft",
+        "es": "Oral-B suave"
+      }
+    },
+    {
+      "sku": "PS-119",
+      "order": 112,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Mouthwash",
+        "es": "Enjuague bucal"
+      },
+      "description": {
+        "en": "Listerine Cool Mint",
+        "es": "Listerine Cool Mint"
+      }
+    },
+    {
+      "sku": "PS-120",
+      "order": 113,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Women’s deodorant",
+        "es": "Desodorante para mujer"
+      },
+      "description": {
+        "en": "Dove",
+        "es": "Dove"
+      }
+    },
+    {
+      "sku": "PS-121",
+      "order": 114,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Men’s deodorant",
+        "es": "Desodorante para hombre"
+      },
+      "description": {
+        "en": "Old Spice",
+        "es": "Old Spice"
+      }
+    },
+    {
+      "sku": "PS-122",
+      "order": 115,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Women’s razor",
+        "es": "Rastrillo para mujer"
+      },
+      "description": {
+        "en": "Gillette Venus",
+        "es": "Gillette Venus"
+      }
+    },
+    {
+      "sku": "PS-123",
+      "order": 116,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Men’s razor",
+        "es": "Rastrillo para hombre"
+      },
+      "description": {
+        "en": "Gillette Mach3",
+        "es": "Gillette Mach3"
+      }
+    },
+    {
+      "sku": "PS-124",
+      "order": 117,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Tampons",
+        "es": "Tampones"
+      },
+      "description": {
+        "en": "Tampax Regular",
+        "es": "Tampax Regular"
+      }
+    },
+    {
+      "sku": "PS-125",
+      "order": 118,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Sanitary pads",
+        "es": "Toallas femeninas"
+      },
+      "description": {
+        "en": "Always Ultra Thin",
+        "es": "Always ultradelgadas"
+      }
+    },
+    {
+      "sku": "PS-126",
+      "order": 119,
+      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
+      "priceUSD": null,
+      "pricingUnit": "ITEM",
+      "portionOzOptions": [],
+      "name": {
+        "en": "Wet wipes",
+        "es": "Toallitas húmedas"
+      },
+      "description": {
+        "en": "Huggies Pure Clean",
+        "es": "Huggies Pure Clean"
       }
     }
   ]

@@ -370,9 +370,12 @@ describe('Master Branding Provisioner', () => {
       ...(await get(`/services/${stocking.id}/items?pageSize=100&page=1`)),
       ...(await get(`/services/${stocking.id}/items?pageSize=100&page=2`)),
     ];
-    expect(items).toHaveLength(105);
-    expect(items.every((i: any) => i.priceUSD > 0 && i.description.en.includes(' · '))).toBe(true);
-    expect(report.items.created).toBeGreaterThanOrEqual(105);
+    expect(items).toHaveLength(119);
+    const chef = items.filter((i: any) => i.sku.startsWith('PSC-'));
+    expect(chef).toHaveLength(105);
+    expect(chef.every((i: any) => i.priceUSD > 0 && i.description.en.includes(' · '))).toBe(true);
+    expect(items.filter((i: any) => i.priceUSD === null)).toHaveLength(14);
+    expect(report.items.created).toBeGreaterThanOrEqual(119);
   });
 
   it('test_thePillowMenu_asksTheBedroom', async () => {

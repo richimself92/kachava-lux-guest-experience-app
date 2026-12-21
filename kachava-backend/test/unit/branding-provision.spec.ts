@@ -438,11 +438,20 @@ describe('Branding data: in-villa menus (2026-12-13)', () => {
 describe('Branding data: Villa Pre-Stocking chef price list (Costeo 14 dic: 93 Pre-Stock + 12 Minibar)', () => {
   const count = (category: string) => PRESTOCKING_ITEMS.filter((i) => i.category === category).length;
 
-  it('test_105Products_in10Categories_withTheChefsCounts', () => {
-    expect(PRESTOCKING_ITEMS).toHaveLength(105);
-    expect(PRESTOCKING_CATEGORIES.map(count)).toEqual([12, 13, 11, 11, 12, 12, 13, 5, 4, 12]);
+  const priced = PRESTOCKING_ITEMS.filter((i) => i.sku.startsWith('PSC-'));
+
+  it('test_105ChefProducts_plusThe14PersonalCareItems_in11Categories', () => {
+    expect(priced).toHaveLength(105);
+    expect(PRESTOCKING_ITEMS).toHaveLength(119);
+    expect(PRESTOCKING_CATEGORIES.map(count)).toEqual([12, 13, 11, 11, 12, 12, 13, 5, 4, 12, 14]);
     expect(PRESTOCKING_CATEGORIES[9]).toBe('Minibar | Minibar');
-    expect(PRESTOCKING_CATEGORIES.join()).not.toContain('Personal Care');
+  });
+
+  it('test_personalCare_keepsItsSkusAndBrands_unpriced_forTheHostToQuote', () => {
+    const care = PRESTOCKING_ITEMS.filter((i) => i.category === 'Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje');
+    expect(care.map((i) => i.sku)).toEqual(Array.from({ length: 14 }, (_, n) => `PS-${113 + n}`));
+    expect(care[0]).toMatchObject({ name: { en: 'Sunscreen', es: 'Protector solar' }, description: { en: 'Neutrogena SPF 50' }, priceUSD: null, order: 106 });
+    expect(care.every((i) => errorsOf(CreateItemDto, i).length === 0)).toBe(true);
   });
 
   it('test_brandAndPresentation_inTheDescription_andTheSalePriceInUsd', () => {
@@ -459,8 +468,8 @@ describe('Branding data: Villa Pre-Stocking chef price list (Costeo 14 dic: 93 P
     expect(PRESTOCKING_USD_RATE_MXN).toBe(19.94);
   });
 
-  it('test_everyItemPriced_bilingual_andPassesTheAdminDto', () => {
-    for (const item of PRESTOCKING_ITEMS) {
+  it('test_everyChefItemPriced_bilingual_andPassesTheAdminDto', () => {
+    for (const item of priced) {
       expect(item.priceUSD).toBeGreaterThan(0);
       expect(Number((item.priceUSD as number).toFixed(2))).toBe(item.priceUSD);
       expect(item.name.es.trim() && item.description?.en?.includes(' · ') && item.description?.es?.includes(' · ')).toBeTruthy();

@@ -126,6 +126,12 @@ describe('parsePrestockingFile', () => {
     expect(() => parsePrestockingFile({ service: { pricing: { mode: 'FREE' } }, items: [row()] })).toThrow();
   });
 
+  it('test_parse_explicitNullPrice_isAQuotedItem_butAMissingPriceIsRejected', () => {
+    expect(parsePrestockingFile({ items: [row({ priceUSD: null })] }).rows[0].priceUSD).toBeNull();
+    const { priceUSD: _omitted, ...withoutPrice } = row();
+    expect(() => parsePrestockingFile({ items: [withoutPrice] })).toThrow(/priceUSD/);
+  });
+
   it('test_parse_optionalServiceBlock', () => {
     const service = { terms: { en: 'Paid in advance.\nNo refunds.', es: 'Pago previo.' }, askSubstitutions: true };
 

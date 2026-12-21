@@ -2,7 +2,7 @@ import { ItemSpec } from './branding.types';
 
 /**
  * Villa Pre-Stocking price list approved by the chef ("Kachava_Lux_Costeo_PreStock_Minibar_Cotizado
- * 14,dic.xlsx"): 93 Pre-Stock products in 9 categories plus the 12 Minibar drinks, each with the approved
+ * 14,dic.xlsx"): 93 Pre-Stock products in 9 categories plus the 12 Minibar drinks (and the owner's Personal Care items, unpriced), each with the approved
  * brand and presentation. Guests see the sale price ("Precio de venta", MXN = cost × 3) in USD at
  * PRESTOCKING_USD_RATE_MXN; the purchase cost stays admin-only (`netCostMXN`). The description is
  * "Brand · Presentation". Categories are "English | Español". Anything not on this list is disabled.
@@ -145,8 +145,8 @@ const CATEGORIES: Array<[string, Row[]]> = [
 
 const usd = (mxn: number) => Math.round((mxn / PRESTOCKING_USD_RATE_MXN) * 100) / 100;
 
-/** `PSC-001`..`PSC-105` in the chef's order (new SKUs: the earlier `PS-` list is disabled by the import). */
-export const PRESTOCKING_ITEMS: ItemSpec[] = CATEGORIES.flatMap(([category, rows]) => rows.map((row) => ({ category, row })))
+/** `PSC-001`..`PSC-105` in the chef's order (new SKUs: the earlier `PS-` food and drinks are disabled by the import). */
+const CHEF_ITEMS: ItemSpec[] = CATEGORIES.flatMap(([category, rows]) => rows.map((row) => ({ category, row })))
   .map(({ category, row: [nameEn, nameEs, brandEn, brandEs, presEn, presEs, costMXN, saleMXN] }, index) => ({
     sku: `PSC-${String(index + 1).padStart(3, '0')}`,
     order: index + 1,
@@ -159,7 +159,41 @@ export const PRESTOCKING_ITEMS: ItemSpec[] = CATEGORIES.flatMap(([category, rows
     description: { en: `${brandEn} · ${presEn}`, es: `${brandEs} · ${presEs}` },
   }));
 
-export const PRESTOCKING_CATEGORIES: string[] = CATEGORIES.map(([category]) => category);
+const PERSONAL_CARE = 'Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje';
+
+/** Kept from the earlier list (owner, 2026-12-21): not on the chef's sheet, so unpriced; the Resort Host quotes them. */
+const PERSONAL_CARE_ROWS: Array<[nameEn: string, nameEs: string, brandEn: string, brandEs?: string]> = [
+  ['Sunscreen', 'Protector solar', 'Neutrogena SPF 50'],
+  ['Kids’ sunscreen', 'Protector solar para niños', 'Banana Boat Kids SPF 50'],
+  ['Insect repellent', 'Repelente de insectos', 'OFF!'],
+  ['After-sun gel', 'Gel para después del sol', 'Banana Boat Aloe Vera'],
+  ['Toothpaste', 'Pasta de dientes', 'Colgate Total'],
+  ['Toothbrush', 'Cepillo de dientes', 'Oral-B Soft', 'Oral-B suave'],
+  ['Mouthwash', 'Enjuague bucal', 'Listerine Cool Mint'],
+  ['Women’s deodorant', 'Desodorante para mujer', 'Dove'],
+  ['Men’s deodorant', 'Desodorante para hombre', 'Old Spice'],
+  ['Women’s razor', 'Rastrillo para mujer', 'Gillette Venus'],
+  ['Men’s razor', 'Rastrillo para hombre', 'Gillette Mach3'],
+  ['Tampons', 'Tampones', 'Tampax Regular'],
+  ['Sanitary pads', 'Toallas femeninas', 'Always Ultra Thin', 'Always ultradelgadas'],
+  ['Wet wipes', 'Toallitas húmedas', 'Huggies Pure Clean'],
+];
+
+/** Same SKUs as before (`PS-113`..`PS-126`) so the import keeps the existing items active. */
+const PERSONAL_CARE_ITEMS: ItemSpec[] = PERSONAL_CARE_ROWS.map(([nameEn, nameEs, brandEn, brandEs], index) => ({
+  sku: `PS-${113 + index}`,
+  order: CHEF_ITEMS.length + index + 1,
+  category: PERSONAL_CARE,
+  priceUSD: null,
+  pricingUnit: 'ITEM' as const,
+  portionOzOptions: [],
+  name: { en: nameEn, es: nameEs },
+  description: { en: brandEn, es: brandEs ?? brandEn },
+}));
+
+export const PRESTOCKING_ITEMS: ItemSpec[] = [...CHEF_ITEMS, ...PERSONAL_CARE_ITEMS];
+
+export const PRESTOCKING_CATEGORIES: string[] = [...CATEGORIES.map(([category]) => category), PERSONAL_CARE];
 
 /** Shown with the order and on its review (pricing note): USD prices, then the payment link flow. */
 export const PRESTOCKING_QUOTE_NOTE = {
@@ -215,4 +249,5 @@ export const PRESTOCKING_CATEGORY_PHOTOS: Record<string, CategoryPhoto> = {
   [PRESTOCKING_CATEGORIES[7]]: photo('appetizers', 'A charcuterie board with olives and cheese', 'Una tabla de carnes frías con aceitunas y quesos'),
   [PRESTOCKING_CATEGORIES[8]]: photo('icecream', 'Two scoops of ice cream in a cup', 'Dos bolas de helado en una taza'),
   [PRESTOCKING_CATEGORIES[9]]: photo('drinks', 'Water poured into glasses', 'Agua servida en vasos'),
+  [PRESTOCKING_CATEGORIES[10]]: photo('personal', 'Bath amenities by the tub', 'Amenidades de baño junto a la tina'),
 };

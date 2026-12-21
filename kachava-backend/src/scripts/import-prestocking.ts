@@ -98,7 +98,8 @@ function missingFields(dto: CreateItemDto): string[] {
     ...(dto.sku?.trim() ? [] : ['sku']),
     ...(dto.category?.trim() ? [] : ['category']),
     ...(dto.name.en?.trim() && dto.name.es?.trim() ? [] : ['name.en/name.es']),
-    ...(typeof dto.priceUSD === 'number' ? [] : ['priceUSD']),
+    // An explicit null is a product the Resort Host quotes; a missing price is a mistake.
+    ...(typeof dto.priceUSD === 'number' || dto.priceUSD === null ? [] : ['priceUSD']),
     ...(typeof dto.order === 'number' ? [] : ['order']),
   ];
 }
@@ -108,7 +109,7 @@ function rowOf(dto: CreateItemDto, index: number): PrestockingRow {
   if (missing.length > 0) throw new Error(`Row ${index + 1} (${dto.sku ?? 'no sku'}) needs ${missing.join(', ')}`);
   return {
     sku: (dto.sku as string).trim(), category: dto.category as string, name: { en: dto.name.en as string, es: dto.name.es as string },
-    priceUSD: dto.priceUSD as number, netCostMXN: dto.netCostMXN ?? null, sourceUrl: dto.sourceUrl ?? null,
+    priceUSD: dto.priceUSD ?? null, netCostMXN: dto.netCostMXN ?? null, sourceUrl: dto.sourceUrl ?? null,
     pricingUnit: dto.pricingUnit ?? 'ITEM', portionOzOptions: dto.portionOzOptions ?? [], order: dto.order as number,
     ...(dto.description ? { description: { en: dto.description.en ?? '', es: dto.description.es ?? '' } } : {}),
   };

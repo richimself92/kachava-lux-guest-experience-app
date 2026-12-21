@@ -10,7 +10,8 @@ export interface PrestockingRow {
   sku: string;
   category: string;
   name: LocalizedText;
-  priceUSD: number;
+  /** null = quoted by the Resort Host (pre-stocking only). */
+  priceUSD: number | null;
   netCostMXN: number | null;
   sourceUrl: string | null;
   pricingUnit: PricingUnit;

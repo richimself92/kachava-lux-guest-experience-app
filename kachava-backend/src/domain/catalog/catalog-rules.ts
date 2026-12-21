@@ -214,6 +214,8 @@ function unitPriceOf(service: CatalogService, item: CatalogItem | null): number 
   if (mode === 'INCLUDED') return 0;
   if (mode === 'ON_REQUEST') return null;
   const price = item?.priceUSD ?? amount;
+  // Pre-stocking is confirmed by the Resort Host: an unpriced product is quoted, not refused.
+  if ((price === null || price === undefined) && item && service.kind === 'VILLA_STOCKING') return null;
   if (price === null || price === undefined) {
     throw new BusinessRuleError(`Service ${service.serviceId} has no price configured`);
   }
