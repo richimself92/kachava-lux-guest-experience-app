@@ -143,8 +143,8 @@ class HttpGuestApi implements GuestApi {
   Future<ApiResult<List<String>>> fetchFullSlots(
           String guestUuid, String serviceId, String date) async =>
       _map(
-        await _send('GET',
-            'stays/$guestUuid/services/$serviceId/full-slots?date=$date',
+        await _send(
+            'GET', 'stays/$guestUuid/services/$serviceId/full-slots?date=$date',
             guestUuid: guestUuid),
         (data) => asStringList(asJson(data)['fullSlots']),
       );
@@ -162,6 +162,7 @@ class HttpGuestApi implements GuestApi {
           'items': payload['items'] ?? const [],
           for (final key in const ['substitutionsAllowed', 'termsAccepted'])
             if (payload[key] is bool) key: payload[key],
+          if (payload['answers'] is Map) 'answers': payload['answers'],
         });
   }
 

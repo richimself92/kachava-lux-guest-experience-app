@@ -307,6 +307,26 @@ void main() {
         '{"items":[{"itemId":"i1","quantity":1}],"substitutionsAllowed":false,"termsAccepted":true}');
   });
 
+  test('saveOrder forwards the answers to the service questions', () async {
+    String? body;
+    final api = HttpGuestApi(
+      baseUrl: _base,
+      client: MockClient((r) async {
+        body = r.body;
+        return _json({'data': const {}});
+      }),
+    );
+    await api.saveOrder(guestUuid, {
+      'serviceId': 'stock',
+      'items': [
+        {'itemId': 'i1', 'quantity': 1}
+      ],
+      'answers': {'substitution': 'similar'},
+    });
+    expect(body,
+        '{"items":[{"itemId":"i1","quantity":1}],"answers":{"substitution":"similar"}}');
+  });
+
   test('guest self-service routes', () async {
     final calls = <String>[];
     final api = HttpGuestApi(
