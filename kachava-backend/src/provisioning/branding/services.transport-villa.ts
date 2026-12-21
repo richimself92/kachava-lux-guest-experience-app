@@ -1,5 +1,5 @@
 import { PRESTOCKING_ITEMS, PRESTOCKING_QUESTIONS, PRESTOCKING_QUOTE_NOTE } from './prestocking-official.data';
-import { AROMA_BOTTLES, AROMA_ITEMS, LUX_BAR_ITEMS, PILLOW_ITEMS } from './in-villa-items.data';
+import { AROMA_BOTTLES, AROMA_ITEMS, LUX_BAR_ITEMS, LUX_BAR_MIXERS, PILLOW_ITEMS } from './in-villa-items.data';
 import { ProvisionedService } from './branding.types';
 import { bookingForm, included, inclusion, item, onRequest, service } from './service-builders';
 
@@ -78,9 +78,9 @@ export const IN_VILLA_SERVICES: ProvisionedService[] = [
     short: ['By the bottle, with 6 mixers and ice', 'Por botella, con 6 mezcladores y hielo'],
     description: ['Premium bottles delivered to your villa. Every order includes 6 mixers or soft drinks of your choice and ice.',
       'Botellas premium entregadas en tu villa. Cada pedido incluye 6 mezcladores o refrescos a elegir y hielo.'],
-    items: LUX_BAR_ITEMS },
+    items: [...LUX_BAR_ITEMS, ...LUX_BAR_MIXERS] },
   { kind: 'BAR', section: 'IN_VILLA', usageType: 'ORDER', pricing: onRequest(),
-    availability: { offeredWhen: 'DURING_STAY' }, bar: { ageConfirmationRequired: true } }),
+    availability: { offeredWhen: 'DURING_STAY' }, bar: { ageConfirmationRequired: true, mixersPerBottle: 6 } }),
   service({ key: 'laundry', order: 70,
     name: ['Laundry Service', 'Servicio de lavandería'], short: ['Pick-up and return to your villa', 'Recogida y entrega en tu villa'] },
   { ...inVillaRequest, pricing: onRequest() }),

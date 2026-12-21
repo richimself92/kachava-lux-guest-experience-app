@@ -343,6 +343,7 @@ class CatalogService {
     this.guestForm = const ServiceGuestForm(),
     this.items = const [],
     this.ageConfirmationRequired = false,
+    this.mixersPerBottle,
     this.askSubstitutions = false,
     this.multipleChoice = false,
     this.changeDeadlineHours,
@@ -385,6 +386,7 @@ class CatalogService {
           .toList(),
       ageConfirmationRequired:
           asBool(asJson(json['bar'])['ageConfirmationRequired']),
+      mixersPerBottle: asInt(asJson(json['bar'])['mixersPerBottle']),
       askSubstitutions: asBool(asJson(json['stocking'])['askSubstitutions']),
       multipleChoice: asString(preference['selection']) == 'MULTIPLE',
       changeDeadlineHours: asInt(preference['changeDeadlineHours']),
@@ -426,6 +428,9 @@ class CatalogService {
   final ServiceGuestForm guestForm;
   final List<CatalogItem> items;
   final bool ageConfirmationRequired;
+
+  /// Bar: free mixers per bottle (the items priced at 0); null = none.
+  final int? mixersPerBottle;
 
   /// Extra booking questions (Command Center), asked after the form fields.
   final List<ServiceQuestion> questions;
@@ -497,6 +502,7 @@ class CatalogService {
         guestForm: guestForm,
         items: items,
         ageConfirmationRequired: ageConfirmationRequired,
+        mixersPerBottle: mixersPerBottle,
         askSubstitutions: askSubstitutions,
         multipleChoice: multipleChoice,
         changeDeadlineHours: changeDeadlineHours,

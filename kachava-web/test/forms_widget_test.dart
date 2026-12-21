@@ -92,16 +92,16 @@ void main() {
     final api = FakeGuestApi(
         stay: stayJson(checkIn: '2026-12-31', checkOut: '2027-01-04'),
         catalog: [
-          serviceJson(
-              id: 'fire',
-              section: 'EXPERIENCES',
-              guestForm: const {'date': true, 'time': true, 'guests': true},
-              availability: const {
-                'minLeadHours': 24,
-                'timeSlots': [
-                  {'start': '18:00', 'end': '21:00'}
-                ],
-              }),
+          serviceJson(id: 'fire', section: 'EXPERIENCES', guestForm: const {
+            'date': true,
+            'time': true,
+            'guests': true
+          }, availability: const {
+            'minLeadHours': 24,
+            'timeSlots': [
+              {'start': '18:00', 'end': '21:00'}
+            ],
+          }),
         ]);
     final c = PortalController(
       api: api,
@@ -125,8 +125,8 @@ void main() {
     expect(find.byKey(const Key('booking-day-2026-12-30')), findsNothing);
     expect(find.text('Thu Dec 31'), findsOneWidget);
     await _pickStayDay(tester, '2027-01-02');
-    final chosen =
-        tester.widget<ChoiceChip>(find.byKey(const Key('booking-day-2027-01-02')));
+    final chosen = tester
+        .widget<ChoiceChip>(find.byKey(const Key('booking-day-2027-01-02')));
     expect(chosen.selected, isTrue);
   });
 
@@ -274,6 +274,52 @@ void main() {
       expect(find.text('open'), findsOneWidget, reason: 'form closed');
     });
 
+    testWidgets('Lux Bar: each bottle includes 6 mixers of the guest\'s choice',
+        (tester) async {
+      final api = FakeGuestApi(catalog: [
+        serviceJson(
+          id: 'luxbar',
+          section: 'IN_VILLA',
+          usageType: 'ORDER',
+          kind: 'BAR',
+          nameEn: 'Lux Bar',
+          bar: const {'mixersPerBottle': 6},
+          items: [
+            itemJson('vodka', nameEn: 'Vodka', price: 92.71, category: 'Gin'),
+            itemJson('tonic',
+                nameEn: 'Tonic water', price: 0, category: 'Mixers'),
+          ],
+        ),
+      ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          OrderForm(
+              controller: c, service: _svc(c, 'luxbar'), title: 'Lux Bar'));
+      expect(
+          find.text('Each bottle includes 6 mixers of your choice, '
+              'at no extra cost.'),
+          findsOneWidget);
+      expect(find.text('0 of 0 selected'), findsOneWidget);
+      expect(find.text('\$0 USD'), findsNothing,
+          reason: 'mixers show no price');
+
+      await tester.tap(find.byTooltip('+ Tonic water'));
+      await tester.pump();
+      expect(find.text('0 of 0 selected'), findsOneWidget,
+          reason: 'no bottle yet, no mixer');
+
+      await tester.tap(find.byTooltip('+ Vodka'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('+ Tonic water'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('+ Tonic water'));
+      await tester.pump();
+      expect(find.text('2 of 6 selected'), findsOneWidget);
+      expect(find.text('1 bottle · 2 mixers included · \$92.71 USD'),
+          findsOneWidget);
+    });
+
     testWidgets('server error keeps the cart and offers Retry', (tester) async {
       final api = FakeGuestApi(catalog: fullCatalog())
         ..writeFailure = FailureKind.unreachable;
@@ -329,42 +375,46 @@ void main() {
               'usageRightsConfirmed': true,
             },
           };
-      final api = FakeGuestApi(
-          stay: stayJson(checkIn: '2026-11-03'),
-          catalog: [
-            serviceJson(
-              id: 'brk',
-              section: 'DINING',
-              usageType: 'BOOKING',
-              kind: 'BREAKFAST',
-              nameEn: 'In-villa breakfast',
-              pricing: const {'mode': 'FIXED'},
-              guestForm: const {'date': true, 'time': true, 'notes': true},
-              availability: const {
-                'timeSlots': [
-                  {'start': '08:00', 'end': '09:00'},
-                  {'start': '09:00', 'end': '10:00'},
-                ],
-                'maxBookingsPerSlot': 2,
-              },
-              items: [
-                dish('chilaquiles', 'Kachava Chilaquiles',
-                    'Crisp tortillas in salsa verde with crema and queso fresco.'),
-                dish('benedict', 'Yucatán Benedict',
-                    'Poached eggs over cochinita pibil with hollandaise.'),
-              ],
-            ),
-          ])
+      final api = FakeGuestApi(stay: stayJson(checkIn: '2026-11-03'), catalog: [
+        serviceJson(
+          id: 'brk',
+          section: 'DINING',
+          usageType: 'BOOKING',
+          kind: 'BREAKFAST',
+          nameEn: 'In-villa breakfast',
+          pricing: const {'mode': 'FIXED'},
+          guestForm: const {'date': true, 'time': true, 'notes': true},
+          availability: const {
+            'timeSlots': [
+              {'start': '08:00', 'end': '09:00'},
+              {'start': '09:00', 'end': '10:00'},
+            ],
+            'maxBookingsPerSlot': 2,
+          },
+          items: [
+            dish('chilaquiles', 'Kachava Chilaquiles',
+                'Crisp tortillas in salsa verde with crema and queso fresco.'),
+            dish('benedict', 'Yucatán Benedict',
+                'Poached eggs over cochinita pibil with hollandaise.'),
+          ],
+        ),
+      ])
         ..fullSlots['2026-11-03'] = ['08:00'];
       final c = await _controller(api);
-      await _open(tester,
-          BookingForm(controller: c, service: _svc(c, 'brk'), title: 'Breakfast'));
-      expect(find.text('Crisp tortillas in salsa verde with crema and queso fresco.'),
+      await _open(
+          tester,
+          BookingForm(
+              controller: c, service: _svc(c, 'brk'), title: 'Breakfast'));
+      expect(
+          find.text(
+              'Crisp tortillas in salsa verde with crema and queso fresco.'),
           findsOneWidget);
       expect(
-          tester.getSize(find.descendant(
-              of: find.byKey(const Key('dish-chilaquiles')),
-              matching: find.byType(ServicePhoto))).width,
+          tester
+              .getSize(find.descendant(
+                  of: find.byKey(const Key('dish-chilaquiles')),
+                  matching: find.byType(ServicePhoto)))
+              .width,
           greaterThanOrEqualTo(112));
       expect(find.text('0 of 2 dishes'), findsOneWidget);
       await _primary(tester);
@@ -383,7 +433,8 @@ void main() {
       await _primary(tester);
       await _pickDay(tester, const Key('booking-date'), '3');
       await tester.pumpAndSettle();
-      final eight = tester.widget<ChoiceChip>(find.byKey(const Key('slot-08:00')));
+      final eight =
+          tester.widget<ChoiceChip>(find.byKey(const Key('slot-08:00')));
       expect(eight.onSelected, isNull, reason: 'two villas already at 8');
       expect(find.text('Fully booked'), findsOneWidget);
       await tester.tap(find.byKey(const Key('slot-09:00')));
@@ -401,18 +452,16 @@ void main() {
 
     testWidgets('no date asked: date to be confirmed by the Resort Host',
         (tester) async {
-      final api = FakeGuestApi(
-          stay: stayJson(checkIn: '2026-11-03'),
-          catalog: [
-            serviceJson(
-              id: 'tour',
-              section: 'EXPERIENCES',
-              usageType: 'BOOKING',
-              kind: 'EXPERIENCE',
-              nameEn: 'Sunset sail',
-              guestForm: const {'guests': true, 'notes': true},
-            ),
-          ]);
+      final api = FakeGuestApi(stay: stayJson(checkIn: '2026-11-03'), catalog: [
+        serviceJson(
+          id: 'tour',
+          section: 'EXPERIENCES',
+          usageType: 'BOOKING',
+          kind: 'EXPERIENCE',
+          nameEn: 'Sunset sail',
+          guestForm: const {'guests': true, 'notes': true},
+        ),
+      ]);
       final c = await _controller(api);
       await _open(
           tester,
@@ -592,7 +641,14 @@ void main() {
       await tester.pump();
       await _primary(tester);
       expect(api.writes, isEmpty, reason: 'the bedroom is required');
-      await tester.tap(find.byKey(const Key('q-bedrooms-queen_suite_1')));
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('choice-firm')),
+              matching: find.text('Queen Suite 1')),
+          findsOneWidget,
+          reason: 'the bedroom is asked inside the chosen pillow');
+      await tester
+          .tap(find.byKey(const Key('choice-firm-bedrooms-queen_suite_1')));
       await tester.pump();
       await _primary(tester);
       expect((api.writes.single.$2! as Map)['metadata'], {
@@ -629,31 +685,29 @@ void main() {
         (tester) async {
       const desc = 'Warm amber and pink pepper layered over rose, jasmine, '
           'cardamom, vanilla, and incense—an enveloping, sensual evening ritual.';
-      final api = FakeGuestApi(
-          stay: stayJson(checkIn: '2026-11-03'),
-          catalog: [
-            serviceJson(
-              id: 'aroma',
-              section: 'IN_VILLA',
-              usageType: 'PREFERENCE',
-              kind: 'PREFERENCE',
-              nameEn: 'Sleep Well Aromatherapy',
-              pricing: const {'mode': 'INCLUDED'},
-              preference: const {'selection': 'SINGLE'},
-              items: [
-                {
-                  ...itemJson('moon', nameEn: 'Moon Ritual'),
-                  'description': const {'en': desc, 'es': desc},
-                  'image': const {
-                    'storagePath': 'catalog/items/moon.jpg',
-                    'url': 'https://img.test/moon.jpg',
-                    'alt': {'en': 'Amber and rose', 'es': 'Ámbar y rosa'},
-                    'usageRightsConfirmed': true,
-                  },
-                },
-              ],
-            ),
-          ]);
+      final api = FakeGuestApi(stay: stayJson(checkIn: '2026-11-03'), catalog: [
+        serviceJson(
+          id: 'aroma',
+          section: 'IN_VILLA',
+          usageType: 'PREFERENCE',
+          kind: 'PREFERENCE',
+          nameEn: 'Sleep Well Aromatherapy',
+          pricing: const {'mode': 'INCLUDED'},
+          preference: const {'selection': 'SINGLE'},
+          items: [
+            {
+              ...itemJson('moon', nameEn: 'Moon Ritual'),
+              'description': const {'en': desc, 'es': desc},
+              'image': const {
+                'storagePath': 'catalog/items/moon.jpg',
+                'url': 'https://img.test/moon.jpg',
+                'alt': {'en': 'Amber and rose', 'es': 'Ámbar y rosa'},
+                'usageRightsConfirmed': true,
+              },
+            },
+          ],
+        ),
+      ]);
       final c = await _controller(api);
       await _open(
           tester,
@@ -690,6 +744,52 @@ void main() {
           reason: 'Firm is booked, then the earlier Soft choice is withdrawn');
       expect(api.writes.last.$2, 'b-soft');
       expect(find.text('Choice saved'), findsOneWidget);
+    });
+
+    testWidgets('changing only the bedroom re-books the saved pillow',
+        (tester) async {
+      final api = FakeGuestApi(stay: {
+        ...stayJson(checkIn: '2026-11-03', bookings: [
+          bookingJson('b-soft', 'pillow',
+              usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+        ]),
+        'villa': {'bedrooms': 3},
+      }, catalog: [
+        {
+          ...fullCatalog().firstWhere((s) => s['id'] == 'pillow'),
+          'questions': [
+            {
+              'id': 'bedroom',
+              'type': 'CHOICE',
+              'required': true,
+              'label': {'en': 'Select the bedroom', 'es': 'Habitación'},
+              'options': [
+                {
+                  'id': 'room-1',
+                  'label': {'en': 'Room 1', 'es': 'Room 1'}
+                },
+                {
+                  'id': 'room-2',
+                  'label': {'en': 'Room 2', 'es': 'Room 2'}
+                },
+              ],
+            },
+          ],
+        },
+      ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          PreferenceForm(
+              controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
+      await tester.tap(find.byKey(const Key('choice-soft-bedroom-room-2')));
+      await tester.pump();
+      await _primary(tester);
+      expect(api.writes.map((w) => w.$1), ['booking', 'cancelBooking']);
+      expect((api.writes.first.$2! as Map)['metadata'], {
+        'answers': {'bedroom': 'room-2'}
+      });
+      expect(api.writes.last.$2, 'b-soft');
     });
 
     Future<void> chooseDiet(WidgetTester tester, String label) async {
@@ -982,7 +1082,8 @@ void main() {
           of: find.byKey(const Key('trip-child-seats')),
           matching: find.text('Yes')));
       await tester.pump();
-      await tester.ensureVisible(find.byKey(const Key('trip-child-seat-count')));
+      await tester
+          .ensureVisible(find.byKey(const Key('trip-child-seat-count')));
       await tester.tap(find.byTooltip('+ Child seats'));
       await tester.pump();
       await tester.ensureVisible(find.byKey(const Key('vehicle-suv')));

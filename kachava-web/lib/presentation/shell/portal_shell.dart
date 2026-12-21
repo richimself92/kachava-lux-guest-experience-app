@@ -102,6 +102,12 @@ class _PortalShellState extends State<PortalShell> {
     });
   }
 
+  void _openSection(String section) => setState(() {
+        _focus =
+            ServicesFocus(section: section, title: _c.l10n.section(section));
+        _tab = PortalTab.services;
+      });
+
   void _askHost([String? about]) {
     setState(() => _hostPrefill = about);
     _select(PortalTab.host);
@@ -141,6 +147,7 @@ class _PortalShellState extends State<PortalShell> {
                 links: widget.links,
                 onOpenTask: _openTask,
                 onOpenServices: () => _select(PortalTab.services),
+                onOpenSection: _openSection,
                 onMessageHost: () => _askHost(),
               ),
               ServicesTab(

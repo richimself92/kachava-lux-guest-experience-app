@@ -212,11 +212,23 @@ class ServicePhoto extends StatelessWidget {
       required this.image,
       required this.l10n,
       this.radius = KachavaTheme.radius,
-      this.aspectRatio = 16 / 9});
+      this.aspectRatio = 16 / 9,
+      this.fit = BoxFit.cover});
+
+  /// A product (bottle, pillow, vehicle) shown whole on the wash, uncropped.
+  const ServicePhoto.product(
+      {super.key,
+      required this.image,
+      required this.l10n,
+      this.radius = 8,
+      this.aspectRatio = 1})
+      : fit = BoxFit.contain;
+
   final CatalogImage? image;
   final L10n l10n;
   final double radius;
   final double aspectRatio;
+  final BoxFit fit;
 
   /// Largest decode width (physical pixels) of any photo.
   static const int maxDecodeWidth = 960;
@@ -245,7 +257,7 @@ class ServicePhoto extends StatelessWidget {
                     label: l10n.text(img.alt),
                     child: Image.network(
                       img.url,
-                      fit: BoxFit.cover,
+                      fit: fit,
                       cacheWidth: decodeWidth(box.maxWidth, pixelRatio),
                       excludeFromSemantics: true,
                       errorBuilder: (_, __, ___) => const Icon(
@@ -341,7 +353,10 @@ void showPortalToast(BuildContext context, String message,
 String failureMessage(L10n l10n, ApiResult<Object?> result) => switch (result) {
       ApiFailed(kind: FailureKind.linkRejected) => l10n.linkExpired,
       ApiFailed(kind: FailureKind.notConfigured) => l10n.notConfigured,
-      ApiFailed(kind: FailureKind.invalid) => l10n.checkDetails,
+      ApiFailed(kind: FailureKind.invalid, :final message) =>
+        message.trim().isEmpty
+            ? l10n.checkDetails
+            : '${l10n.checkDetails} · ${message.trim()}',
       _ => l10n.sendFailed,
     };
 

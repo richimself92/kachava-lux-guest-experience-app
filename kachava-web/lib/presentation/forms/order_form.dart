@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
 import '../../core/i18n/l10n.dart';
+import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/catalog.dart';
@@ -103,9 +104,12 @@ class _OrderFormState extends State<OrderForm> {
   }
 
   Widget _pickPage(L10n l10n) {
-    final totalLabel = _cart.isQuoted
-        ? l10n.itemsSelected(_cart.count)
-        : l10n.itemsTotal(_cart.count, l10n.money(_cart.total));
+    final totalLabel = widget.service.mixersPerBottle != null
+        ? l10n.bottlesAndMixers(
+            _cart.bottles, _cart.mixers, l10n.money(_cart.total))
+        : _cart.isQuoted
+            ? l10n.itemsSelected(_cart.count)
+            : l10n.itemsTotal(_cart.count, l10n.money(_cart.total));
     return FormScaffold(
       l10n: l10n,
       title: widget.title,
@@ -227,6 +231,7 @@ class _OrderFormState extends State<OrderForm> {
             child: Text(l10n.categoryText(category),
                 style: Theme.of(context).textTheme.titleMedium),
           ),
+        if (items.every(_cart.isMixer)) _mixersHeader(l10n),
         for (final item in items) _itemRow(l10n, item),
       ],
     ];
@@ -244,14 +249,39 @@ class _OrderFormState extends State<OrderForm> {
         onOz: (v) => setState(() => _cart.setOz(item.id, v)),
       );
     }
+    final mixer = _cart.isMixer(item);
     return OrderItemRow(
       l10n: l10n,
       item: item,
-      price: _cart.unitPrice(item),
+      price: mixer ? null : _cart.unitPrice(item),
       quantity: _cart.quantityOf(item.id),
+      max: _cart.maxFor(item),
       onQuantity: (v) => setState(() => _cart.set(item.id, v)),
     );
   }
+
+  /// "Each bottle includes 6 mixers…" and "3 of 6 selected".
+  Widget _mixersHeader(L10n l10n) => Padding(
+        key: const Key('order-mixers'),
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.mixersNote(widget.service.mixersPerBottle!),
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                    color: KachavaColors.brand)),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                  l10n.mixersSelected(_cart.mixers, _cart.mixerAllowance),
+                  key: const Key('order-mixers-count'),
+                  style: const TextStyle(fontSize: 14)),
+            ),
+          ],
+        ),
+      );
 
   Widget _reviewLine(CatalogItem item) {
     final l10n = widget.controller.l10n;
@@ -261,7 +291,8 @@ class _OrderFormState extends State<OrderForm> {
       title: Text(l10n.orderLine(
           _cart.quantityOf(item.id), l10n.text(item.name),
           oz: item.byWeight ? _cart.ozOf(item) : null)),
-      trailing: Text(total == null ? '' : l10n.money(total),
+      trailing: Text(
+          total == null || _cart.isMixer(item) ? '' : l10n.money(total),
           style: const TextStyle(fontFeatures: KachavaTheme.tabular)),
     );
   }

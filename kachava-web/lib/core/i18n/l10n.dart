@@ -216,8 +216,7 @@ class L10n {
   String get chooseDish =>
       _t('Choose at least one dish', 'Elige al menos un platillo');
   String get fullyBooked => _t('Fully booked', 'Completo');
-  String get dateToConfirm =>
-      _t('Date to be confirmed', 'Fecha por confirmar');
+  String get dateToConfirm => _t('Date to be confirmed', 'Fecha por confirmar');
   String get childSeatsQuestion =>
       _t('Child seats?', '¿Asientos para menores?');
   String get childSeats => _t('Child seats', 'Asientos para menores');
@@ -227,8 +226,8 @@ class L10n {
   String petPolicy(int max, double lbs) => _t(
       'Up to $max pets · ${_lbs(lbs)} lb combined',
       'Hasta $max mascotas · ${_lbs(lbs)} lb en total');
-  String petsOverLimit(double lbs) => _t('Over ${_lbs(lbs)} lb combined',
-      'Más de ${_lbs(lbs)} lb en total');
+  String petsOverLimit(double lbs) =>
+      _t('Over ${_lbs(lbs)} lb combined', 'Más de ${_lbs(lbs)} lb en total');
   static String _lbs(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
   String get petsInfo => _t('House pet rules apply; your Resort Host confirms.',
@@ -248,6 +247,16 @@ class L10n {
       _t('$n items selected', '$n artículos seleccionados');
   String itemsTotal(int count, String total) =>
       _t('$count items · $total', '$count artículos · $total');
+  String mixersNote(int perBottle) => _t(
+      'Each bottle includes $perBottle mixers of your choice, at no extra cost.',
+      'Cada botella incluye $perBottle mezcladores de tu elección, sin costo adicional.');
+  String mixersSelected(int n, int of) =>
+      _t('$n of $of selected', '$n de $of seleccionados');
+  String bottlesAndMixers(int bottles, int mixers, String total) => _t(
+      '$bottles ${bottles == 1 ? 'bottle' : 'bottles'} · '
+          '$mixers ${mixers == 1 ? 'mixer' : 'mixers'} included · $total',
+      '$bottles ${bottles == 1 ? 'botella' : 'botellas'} · '
+          '$mixers ${mixers == 1 ? 'mezclador incluido' : 'mezcladores incluidos'} · $total');
   String get termsTitle => _t('Terms & conditions', 'Términos y condiciones');
   String get substitutions => _t('Substitutions', 'Sustituciones');
   String get substitutionsYes => _t('Yes, I authorize comparable substitutions',

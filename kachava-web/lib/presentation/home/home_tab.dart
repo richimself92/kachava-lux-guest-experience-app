@@ -37,6 +37,7 @@ class HomeTab extends StatefulWidget {
     required this.links,
     required this.onOpenTask,
     required this.onOpenServices,
+    this.onOpenSection,
     required this.onMessageHost,
   });
 
@@ -46,6 +47,9 @@ class HomeTab extends StatefulWidget {
   final LinkOpener links;
   final ValueChanged<JourneyTask> onOpenTask;
   final VoidCallback onOpenServices;
+
+  /// Opens the Services tab on one section.
+  final ValueChanged<String>? onOpenSection;
   final VoidCallback onMessageHost;
 
   @override
@@ -176,7 +180,9 @@ class _HomeTabState extends State<HomeTab> {
   List<Widget> _included() => [
         if (_c.includedServices.isNotEmpty) ...[
           IncludedSection(
-              controller: _c, onOpenServices: widget.onOpenServices),
+              controller: _c,
+              onOpenServices: widget.onOpenServices,
+              onOpenSection: widget.onOpenSection),
           const SizedBox(height: 24),
         ],
       ];

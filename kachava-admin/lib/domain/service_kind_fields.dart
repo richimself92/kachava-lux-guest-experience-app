@@ -55,6 +55,8 @@ const _hours = 720;
 List<KindFieldSpec> kindFields(ServiceKind kind) => switch (kind) {
       ServiceKind.bar => const [
           KindFieldSpec('ageConfirmationRequired', KindFieldType.flag),
+          KindFieldSpec('mixersPerBottle', KindFieldType.count,
+              min: 1, max: 24),
         ],
       ServiceKind.breakfast => const [],
       ServiceKind.specialMenu => const [

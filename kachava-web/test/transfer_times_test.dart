@@ -125,6 +125,12 @@ void main() {
       expect(vehiclesFor(_transfer, 7).map((v) => v.id), ['hiace']);
     });
 
+    test('more than 6 bags hides the SUV', () {
+      expect(vehiclesFor(_transfer, 2, bags: 6).map((v) => v.id),
+          ['suv', 'hiace']);
+      expect(vehiclesFor(_transfer, 2, bags: 7).map((v) => v.id), ['hiace']);
+    });
+
     test('without vehicle capacities there is no limit', () {
       final open = service(
           id: 't', section: 'TRANSPORTATION', usageType: 'TRIP', items: []);

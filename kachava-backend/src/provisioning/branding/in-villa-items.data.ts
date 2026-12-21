@@ -59,6 +59,7 @@ const BAR = {
   agave: 'Tequila & Mezcal | Tequila y mezcal',
   whisky: 'Whisky & Cognac | Whisky y coñac',
   spirits: 'Gin, Vodka & Rum | Ginebra, vodka y ron',
+  mixers: 'Mixers | Mezcladores',
 };
 const bottle = (n: number, name: string, priceUSD: number, category: string, es = name): ItemSpec =>
   spec(`BAR-${String(n).padStart(2, '0')}`, n, [name, es], [
@@ -102,3 +103,15 @@ export const LEGACY_NAMES: Record<string, string[]> = {
   'BAR-07': ['Rosé, Baja California'],
   'BAR-17': ['Chivas 700 ml'],
 };
+
+const mixer = (n: number, en: string, es: string): ItemSpec =>
+  spec(`BAR-MIXER-${String(n).padStart(2, '0')}`, 100 + n, [en, es],
+    ['Included with every bottle.', 'Incluido con cada botella.'], 0, BAR.mixers);
+
+/** The free mixers (priced at 0): each bottle includes `bar.mixersPerBottle` of the guest's choice. */
+export const LUX_BAR_MIXERS: ItemSpec[] = [
+  mixer(1, 'Tonic water', 'Agua tónica'),
+  mixer(2, 'Mineral water', 'Agua mineral'),
+  mixer(3, 'Coca-Cola', 'Coca-Cola'),
+  mixer(4, 'Coca-Cola Zero', 'Coca-Cola Zero'),
+];

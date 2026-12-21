@@ -164,6 +164,23 @@ void main() {
         ServicePhoto.maxDecodeWidth);
   });
 
+  testWidgets('a transfer card shows the whole vehicle; others fill the card',
+      (tester) async {
+    await pumpPortal(tester,
+        api: FakeGuestApi(catalog: fullCatalog()),
+        size: const Size(1280, 2400));
+    await _openServices(tester);
+    BoxFit? fitOf(String id) => tester
+        .widget<Image>(find.descendant(
+            of: find.byKey(Key('service-card-$id')),
+            matching: find.byType(Image)))
+        .fit;
+
+    expect(fitOf('trip1'), BoxFit.contain);
+    expect(fitOf('spa'), BoxFit.cover);
+    await unmount(tester);
+  });
+
   testWidgets('a service card decodes its cover at the card width',
       (tester) async {
     await pumpPortal(tester,

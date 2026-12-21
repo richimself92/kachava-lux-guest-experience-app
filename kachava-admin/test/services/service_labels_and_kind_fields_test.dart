@@ -52,7 +52,7 @@ void main() {
   group('kindFields', () {
     test('each kind lists only its own block fields', () {
       expect(kindFields(ServiceKind.bar).map((f) => f.key),
-          ['ageConfirmationRequired']);
+          ['ageConfirmationRequired', 'mixersPerBottle']);
       expect(kindFields(ServiceKind.breakfast), isEmpty);
       expect(
           kindFields(ServiceKind.specialMenu).single.key, 'pairingAvailable');
@@ -75,6 +75,9 @@ void main() {
       expect((maxPerItem.min, maxPerItem.max), (1, 100));
       final minAge = kindFields(ServiceKind.experience).last;
       expect((minAge.min, minAge.max), (0, 99));
+      final mixers = kindFields(ServiceKind.bar).last;
+      expect(
+          (mixers.type, mixers.min, mixers.max), (KindFieldType.count, 1, 24));
     });
 
     test('choice fields list their wire options', () {

@@ -337,6 +337,30 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('a choice row lets the guest pick an option and opens it',
+      (tester) async {
+    await pumpPortal(tester,
+        api: FakeGuestApi(
+          stay: _stay('DIRECT_VPO', 'PACKAGE', entitlements: [
+            _entitlement('pillow', included: 2, group: 'G', option: 'A'),
+            _entitlement('spa', included: 2, group: 'G', option: 'B'),
+          ]),
+          catalog: fullCatalog(),
+        ));
+    await _closeWelcome(tester);
+
+    await tester.tap(find.byKey(const Key('included-pillow')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('included-option-spa')), findsOneWidget);
+    expect(find.byKey(const Key('included-option-pillow')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('included-option-spa')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('service-detail-spa')), findsOneWidget,
+        reason: 'the chosen option opens, not the last Services section');
+    await unmount(tester);
+  });
+
   testWidgets('an à la carte stay with nothing included shows no section',
       (tester) async {
     await pumpPortal(tester,

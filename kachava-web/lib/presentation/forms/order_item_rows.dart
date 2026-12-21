@@ -121,6 +121,7 @@ class OrderItemRow extends StatelessWidget {
     required this.price,
     required this.quantity,
     required this.onQuantity,
+    this.max = orderLineMax,
   });
 
   final L10n l10n;
@@ -128,6 +129,9 @@ class OrderItemRow extends StatelessWidget {
   final double? price;
   final int quantity;
   final ValueChanged<int> onQuantity;
+
+  /// Highest quantity (a bar mixer: what the bottles leave).
+  final int max;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +143,7 @@ class OrderItemRow extends StatelessWidget {
           if (item.image != null) ...[
             SizedBox(
                 width: 64,
-                child: ServicePhoto(image: item.image, l10n: l10n, radius: 8)),
+                child: ServicePhoto.product(image: item.image, l10n: l10n)),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -156,7 +160,7 @@ class OrderItemRow extends StatelessWidget {
             key: Key('qty-${item.id}'),
             label: name,
             value: quantity,
-            max: orderLineMax,
+            max: max,
             onChanged: onQuantity,
           ),
         ],
@@ -227,7 +231,8 @@ class OzItemRow extends StatelessWidget {
         children: [
           if (item.image != null) ...[
             SizedBox(
-                width: 64, child: ServicePhoto(image: item.image, l10n: l10n)),
+                width: 64,
+                child: ServicePhoto.product(image: item.image, l10n: l10n)),
             const SizedBox(width: 10),
           ],
           Expanded(

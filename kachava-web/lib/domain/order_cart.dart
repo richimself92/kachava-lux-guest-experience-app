@@ -39,7 +39,7 @@ class OrderCart {
         cart._seed(key, asInt(entry['qty']) ?? 0, asInt(entry['oz']));
       }
     }
-    return cart;
+    return cart.._trimMixers();
   }
 
   final CatalogService service;
@@ -69,7 +69,7 @@ class OrderCart {
   /// (disabled legacy items) are dropped so they never count or get sent.
   void _seed(String itemId, int qty, int? oz) {
     if (_item(itemId) == null) return;
-    set(itemId, qty);
+    _put(itemId, qty);
     if (oz != null) setOz(itemId, oz);
   }
 
@@ -78,12 +78,46 @@ class OrderCart {
 
   int quantityOf(String itemId) => quantities[itemId] ?? 0;
 
+  /// A mixer stops at what the bottles include; fewer bottles trim mixers.
   void set(String itemId, int quantity) {
+    final item = _item(itemId);
+    final isMixerLine = item != null && isMixer(item);
+    _put(itemId, isMixerLine ? quantity.clamp(0, maxFor(item)) : quantity);
+    if (!isMixerLine) _trimMixers();
+  }
+
+  void _put(String itemId, int quantity) {
     final q = quantity.clamp(0, orderLineMax);
     if (q == 0) {
       quantities.remove(itemId);
     } else {
       quantities[itemId] = q;
+    }
+  }
+
+  /// Bar: the items priced at 0 are the free mixers (when it has some).
+  bool isMixer(CatalogItem item) =>
+      service.mixersPerBottle != null && item.priceUSD == 0;
+
+  int _sum({required bool mixers}) => service.items
+      .where((i) => isMixer(i) == mixers)
+      .fold(0, (sum, i) => sum + quantityOf(i.id));
+
+  int get bottles => _sum(mixers: false);
+  int get mixers => service.mixersPerBottle == null ? 0 : _sum(mixers: true);
+  int get mixerAllowance => bottles * (service.mixersPerBottle ?? 0);
+
+  /// Highest quantity [item] may take (a mixer: what the bottles leave).
+  int maxFor(CatalogItem item) => isMixer(item)
+      ? (quantityOf(item.id) + mixerAllowance - mixers).clamp(0, orderLineMax)
+      : orderLineMax;
+
+  /// Gives back the mixers the bottles no longer include, last ones first.
+  void _trimMixers() {
+    for (final item in service.items.reversed.where(isMixer)) {
+      final extra = mixers - mixerAllowance;
+      if (extra <= 0) return;
+      _put(item.id, quantityOf(item.id) - extra);
     }
   }
 
