@@ -360,18 +360,27 @@ describe('Master Branding Provisioner', () => {
     });
   });
 
-  it('test_theOfficialPrestockingCatalog_isProvisioned_onRequest_withoutPrices', async () => {
+  it('test_theChefsPrestockingPriceList_isProvisioned_pricedByItemInUsd', async () => {
     const report = await provisioner.run({ apply: true });
 
     const stocking = (await allServices()).find((s) => s.kind === 'VILLA_STOCKING')!;
-    expect(stocking.pricing).toMatchObject({ mode: 'ON_REQUEST', chargeToFolio: false });
+    expect(stocking.pricing).toMatchObject({ mode: 'FIXED', chargeToFolio: false });
     expect(stocking.questions.map((q: any) => q.id)).toEqual(['substitution', 'special_requests']);
     const items = [
       ...(await get(`/services/${stocking.id}/items?pageSize=100&page=1`)),
       ...(await get(`/services/${stocking.id}/items?pageSize=100&page=2`)),
     ];
-    expect(items).toHaveLength(126);
-    expect(items.every((i: any) => i.priceUSD === null)).toBe(true);
-    expect(report.items.created).toBeGreaterThanOrEqual(126);
+    expect(items).toHaveLength(105);
+    expect(items.every((i: any) => i.priceUSD > 0 && i.description.en.includes(' · '))).toBe(true);
+    expect(report.items.created).toBeGreaterThanOrEqual(105);
+  });
+
+  it('test_thePillowMenu_asksTheBedroom', async () => {
+    await provisioner.run({ apply: true });
+
+    const pillows = (await allServices()).find((s) => s.name.en === 'Pillow Menu')!;
+    expect(pillows.questions[0].options.map((o: any) => o.label.en)).toEqual([
+      'Master Bedroom (Room 1)', 'Guest Bedroom (Room 2)', 'Guest Bedroom 2 (Room 3)',
+    ]);
   });
 });

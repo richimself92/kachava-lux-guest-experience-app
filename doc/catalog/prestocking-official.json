@@ -1,78 +1,13 @@
 {
-  "source": "Kachava Lux official pre-stocking catalog (owner, 2026-12-13). Generated from kachava-backend/src/provisioning/branding/prestocking-official.data.ts; edit that file, not this one.",
+  "source": "Kachava Lux Villa Pre-Stocking price list approved by the chef (Kachava_Lux_Costeo_PreStock_Minibar_Cotizado 14,dic.xlsx; USD at 19.94 MXN, 2026-12-21). Generated from kachava-backend/src/provisioning/branding/prestocking-official.data.ts; edit that file, not this one.",
   "service": {
     "pricing": {
-      "mode": "ON_REQUEST",
-      "chargeToFolio": false,
+      "mode": "FIXED",
       "note": {
-        "en": "No payment is charged now. Your Resort Host will review your list, confirm the final total, and send you a secure payment link for your approval before stocking your villa.",
-        "es": "No se realiza ningún cargo en este momento. Tu Resort Host revisará tu lista, te confirmará el total final y te enviará un enlace de pago seguro para tu aprobación antes de abastecer tu villa."
+        "en": "Prices in USD (1 USD = 19.94 MXN). No payment is charged now: your Resort Host will review your list, confirm the final total, and send you a secure payment link for your approval before stocking your villa.",
+        "es": "Precios en USD (1 USD = 19.94 MXN). No se realiza ningún cargo en este momento: tu Resort Host revisará tu lista, te confirmará el total final y te enviará un enlace de pago seguro para tu aprobación antes de abastecer tu villa."
       }
-    },
-    "questions": [
-      {
-        "id": "substitution",
-        "type": "CHOICE",
-        "perGuest": false,
-        "required": true,
-        "showIf": null,
-        "label": {
-          "en": "Substitution preference",
-          "es": "Preferencia de sustitución"
-        },
-        "options": [
-          {
-            "id": "exact",
-            "label": {
-              "en": "Exact products only",
-              "es": "Solo productos exactos"
-            },
-            "help": {
-              "en": "Omit the item if it is unavailable.",
-              "es": "Omitir el artículo si no está disponible."
-            }
-          },
-          {
-            "id": "similar",
-            "label": {
-              "en": "Similar alternatives accepted",
-              "es": "Acepto alternativas similares"
-            },
-            "help": {
-              "en": "Accept an equivalent product.",
-              "es": "Aceptar un producto equivalente."
-            }
-          },
-          {
-            "id": "contact",
-            "label": {
-              "en": "Contact me first",
-              "es": "Contáctame primero"
-            },
-            "help": {
-              "en": "Contact the guest before making a substitution.",
-              "es": "Contactar al huésped antes de sustituir."
-            }
-          }
-        ]
-      },
-      {
-        "id": "special_requests",
-        "type": "TEXT",
-        "perGuest": false,
-        "required": false,
-        "showIf": null,
-        "options": [],
-        "label": {
-          "en": "Special requests",
-          "es": "Solicitudes especiales"
-        },
-        "help": {
-          "en": "Request products outside the catalog, specifying preferred brand, pack size, and quantity. Price confirmation is required. All medications are excluded.",
-          "es": "Solicita productos fuera del catálogo indicando marca, presentación y cantidad. Se requiere confirmación de precio. Todos los medicamentos están excluidos."
-        }
-      }
-    ]
+    }
   },
   "categories": [
     "Snacks & Sweet Treats | Snacks y dulces",
@@ -84,15 +19,15 @@
     "Pantry & Condiments | Despensa y condimentos",
     "Gourmet Appetizers | Aperitivos gourmet",
     "Ice Cream | Helados",
-    "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-    "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje"
+    "Minibar | Minibar"
   ],
   "items": [
     {
-      "sku": "PS-001",
+      "sku": "PSC-001",
       "order": 1,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 6.7,
+      "netCostMXN": 44.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -100,31 +35,33 @@
         "es": "Galletas con chispas de chocolate"
       },
       "description": {
-        "en": "Chips Ahoy! Original",
-        "es": "Chips Ahoy! Original"
+        "en": "Chips Ahoy! Original · Pack 267 g",
+        "es": "Chips Ahoy! Original · Paquete 267 g"
       }
     },
     {
-      "sku": "PS-002",
+      "sku": "PSC-002",
       "order": 2,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 6.47,
+      "netCostMXN": 43,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Chocolate sandwich cookies",
-        "es": "Galletas sándwich de chocolate"
+        "es": "Galletas de chocolate"
       },
       "description": {
-        "en": "Oreo Original",
-        "es": "Oreo Original"
+        "en": "Oreo Original · Pack 273 g",
+        "es": "Oreo Original · Paquete 273 g"
       }
     },
     {
-      "sku": "PS-003",
+      "sku": "PSC-003",
       "order": 3,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 7.82,
+      "netCostMXN": 52,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -132,31 +69,33 @@
         "es": "Papas fritas"
       },
       "description": {
-        "en": "Pringles Original",
-        "es": "Pringles Original"
+        "en": "Pringles Original · Can 124 g",
+        "es": "Pringles Original · Bote 124 g"
       }
     },
     {
-      "sku": "PS-004",
+      "sku": "PSC-004",
       "order": 4,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 6.32,
+      "netCostMXN": 42,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Nacho cheese tortilla chips",
-        "es": "Totopos sabor queso nacho"
+        "es": "Nachos"
       },
       "description": {
-        "en": "Doritos Nacho Cheese",
-        "es": "Doritos Nacho Cheese"
+        "en": "Doritos Nacho Cheese · Bag 146 g",
+        "es": "Doritos Nacho Cheese · Bolsa 146 g"
       }
     },
     {
-      "sku": "PS-005",
+      "sku": "PSC-005",
       "order": 5,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 8.12,
+      "netCostMXN": 54,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -164,15 +103,16 @@
         "es": "Totopos"
       },
       "description": {
-        "en": "Tostitos Original",
-        "es": "Tostitos Original"
+        "en": "Tostitos Original · Bag 240 g",
+        "es": "Tostitos Original · Bolsa 240 g"
       }
     },
     {
-      "sku": "PS-006",
+      "sku": "PSC-006",
       "order": 6,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 11.89,
+      "netCostMXN": 79,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -180,15 +120,16 @@
         "es": "Pretzels"
       },
       "description": {
-        "en": "Snyder’s Mini Pretzels",
-        "es": "Snyder’s Mini Pretzels"
+        "en": "Snyder’s Mini Pretzels · Bag 226 g (8 oz)",
+        "es": "Snyder’s Mini Pretzels · Bolsa 226 g (8 oz)"
       }
     },
     {
-      "sku": "PS-007",
+      "sku": "PSC-007",
       "order": 7,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 5.42,
+      "netCostMXN": 36,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -196,15 +137,16 @@
         "es": "Galletas saladas"
       },
       "description": {
-        "en": "Ritz Original",
-        "es": "Ritz Original"
+        "en": "Ritz Original · Box 200 g",
+        "es": "Ritz Original · Caja 200 g"
       }
     },
     {
-      "sku": "PS-008",
+      "sku": "PSC-008",
       "order": 8,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 6.92,
+      "netCostMXN": 46,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -212,79 +154,84 @@
         "es": "Palomitas"
       },
       "description": {
-        "en": "ACT II Butter",
-        "es": "ACT II mantequilla"
+        "en": "ACT II Butter · Box of 3 bags (240 g)",
+        "es": "ACT II Butter · Caja 3 sobres (240 g)"
       }
     },
     {
-      "sku": "PS-009",
+      "sku": "PSC-009",
       "order": 9,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 13.39,
+      "netCostMXN": 89,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Mixed nuts",
-        "es": "Nueces mixtas"
+        "en": "Mixed nuts & dried fruit",
+        "es": "Frutos secos mixtos"
       },
       "description": {
-        "en": "Nature’s Heart",
-        "es": "Nature’s Heart"
+        "en": "Nature’s Heart · Bag 200 g (trail mix)",
+        "es": "Nature’s Heart · Bolsa 200 g (Trail Mix)"
       }
     },
     {
-      "sku": "PS-010",
+      "sku": "PSC-010",
       "order": 10,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 27.83,
+      "netCostMXN": 185,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Pistachios",
-        "es": "Pistaches"
+        "es": "Pistachos"
       },
       "description": {
-        "en": "Wonderful Pistachios",
-        "es": "Wonderful Pistachios"
+        "en": "Wonderful Pistachios · Bag 226 g (8 oz)",
+        "es": "Wonderful Pistachios · Bolsa 226 g (8 oz)"
       }
     },
     {
-      "sku": "PS-011",
+      "sku": "PSC-011",
       "order": 11,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 14.29,
+      "netCostMXN": 95,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Dark chocolate",
-        "es": "Chocolate amargo"
+        "es": "Chocolate negro"
       },
       "description": {
-        "en": "Lindt Excellence 70%",
-        "es": "Lindt Excellence 70%"
+        "en": "Lindt Excellence 70% · Bar 100 g",
+        "es": "Lindt Excellence 70% · Barra 100 g"
       }
     },
     {
-      "sku": "PS-012",
+      "sku": "PSC-012",
       "order": 12,
       "category": "Snacks & Sweet Treats | Snacks y dulces",
-      "priceUSD": null,
+      "priceUSD": 8.73,
+      "netCostMXN": 58,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Mexican peanut marzipan",
-        "es": "Mazapán de cacahuate"
+        "es": "Mazapán"
       },
       "description": {
-        "en": "De la Rosa",
-        "es": "De la Rosa"
+        "en": "De la Rosa · Box of 12 pieces (336 g)",
+        "es": "De la Rosa · Caja 12 piezas (336 g)"
       }
     },
     {
-      "sku": "PS-013",
+      "sku": "PSC-013",
       "order": 13,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 8.43,
+      "netCostMXN": 56,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -292,15 +239,16 @@
         "es": "Pan blanco"
       },
       "description": {
-        "en": "Bimbo Artesano",
-        "es": "Bimbo Artesano"
+        "en": "Bimbo Artesano · Loaf 500 g",
+        "es": "Bimbo Artesano · Paquete 500 g"
       }
     },
     {
-      "sku": "PS-014",
+      "sku": "PSC-014",
       "order": 14,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 8.12,
+      "netCostMXN": 54,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -308,15 +256,16 @@
         "es": "Pan integral"
       },
       "description": {
-        "en": "Bimbo Integral",
-        "es": "Bimbo Integral"
+        "en": "Bimbo Integral · Loaf 680 g",
+        "es": "Bimbo Integral · Paquete 680 g"
       }
     },
     {
-      "sku": "PS-015",
+      "sku": "PSC-015",
       "order": 15,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 10.23,
+      "netCostMXN": 68,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -324,15 +273,16 @@
         "es": "Bagels naturales"
       },
       "description": {
-        "en": "Bakery",
-        "es": "Panadería"
+        "en": "Bakery · Pack of 4",
+        "es": "Panadería · Paquete 4 piezas"
       }
     },
     {
-      "sku": "PS-016",
+      "sku": "PSC-016",
       "order": 16,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 12.64,
+      "netCostMXN": 84,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -340,15 +290,16 @@
         "es": "Croissants de mantequilla"
       },
       "description": {
-        "en": "Bakery",
-        "es": "Panadería"
+        "en": "Bakery · Tray of 4",
+        "es": "Panadería · Charola 4 piezas"
       }
     },
     {
-      "sku": "PS-017",
+      "sku": "PSC-017",
       "order": 17,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 4.21,
+      "netCostMXN": 28,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -356,15 +307,16 @@
         "es": "Baguette"
       },
       "description": {
-        "en": "Artisan bakery",
-        "es": "Panadería artesanal"
+        "en": "Artisan bakery · Piece 250 g",
+        "es": "Panadería artesanal · Pieza 250 g"
       }
     },
     {
-      "sku": "PS-018",
+      "sku": "PSC-018",
       "order": 18,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 11.28,
+      "netCostMXN": 75,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -372,47 +324,50 @@
         "es": "Pan de masa madre"
       },
       "description": {
-        "en": "Artisan bakery",
-        "es": "Panadería artesanal"
+        "en": "Artisan bakery · Loaf 500 g",
+        "es": "Panadería artesanal · Hogaza 500 g"
       }
     },
     {
-      "sku": "PS-019",
+      "sku": "PSC-019",
       "order": 19,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 10.38,
+      "netCostMXN": 69,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Cereal",
-        "es": "Cereal"
+        "es": "Cereales"
       },
       "description": {
-        "en": "Kellogg’s Corn Flakes",
-        "es": "Kellogg’s Corn Flakes"
+        "en": "Kellogg’s Corn Flakes · Box 500 g",
+        "es": "Kellogg’s Corn Flakes · Caja 500 g"
       }
     },
     {
-      "sku": "PS-020",
+      "sku": "PSC-020",
       "order": 20,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 12.79,
+      "netCostMXN": 85,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Oat cereal",
-        "es": "Cereal de avena"
+        "es": "Cereales de avena"
       },
       "description": {
-        "en": "Cheerios Original",
-        "es": "Cheerios Original"
+        "en": "Cheerios Original · Box 340 g",
+        "es": "Cheerios Original · Caja 340 g"
       }
     },
     {
-      "sku": "PS-021",
+      "sku": "PSC-021",
       "order": 21,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 11.74,
+      "netCostMXN": 78,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -420,15 +375,16 @@
         "es": "Granola"
       },
       "description": {
-        "en": "Nature’s Heart",
-        "es": "Nature’s Heart"
+        "en": "Nature’s Heart · Bag 400 g",
+        "es": "Nature’s Heart · Bolsa 400 g"
       }
     },
     {
-      "sku": "PS-022",
+      "sku": "PSC-022",
       "order": 22,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 14.74,
+      "netCostMXN": 98,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -436,31 +392,33 @@
         "es": "Crema de cacahuate"
       },
       "description": {
-        "en": "Skippy Creamy",
-        "es": "Skippy Creamy"
+        "en": "Skippy Creamy · Jar 462 g",
+        "es": "Skippy Creamy · Frasco 462 g"
       }
     },
     {
-      "sku": "PS-023",
+      "sku": "PSC-023",
       "order": 23,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 13.84,
+      "netCostMXN": 92,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Hazelnut spread",
-        "es": "Crema de avellana"
+        "es": "Crema de avellanas"
       },
       "description": {
-        "en": "Nutella",
-        "es": "Nutella"
+        "en": "Nutella · Jar 350 g",
+        "es": "Nutella · Frasco 350 g"
       }
     },
     {
-      "sku": "PS-024",
+      "sku": "PSC-024",
       "order": 24,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 17.3,
+      "netCostMXN": 115,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -468,15 +426,16 @@
         "es": "Mermelada de fresa"
       },
       "description": {
-        "en": "Bonne Maman",
-        "es": "Bonne Maman"
+        "en": "Bonne Maman · Jar 370 g",
+        "es": "Bonne Maman · Frasco 370 g"
       }
     },
     {
-      "sku": "PS-025",
+      "sku": "PSC-025",
       "order": 25,
       "category": "Bakery & Breakfast | Panadería y desayuno",
-      "priceUSD": null,
+      "priceUSD": 16.55,
+      "netCostMXN": 110,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -484,15 +443,16 @@
         "es": "Miel"
       },
       "description": {
-        "en": "Natural Yucatán honey",
-        "es": "Miel natural de Yucatán"
+        "en": "Natural Yucatán honey · Jar 350 g",
+        "es": "Miel natural de Yucatán · Frasco 350 g"
       }
     },
     {
-      "sku": "PS-026",
+      "sku": "PSC-026",
       "order": 26,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 4.81,
+      "netCostMXN": 32,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -500,15 +460,16 @@
         "es": "Leche entera"
       },
       "description": {
-        "en": "Lala",
-        "es": "Lala"
+        "en": "Lala · Carton 1 L",
+        "es": "Lala · Cartón 1 L"
       }
     },
     {
-      "sku": "PS-027",
+      "sku": "PSC-027",
       "order": 27,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 5.12,
+      "netCostMXN": 34,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -516,47 +477,50 @@
         "es": "Leche deslactosada"
       },
       "description": {
-        "en": "Lala",
-        "es": "Lala"
+        "en": "Lala · Carton 1 L",
+        "es": "Lala · Cartón 1 L"
       }
     },
     {
-      "sku": "PS-028",
+      "sku": "PSC-028",
       "order": 28,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 8.12,
+      "netCostMXN": 54,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Almond milk",
-        "es": "Leche de almendra"
+        "es": "Bebida de almendras"
       },
       "description": {
-        "en": "Silk Unsweetened",
-        "es": "Silk sin azúcar"
+        "en": "Silk Unsweetened · Carton 946 ml",
+        "es": "Silk Unsweetened · Cartón 946 ml"
       }
     },
     {
-      "sku": "PS-029",
+      "sku": "PSC-029",
       "order": 29,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 8.43,
+      "netCostMXN": 56,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Oat milk",
-        "es": "Leche de avena"
+        "es": "Bebida de avena"
       },
       "description": {
-        "en": "Silk Oat",
-        "es": "Silk avena"
+        "en": "Silk Oat · Carton 946 ml",
+        "es": "Silk Oat · Cartón 946 ml"
       }
     },
     {
-      "sku": "PS-030",
+      "sku": "PSC-030",
       "order": 30,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 20.31,
+      "netCostMXN": 135,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -564,31 +528,33 @@
         "es": "Yogur griego natural"
       },
       "description": {
-        "en": "Chobani",
-        "es": "Chobani"
+        "en": "Chobani · Tub 907 g (32 oz)",
+        "es": "Chobani · Bote 907 g (32 oz)"
       }
     },
     {
-      "sku": "PS-031",
+      "sku": "PSC-031",
       "order": 31,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 13.24,
+      "netCostMXN": 88,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Organic eggs",
-        "es": "Huevo orgánico"
+        "es": "Huevos orgánicos"
       },
       "description": {
-        "en": "Aires de Campo",
-        "es": "Aires de Campo"
+        "en": "Aires de Campo · Box of 12",
+        "es": "Aires de Campo · Caja 12 piezas"
       }
     },
     {
-      "sku": "PS-032",
+      "sku": "PSC-032",
       "order": 32,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 14.44,
+      "netCostMXN": 96,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -596,15 +562,16 @@
         "es": "Mantequilla"
       },
       "description": {
-        "en": "Lurpak Unsalted",
-        "es": "Lurpak sin sal"
+        "en": "Lurpak Unsalted · Bar 200 g",
+        "es": "Lurpak Unsalted · Barra 200 g"
       }
     },
     {
-      "sku": "PS-033",
+      "sku": "PSC-033",
       "order": 33,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 6.92,
+      "netCostMXN": 46,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -612,31 +579,33 @@
         "es": "Queso crema"
       },
       "description": {
-        "en": "Philadelphia Original",
-        "es": "Philadelphia Original"
+        "en": "Philadelphia Original · Bar 190 g",
+        "es": "Philadelphia Original · Barra 190 g"
       }
     },
     {
-      "sku": "PS-034",
+      "sku": "PSC-034",
       "order": 34,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 8.73,
+      "netCostMXN": 58,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "American cheese",
-        "es": "Queso amarillo"
+        "es": "Queso americano"
       },
       "description": {
-        "en": "Kraft Singles",
-        "es": "Kraft Singles"
+        "en": "Kraft Singles · Pack of 12 slices (216 g)",
+        "es": "Kraft Singles · Paquete 12 rebanadas (216 g)"
       }
     },
     {
-      "sku": "PS-035",
+      "sku": "PSC-035",
       "order": 35,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 20.91,
+      "netCostMXN": 139,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -644,15 +613,16 @@
         "es": "Queso brie"
       },
       "description": {
-        "en": "Président",
-        "es": "Président"
+        "en": "Président · Piece 200 g",
+        "es": "Président · Pieza 200 g"
       }
     },
     {
-      "sku": "PS-036",
+      "sku": "PSC-036",
       "order": 36,
       "category": "Dairy & Eggs | Lácteos y huevo",
-      "priceUSD": null,
+      "priceUSD": 26.33,
+      "netCostMXN": 175,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -660,15 +630,16 @@
         "es": "Queso parmesano"
       },
       "description": {
-        "en": "Parmigiano Reggiano",
-        "es": "Parmigiano Reggiano"
+        "en": "Parmigiano Reggiano · Wedge 200 g",
+        "es": "Parmigiano Reggiano · Cuña 200 g"
       }
     },
     {
-      "sku": "PS-037",
+      "sku": "PSC-037",
       "order": 37,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 9.78,
+      "netCostMXN": 65,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -676,31 +647,33 @@
         "es": "Fresas"
       },
       "description": {
-        "en": "500 g",
-        "es": "500 g"
+        "en": "Fresh fruit · 500 g",
+        "es": "Fruta fresca · 500 g"
       }
     },
     {
-      "sku": "PS-038",
+      "sku": "PSC-038",
       "order": 38,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 6.77,
+      "netCostMXN": 45,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Blueberries",
-        "es": "Moras azules"
+        "es": "Arándanos"
       },
       "description": {
-        "en": "125 g",
-        "es": "125 g"
+        "en": "Fresh fruit · 125 g",
+        "es": "Fruta fresca · 125 g"
       }
     },
     {
-      "sku": "PS-039",
+      "sku": "PSC-039",
       "order": 39,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 7.22,
+      "netCostMXN": 48,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -708,31 +681,33 @@
         "es": "Frambuesas"
       },
       "description": {
-        "en": "125 g",
-        "es": "125 g"
+        "en": "Fresh fruit · 125 g",
+        "es": "Fruta fresca · 125 g"
       }
     },
     {
-      "sku": "PS-040",
+      "sku": "PSC-040",
       "order": 40,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 8.27,
+      "netCostMXN": 55,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Seedless green grapes",
-        "es": "Uvas verdes sin semilla"
+        "es": "Uvas verdes sin semillas"
       },
       "description": {
-        "en": "500 g",
-        "es": "500 g"
+        "en": "Fresh fruit · 500 g",
+        "es": "Fruta fresca · 500 g"
       }
     },
     {
-      "sku": "PS-041",
+      "sku": "PSC-041",
       "order": 41,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 14.29,
+      "netCostMXN": 95,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -740,15 +715,16 @@
         "es": "Manzanas Honeycrisp"
       },
       "description": {
-        "en": "1 kg",
-        "es": "1 kg"
+        "en": "Fresh fruit · 1 kg",
+        "es": "Fruta fresca · 1 kg"
       }
     },
     {
-      "sku": "PS-042",
+      "sku": "PSC-042",
       "order": 42,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 4.21,
+      "netCostMXN": 28,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -756,15 +732,16 @@
         "es": "Plátanos"
       },
       "description": {
-        "en": "1 kg",
-        "es": "1 kg"
+        "en": "Fresh fruit · 1 kg",
+        "es": "Fruta fresca · 1 kg"
       }
     },
     {
-      "sku": "PS-043",
+      "sku": "PSC-043",
       "order": 43,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 7.22,
+      "netCostMXN": 48,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -772,15 +749,16 @@
         "es": "Mango"
       },
       "description": {
-        "en": "1 kg",
-        "es": "1 kg"
+        "en": "Fresh fruit · 1 kg",
+        "es": "Fruta fresca · 1 kg"
       }
     },
     {
-      "sku": "PS-044",
+      "sku": "PSC-044",
       "order": 44,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 6.32,
+      "netCostMXN": 42,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -788,15 +766,16 @@
         "es": "Piña"
       },
       "description": {
-        "en": "1 piece",
-        "es": "1 pieza"
+        "en": "Fresh fruit · 1 piece",
+        "es": "Fruta fresca · 1 pieza"
       }
     },
     {
-      "sku": "PS-045",
+      "sku": "PSC-045",
       "order": 45,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 8.27,
+      "netCostMXN": 55,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -804,15 +783,16 @@
         "es": "Papaya"
       },
       "description": {
-        "en": "1 piece",
-        "es": "1 pieza"
+        "en": "Fresh fruit · 1 piece",
+        "es": "Fruta fresca · 1 pieza"
       }
     },
     {
-      "sku": "PS-046",
+      "sku": "PSC-046",
       "order": 46,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 12.79,
+      "netCostMXN": 85,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -820,95 +800,101 @@
         "es": "Sandía"
       },
       "description": {
-        "en": "1 piece",
-        "es": "1 pieza"
+        "en": "Fresh fruit · 1 piece",
+        "es": "Fruta fresca · 1 pieza"
       }
     },
     {
-      "sku": "PS-047",
+      "sku": "PSC-047",
       "order": 47,
       "category": "Fresh Fruits | Frutas frescas",
-      "priceUSD": null,
+      "priceUSD": 14.74,
+      "netCostMXN": 98,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Fresh-cut tropical fruit selection",
-        "es": "Selección de fruta tropical picada"
+        "en": "Cut tropical fruit selection",
+        "es": "Selección de fruta tropical cortada"
       },
       "description": {
-        "en": "1 kg",
-        "es": "1 kg"
+        "en": "Freshly cut · 1 kg",
+        "es": "Preparación fresca · 1 kg"
       }
     },
     {
-      "sku": "PS-048",
+      "sku": "PSC-048",
       "order": 48,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 10.23,
+      "netCostMXN": 68,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Hass avocados",
-        "es": "Aguacates Hass"
+        "es": "Aguacate Hass"
       },
       "description": {
-        "en": "4 pieces",
-        "es": "4 piezas"
+        "en": "Fresh fruit · 4 pieces",
+        "es": "Fruta fresca · 4 piezas"
       }
     },
     {
-      "sku": "PS-049",
+      "sku": "PSC-049",
       "order": 49,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 5.72,
+      "netCostMXN": 38,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Cherry tomatoes",
-        "es": "Jitomates cherry"
+        "es": "Tomate cherry"
       },
       "description": {
-        "en": "250 g",
-        "es": "250 g"
+        "en": "Fresh produce · 250 g",
+        "es": "Verdura fresca · 250 g"
       }
     },
     {
-      "sku": "PS-050",
+      "sku": "PSC-050",
       "order": 50,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 3.31,
+      "netCostMXN": 22,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Roma tomatoes",
-        "es": "Jitomates saladet"
+        "es": "Tomate saladet"
       },
       "description": {
-        "en": "500 g",
-        "es": "500 g"
+        "en": "Fresh produce · 500 g",
+        "es": "Verdura fresca · 500 g"
       }
     },
     {
-      "sku": "PS-051",
+      "sku": "PSC-051",
       "order": 51,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 3.61,
+      "netCostMXN": 24,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Cucumber",
+        "en": "Cucumbers",
         "es": "Pepino"
       },
       "description": {
-        "en": "2 pieces",
-        "es": "2 piezas"
+        "en": "Fresh produce · 2 pieces",
+        "es": "Verdura fresca · 2 piezas"
       }
     },
     {
-      "sku": "PS-052",
+      "sku": "PSC-052",
       "order": 52,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 3.91,
+      "netCostMXN": 26,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -916,15 +902,16 @@
         "es": "Lechuga romana"
       },
       "description": {
-        "en": "1 piece",
-        "es": "1 pieza"
+        "en": "Fresh produce · 1 head",
+        "es": "Verdura fresca · 1 pieza"
       }
     },
     {
-      "sku": "PS-053",
+      "sku": "PSC-053",
       "order": 53,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 6.77,
+      "netCostMXN": 45,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -932,15 +919,16 @@
         "es": "Espinaca baby"
       },
       "description": {
-        "en": "250 g",
-        "es": "250 g"
+        "en": "Fresh produce · 250 g",
+        "es": "Verdura fresca · 250 g"
       }
     },
     {
-      "sku": "PS-054",
+      "sku": "PSC-054",
       "order": 54,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 5.12,
+      "netCostMXN": 34,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -948,15 +936,16 @@
         "es": "Zanahorias baby"
       },
       "description": {
-        "en": "1 pack",
-        "es": "1 paquete"
+        "en": "Fresh produce · 1 pack",
+        "es": "Verdura fresca · 1 paquete"
       }
     },
     {
-      "sku": "PS-055",
+      "sku": "PSC-055",
       "order": 55,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 11.28,
+      "netCostMXN": 75,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -964,31 +953,33 @@
         "es": "Espárragos"
       },
       "description": {
-        "en": "1 bunch",
-        "es": "1 manojo"
+        "en": "Fresh produce · 1 bunch",
+        "es": "Verdura fresca · 1 manojo"
       }
     },
     {
-      "sku": "PS-056",
+      "sku": "PSC-056",
       "order": 56,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 9.78,
+      "netCostMXN": 65,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Mixed bell peppers",
-        "es": "Pimientos mixtos"
+        "en": "Bell peppers, mixed colors",
+        "es": "Pimientos de colores"
       },
       "description": {
-        "en": "3 pieces",
-        "es": "3 piezas"
+        "en": "Fresh produce · 3 pieces",
+        "es": "Verdura fresca · 3 piezas"
       }
     },
     {
-      "sku": "PS-057",
+      "sku": "PSC-057",
       "order": 57,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 3.01,
+      "netCostMXN": 20,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -996,79 +987,84 @@
         "es": "Cebolla blanca"
       },
       "description": {
-        "en": "500 g",
-        "es": "500 g"
+        "en": "Fresh produce · 500 g",
+        "es": "Verdura fresca · 500 g"
       }
     },
     {
-      "sku": "PS-058",
+      "sku": "PSC-058",
       "order": 58,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 5.72,
+      "netCostMXN": 38,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Potatoes",
-        "es": "Papas"
+        "es": "Papa"
       },
       "description": {
-        "en": "1 kg",
-        "es": "1 kg"
+        "en": "Fresh produce · 1 kg",
+        "es": "Verdura fresca · 1 kg"
       }
     },
     {
-      "sku": "PS-059",
+      "sku": "PSC-059",
       "order": 59,
       "category": "Fresh Vegetables | Verduras frescas",
-      "priceUSD": null,
+      "priceUSD": 3.61,
+      "netCostMXN": 24,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Seedless limes",
-        "es": "Limones sin semilla"
+        "es": "Limón sin semilla"
       },
       "description": {
-        "en": "500 g",
-        "es": "500 g"
+        "en": "Fresh produce · 500 g",
+        "es": "Verdura fresca · 500 g"
       }
     },
     {
-      "sku": "PS-060",
+      "sku": "PSC-060",
       "order": 60,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 35.36,
+      "netCostMXN": 235,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Skirt steak (arrachera)",
+        "en": "Flank steak (arrachera)",
         "es": "Arrachera"
       },
       "description": {
-        "en": "SuKarne",
-        "es": "SuKarne"
+        "en": "SuKarne · Pack 600 g",
+        "es": "SuKarne · Paquete 600 g"
       }
     },
     {
-      "sku": "PS-061",
+      "sku": "PSC-061",
       "order": 61,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 39.12,
+      "netCostMXN": 260,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Ribeye steak",
-        "es": "Ribeye"
+        "es": "Rib Eye"
       },
       "description": {
-        "en": "USDA Choice or higher",
-        "es": "USDA Choice o superior"
+        "en": "USDA Choice or higher · Cut 400 g (approx.)",
+        "es": "USDA Choice o superior · Corte 400 g (aprox.)"
       }
     },
     {
-      "sku": "PS-062",
+      "sku": "PSC-062",
       "order": 62,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 44.38,
+      "netCostMXN": 295,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1076,31 +1072,33 @@
         "es": "Filete de res"
       },
       "description": {
-        "en": "Premium cut",
-        "es": "Corte premium"
+        "en": "Premium cut · Cut 400 g (approx.)",
+        "es": "Corte premium · Corte 400 g (aprox.)"
       }
     },
     {
-      "sku": "PS-063",
+      "sku": "PSC-063",
       "order": 63,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 17.3,
+      "netCostMXN": 115,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Ground beef",
-        "es": "Carne molida de res"
+        "es": "Carne molida"
       },
       "description": {
-        "en": "90% lean",
-        "es": "90% magra"
+        "en": "90% lean · Tray 500 g",
+        "es": "90 % magra · Charola 500 g"
       }
     },
     {
-      "sku": "PS-064",
+      "sku": "PSC-064",
       "order": 64,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 20.31,
+      "netCostMXN": 135,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1108,31 +1106,33 @@
         "es": "Pechuga de pollo"
       },
       "description": {
-        "en": "Aires de Campo",
-        "es": "Aires de Campo"
+        "en": "Aires de Campo · Tray 500 g",
+        "es": "Aires de Campo · Charola 500 g"
       }
     },
     {
-      "sku": "PS-065",
+      "sku": "PSC-065",
       "order": 65,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 28.44,
+      "netCostMXN": 189,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Beef burger patties",
-        "es": "Carne para hamburguesa"
+        "es": "Hamburguesas de res"
       },
       "description": {
-        "en": "Angus",
-        "es": "Angus"
+        "en": "Angus · Pack of 4 (600 g)",
+        "es": "Angus · Paquete 4 piezas (600 g)"
       }
     },
     {
-      "sku": "PS-066",
+      "sku": "PSC-066",
       "order": 66,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 34.6,
+      "netCostMXN": 230,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1140,15 +1140,16 @@
         "es": "Filete de salmón"
       },
       "description": {
-        "en": "Atlantic salmon",
-        "es": "Salmón del Atlántico"
+        "en": "Atlantic salmon · Tray 400 g",
+        "es": "Salmón atlántico · Charola 400 g"
       }
     },
     {
-      "sku": "PS-067",
+      "sku": "PSC-067",
       "order": 67,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 21.82,
+      "netCostMXN": 145,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1156,31 +1157,33 @@
         "es": "Atún"
       },
       "description": {
-        "en": "Yellowfin tuna fillet",
-        "es": "Filete de atún aleta amarilla"
+        "en": "Yellowfin tuna fillet · Pack 300 g (2 steaks)",
+        "es": "Filete de atún aleta amarilla · Paquete 300 g (2 medallones)"
       }
     },
     {
-      "sku": "PS-068",
+      "sku": "PSC-068",
       "order": 68,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 36.86,
+      "netCostMXN": 245,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Shrimp",
-        "es": "Camarón"
+        "es": "Camarones"
       },
       "description": {
-        "en": "Jumbo, cleaned",
-        "es": "Jumbo, limpio"
+        "en": "Jumbo, cleaned · Bag 454 g (1 lb)",
+        "es": "Jumbo, limpios · Bolsa 454 g (1 lb)"
       }
     },
     {
-      "sku": "PS-069",
+      "sku": "PSC-069",
       "order": 69,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 13.84,
+      "netCostMXN": 92,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1188,15 +1191,16 @@
         "es": "Tocino"
       },
       "description": {
-        "en": "Oscar Mayer",
-        "es": "Oscar Mayer"
+        "en": "Oscar Mayer · Pack 250 g",
+        "es": "Oscar Mayer · Paquete 250 g"
       }
     },
     {
-      "sku": "PS-070",
+      "sku": "PSC-070",
       "order": 70,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 13.24,
+      "netCostMXN": 88,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1204,15 +1208,16 @@
         "es": "Pechuga de pavo"
       },
       "description": {
-        "en": "Peñaranda",
-        "es": "Peñaranda"
+        "en": "Peñaranda · Pack 250 g",
+        "es": "Peñaranda · Paquete 250 g"
       }
     },
     {
-      "sku": "PS-071",
+      "sku": "PSC-071",
       "order": 71,
       "category": "Premium Meat, Fish & Deli | Carnes, pescados y deli premium",
-      "priceUSD": null,
+      "priceUSD": 17.3,
+      "netCostMXN": 115,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1220,31 +1225,33 @@
         "es": "Jamón serrano"
       },
       "description": {
-        "en": "Campofrío",
-        "es": "Campofrío"
+        "en": "Campofrío · Pack 100 g",
+        "es": "Campofrío · Paquete 100 g"
       }
     },
     {
-      "sku": "PS-072",
+      "sku": "PSC-072",
       "order": 72,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 5.12,
+      "netCostMXN": 34,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Ketchup",
-        "es": "Cátsup"
+        "es": "Ketchup"
       },
       "description": {
-        "en": "Heinz Original",
-        "es": "Heinz Original"
+        "en": "Heinz Original · Bottle 397 g",
+        "es": "Heinz Original · Botella 397 g"
       }
     },
     {
-      "sku": "PS-073",
+      "sku": "PSC-073",
       "order": 73,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 7.82,
+      "netCostMXN": 52,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1252,15 +1259,16 @@
         "es": "Mayonesa"
       },
       "description": {
-        "en": "Hellmann’s Real Mayonnaise",
-        "es": "Hellmann’s Real Mayonnaise"
+        "en": "Hellmann’s Real Mayonnaise · Jar 390 g",
+        "es": "Hellmann’s Real Mayonnaise · Frasco 390 g"
       }
     },
     {
-      "sku": "PS-074",
+      "sku": "PSC-074",
       "order": 74,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 4.81,
+      "netCostMXN": 32,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1268,31 +1276,33 @@
         "es": "Mostaza"
       },
       "description": {
-        "en": "French’s Classic Yellow",
-        "es": "French’s Classic Yellow"
+        "en": "French’s Classic Yellow · Bottle 226 g",
+        "es": "French’s Classic Yellow · Botella 226 g"
       }
     },
     {
-      "sku": "PS-075",
+      "sku": "PSC-075",
       "order": 75,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 11.74,
+      "netCostMXN": 78,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "BBQ sauce",
+        "en": "Barbecue sauce",
         "es": "Salsa BBQ"
       },
       "description": {
-        "en": "Sweet Baby Ray’s Original",
-        "es": "Sweet Baby Ray’s Original"
+        "en": "Sweet Baby Ray’s Original · Bottle 510 g (18 oz)",
+        "es": "Sweet Baby Ray’s Original · Botella 510 g (18 oz)"
       }
     },
     {
-      "sku": "PS-076",
+      "sku": "PSC-076",
       "order": 76,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 7.22,
+      "netCostMXN": 48,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1300,15 +1310,16 @@
         "es": "Salsa picante"
       },
       "description": {
-        "en": "Tabasco Original",
-        "es": "Tabasco Original"
+        "en": "Tabasco Original · Bottle 60 ml",
+        "es": "Tabasco Original · Botella 60 ml"
       }
     },
     {
-      "sku": "PS-077",
+      "sku": "PSC-077",
       "order": 77,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 26.33,
+      "netCostMXN": 175,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1316,15 +1327,16 @@
         "es": "Aceite de oliva"
       },
       "description": {
-        "en": "Colavita Extra Virgin",
-        "es": "Colavita extra virgen"
+        "en": "Colavita Extra Virgin · Bottle 500 ml",
+        "es": "Colavita Extra Virgin · Botella 500 ml"
       }
     },
     {
-      "sku": "PS-078",
+      "sku": "PSC-078",
       "order": 78,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 11.89,
+      "netCostMXN": 79,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1332,15 +1344,16 @@
         "es": "Vinagre balsámico"
       },
       "description": {
-        "en": "Ponti",
-        "es": "Ponti"
+        "en": "Ponti · Bottle 250 ml",
+        "es": "Ponti · Botella 250 ml"
       }
     },
     {
-      "sku": "PS-079",
+      "sku": "PSC-079",
       "order": 79,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 4.21,
+      "netCostMXN": 28,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1348,15 +1361,16 @@
         "es": "Sal de mar"
       },
       "description": {
-        "en": "La Fina",
-        "es": "La Fina"
+        "en": "La Fina · Canister 750 g",
+        "es": "La Fina · Bote 750 g"
       }
     },
     {
-      "sku": "PS-080",
+      "sku": "PSC-080",
       "order": 80,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 10.23,
+      "netCostMXN": 68,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1364,15 +1378,16 @@
         "es": "Pimienta negra"
       },
       "description": {
-        "en": "McCormick",
-        "es": "McCormick"
+        "en": "McCormick · Jar 75 g",
+        "es": "McCormick · Frasco 75 g"
       }
     },
     {
-      "sku": "PS-081",
+      "sku": "PSC-081",
       "order": 81,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 5.42,
+      "netCostMXN": 36,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1380,15 +1395,16 @@
         "es": "Pasta"
       },
       "description": {
-        "en": "Barilla Spaghetti",
-        "es": "Barilla Spaghetti"
+        "en": "Barilla Spaghetti · Pack 500 g",
+        "es": "Barilla Spaghetti · Paquete 500 g"
       }
     },
     {
-      "sku": "PS-082",
+      "sku": "PSC-082",
       "order": 82,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 5.27,
+      "netCostMXN": 35,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1396,15 +1412,16 @@
         "es": "Arroz"
       },
       "description": {
-        "en": "Verde Valle",
-        "es": "Verde Valle"
+        "en": "Verde Valle · Bag 900 g",
+        "es": "Verde Valle · Bolsa 900 g"
       }
     },
     {
-      "sku": "PS-083",
+      "sku": "PSC-083",
       "order": 83,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 4.81,
+      "netCostMXN": 32,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1412,15 +1429,16 @@
         "es": "Tortillas de harina"
       },
       "description": {
-        "en": "Mission",
-        "es": "Mission"
+        "en": "Mission · Pack of 10 (320 g)",
+        "es": "Mission · Paquete 10 piezas (320 g)"
       }
     },
     {
-      "sku": "PS-084",
+      "sku": "PSC-084",
       "order": 84,
       "category": "Pantry & Condiments | Despensa y condimentos",
-      "priceUSD": null,
+      "priceUSD": 3.61,
+      "netCostMXN": 24,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1428,15 +1446,16 @@
         "es": "Tortillas de maíz"
       },
       "description": {
-        "en": "Local tortilla maker",
-        "es": "Tortillería local"
+        "en": "Local tortillería · Pack 1 kg",
+        "es": "Tortillería local · Paquete 1 kg"
       }
     },
     {
-      "sku": "PS-085",
+      "sku": "PSC-085",
       "order": 85,
       "category": "Gourmet Appetizers | Aperitivos gourmet",
-      "priceUSD": null,
+      "priceUSD": 11.89,
+      "netCostMXN": 79,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1444,15 +1463,16 @@
         "es": "Hummus"
       },
       "description": {
-        "en": "Plain",
-        "es": "Natural"
+        "en": "Plain · Tub 250 g",
+        "es": "Natural · Tarrina 250 g"
       }
     },
     {
-      "sku": "PS-086",
+      "sku": "PSC-086",
       "order": 86,
       "category": "Gourmet Appetizers | Aperitivos gourmet",
-      "priceUSD": null,
+      "priceUSD": 9.78,
+      "netCostMXN": 65,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1460,15 +1480,16 @@
         "es": "Guacamole"
       },
       "description": {
-        "en": "Freshly prepared",
-        "es": "Recién preparado"
+        "en": "Freshly made · Tub 250 g",
+        "es": "Recién preparado · Tarrina 250 g"
       }
     },
     {
-      "sku": "PS-087",
+      "sku": "PSC-087",
       "order": 87,
       "category": "Gourmet Appetizers | Aperitivos gourmet",
-      "priceUSD": null,
+      "priceUSD": 6.92,
+      "netCostMXN": 46,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1476,15 +1497,16 @@
         "es": "Aceitunas verdes"
       },
       "description": {
-        "en": "Fragata",
-        "es": "Fragata"
+        "en": "Fragata · Jar 235 g",
+        "es": "Fragata · Frasco 235 g"
       }
     },
     {
-      "sku": "PS-088",
+      "sku": "PSC-088",
       "order": 88,
       "category": "Gourmet Appetizers | Aperitivos gourmet",
-      "priceUSD": null,
+      "priceUSD": 11.74,
+      "netCostMXN": 78,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1492,31 +1514,33 @@
         "es": "Salami italiano"
       },
       "description": {
-        "en": "Fud Cuida-t+ or gourmet alternative",
-        "es": "Fud Cuida-t+ o alternativa gourmet"
+        "en": "FUD Cuida-t+ or gourmet alternative · Pack 150 g",
+        "es": "FUD Cuida-t+ o alternativa gourmet · Paquete 150 g"
       }
     },
     {
-      "sku": "PS-089",
+      "sku": "PSC-089",
       "order": 89,
       "category": "Gourmet Appetizers | Aperitivos gourmet",
-      "priceUSD": null,
+      "priceUSD": 11.13,
+      "netCostMXN": 74,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Gourmet crackers",
-        "es": "Galletas gourmet"
+        "es": "Crackers gourmet"
       },
       "description": {
-        "en": "Carr’s Table Water Crackers",
-        "es": "Carr’s Table Water Crackers"
+        "en": "Carr’s Table Water Crackers · Box 125 g",
+        "es": "Carr’s Table Water Crackers · Caja 125 g"
       }
     },
     {
-      "sku": "PS-090",
+      "sku": "PSC-090",
       "order": 90,
       "category": "Ice Cream | Helados",
-      "priceUSD": null,
+      "priceUSD": 21.82,
+      "netCostMXN": 145,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1524,15 +1548,16 @@
         "es": "Helado de vainilla"
       },
       "description": {
-        "en": "Häagen-Dazs Vanilla",
-        "es": "Häagen-Dazs Vanilla"
+        "en": "Häagen-Dazs Vanilla · Pint 473 ml",
+        "es": "Häagen-Dazs Vanilla · Bote 473 ml (1 pinta)"
       }
     },
     {
-      "sku": "PS-091",
+      "sku": "PSC-091",
       "order": 91,
       "category": "Ice Cream | Helados",
-      "priceUSD": null,
+      "priceUSD": 21.82,
+      "netCostMXN": 145,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1540,15 +1565,16 @@
         "es": "Helado de chocolate"
       },
       "description": {
-        "en": "Häagen-Dazs Belgian Chocolate",
-        "es": "Häagen-Dazs Belgian Chocolate"
+        "en": "Häagen-Dazs Belgian Chocolate · Pint 473 ml",
+        "es": "Häagen-Dazs Belgian Chocolate · Bote 473 ml (1 pinta)"
       }
     },
     {
-      "sku": "PS-092",
+      "sku": "PSC-092",
       "order": 92,
       "category": "Ice Cream | Helados",
-      "priceUSD": null,
+      "priceUSD": 21.82,
+      "netCostMXN": 145,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1556,127 +1582,84 @@
         "es": "Helado de fresa"
       },
       "description": {
-        "en": "Häagen-Dazs Strawberry",
-        "es": "Häagen-Dazs Strawberry"
+        "en": "Häagen-Dazs Strawberry · Pint 473 ml",
+        "es": "Häagen-Dazs Strawberry · Bote 473 ml (1 pinta)"
       }
     },
     {
-      "sku": "PS-093",
+      "sku": "PSC-093",
       "order": 93,
       "category": "Ice Cream | Helados",
-      "priceUSD": null,
+      "priceUSD": 21.82,
+      "netCostMXN": 145,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Cookies & cream ice cream",
-        "es": "Helado de galleta con crema"
+        "es": "Helado de galleta"
       },
       "description": {
-        "en": "Häagen-Dazs Cookies & Cream",
-        "es": "Häagen-Dazs Cookies & Cream"
+        "en": "Häagen-Dazs Cookies & Cream · Pint 473 ml",
+        "es": "Häagen-Dazs Cookies & Cream · Bote 473 ml (1 pinta)"
       }
     },
     {
-      "sku": "PS-094",
+      "sku": "PSC-094",
       "order": 94,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "category": "Minibar | Minibar",
+      "priceUSD": 4.36,
+      "netCostMXN": 29,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Still water",
-        "es": "Agua natural"
+        "en": "Sparkling mineral water",
+        "es": "Agua mineral"
       },
       "description": {
-        "en": "Evian",
-        "es": "Evian"
+        "en": "S.Pellegrino · Glass bottle 250 ml",
+        "es": "S.Pellegrino · Botella vidrio 250 ml"
       }
     },
     {
-      "sku": "PS-095",
+      "sku": "PSC-095",
       "order": 95,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.03,
+      "netCostMXN": 13.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Sparkling mineral water",
-        "es": "Agua mineral"
+        "en": "Coca-Cola Original",
+        "es": "Coca-Cola Original"
       },
       "description": {
-        "en": "S.Pellegrino",
-        "es": "S.Pellegrino"
+        "en": "Coca-Cola · Mini can 235 ml",
+        "es": "Coca-Cola · Lata mini 235 ml"
       }
     },
     {
-      "sku": "PS-096",
+      "sku": "PSC-096",
       "order": 96,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.03,
+      "netCostMXN": 13.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Sparkling mineral water",
-        "es": "Agua mineral"
-      },
-      "description": {
-        "en": "Topo Chico",
-        "es": "Topo Chico"
-      }
-    },
-    {
-      "sku": "PS-097",
-      "order": 97,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Coca-Cola",
-        "es": "Coca-Cola"
-      },
-      "description": {
-        "en": "Original",
-        "es": "Original"
-      }
-    },
-    {
-      "sku": "PS-098",
-      "order": 98,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Diet Coke",
-        "es": "Coca-Cola Light"
-      },
-      "description": {
         "en": "Coca-Cola Light",
         "es": "Coca-Cola Light"
-      }
-    },
-    {
-      "sku": "PS-099",
-      "order": 99,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Coca-Cola",
-        "es": "Coca-Cola"
       },
       "description": {
-        "en": "Zero Sugar",
-        "es": "Sin azúcar"
+        "en": "Coca-Cola · Mini can 235 ml",
+        "es": "Coca-Cola · Lata mini 235 ml"
       }
     },
     {
-      "sku": "PS-100",
-      "order": 100,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-097",
+      "order": 97,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.03,
+      "netCostMXN": 13.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1684,63 +1667,33 @@
         "es": "Sprite"
       },
       "description": {
-        "en": "Original",
-        "es": "Original"
+        "en": "Sprite · Mini can 235 ml",
+        "es": "Sprite · Lata mini 235 ml"
       }
     },
     {
-      "sku": "PS-101",
-      "order": 101,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Dr Pepper",
-        "es": "Dr Pepper"
-      },
-      "description": {
-        "en": "Original",
-        "es": "Original"
-      }
-    },
-    {
-      "sku": "PS-102",
-      "order": 102,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Grapefruit soda",
-        "es": "Refresco de toronja"
-      },
-      "description": {
-        "en": "Squirt",
-        "es": "Squirt"
-      }
-    },
-    {
-      "sku": "PS-103",
-      "order": 103,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-098",
+      "order": 98,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.41,
+      "netCostMXN": 16,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
         "en": "Ginger ale",
-        "es": "Ginger ale"
+        "es": "Ginger Ale"
       },
       "description": {
-        "en": "Canada Dry",
-        "es": "Canada Dry"
+        "en": "Canada Dry / Schweppes · Can 355 ml (or mini 235 ml)",
+        "es": "Canada Dry / Schweppes · Lata 355 ml (o mini 235 ml)"
       }
     },
     {
-      "sku": "PS-104",
-      "order": 104,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-099",
+      "order": 99,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.63,
+      "netCostMXN": 17.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1748,15 +1701,16 @@
         "es": "Agua tónica"
       },
       "description": {
-        "en": "Schweppes",
-        "es": "Schweppes"
+        "en": "Schweppes / Peñafiel · Can 235–355 ml",
+        "es": "Schweppes / Peñafiel · Lata 235-355 ml"
       }
     },
     {
-      "sku": "PS-105",
-      "order": 105,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-100",
+      "order": 100,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.48,
+      "netCostMXN": 16.5,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1764,31 +1718,16 @@
         "es": "Jugo de arándano"
       },
       "description": {
-        "en": "Ocean Spray",
-        "es": "Ocean Spray"
+        "en": "Ocean Spray · Bottle / Tetra Pak 250 ml",
+        "es": "Ocean Spray · Botella / Tetra Pak 250 ml"
       }
     },
     {
-      "sku": "PS-106",
-      "order": 106,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Apple juice",
-        "es": "Jugo de manzana"
-      },
-      "description": {
-        "en": "Martinelli’s 100% Apple Juice",
-        "es": "Martinelli’s 100% jugo de manzana"
-      }
-    },
-    {
-      "sku": "PS-107",
-      "order": 107,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-101",
+      "order": 101,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.11,
+      "netCostMXN": 14,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1796,31 +1735,16 @@
         "es": "Jugo de naranja"
       },
       "description": {
-        "en": "Freshly squeezed",
-        "es": "Recién exprimido"
+        "en": "Jumex / Del Valle · Bottle / can 250 ml",
+        "es": "Jumex / Del Valle · Botella / Lata 250 ml"
       }
     },
     {
-      "sku": "PS-108",
-      "order": 108,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Pineapple juice",
-        "es": "Jugo de piña"
-      },
-      "description": {
-        "en": "Freshly prepared",
-        "es": "Recién preparado"
-      }
-    },
-    {
-      "sku": "PS-109",
-      "order": 109,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-102",
+      "order": 102,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.41,
+      "netCostMXN": 16,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1828,15 +1752,16 @@
         "es": "Jugo de tomate"
       },
       "description": {
-        "en": "Campbell’s",
-        "es": "Campbell’s"
+        "en": "Kermato / Jumex · Can 235–335 ml",
+        "es": "Kermato / Jumex · Lata 235-335 ml"
       }
     },
     {
-      "sku": "PS-110",
-      "order": 110,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-103",
+      "order": 103,
+      "category": "Minibar | Minibar",
+      "priceUSD": 3.91,
+      "netCostMXN": 26,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
@@ -1844,264 +1769,42 @@
         "es": "Agua de coco"
       },
       "description": {
-        "en": "Calahua",
-        "es": "Calahua"
+        "en": "A de Coco / Calahua · Tetra Pak 330 ml",
+        "es": "A de Coco / Calahua · Tetra Pak 330 ml"
       }
     },
     {
-      "sku": "PS-111",
-      "order": 111,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-104",
+      "order": 104,
+      "category": "Minibar | Minibar",
+      "priceUSD": 2.71,
+      "netCostMXN": 18,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Sports drink",
-        "es": "Bebida deportiva"
+        "en": "Gatorade",
+        "es": "Gatorade"
       },
       "description": {
-        "en": "Gatorade Lemon-Lime",
-        "es": "Gatorade lima-limón"
+        "en": "Gatorade · Bottle 350 ml",
+        "es": "Gatorade · Botella 350 ml"
       }
     },
     {
-      "sku": "PS-112",
-      "order": 112,
-      "category": "Water, Soft Drinks & Mixers | Agua, refrescos y mezcladores",
-      "priceUSD": null,
+      "sku": "PSC-105",
+      "order": 105,
+      "category": "Minibar | Minibar",
+      "priceUSD": 6.62,
+      "netCostMXN": 44,
       "pricingUnit": "ITEM",
       "portionOzOptions": [],
       "name": {
-        "en": "Energy drink",
-        "es": "Bebida energética"
+        "en": "Red Bull",
+        "es": "Red Bull"
       },
       "description": {
-        "en": "Red Bull Original",
-        "es": "Red Bull Original"
-      }
-    },
-    {
-      "sku": "PS-113",
-      "order": 113,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Sunscreen",
-        "es": "Protector solar"
-      },
-      "description": {
-        "en": "Neutrogena SPF 50",
-        "es": "Neutrogena SPF 50"
-      }
-    },
-    {
-      "sku": "PS-114",
-      "order": 114,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Kids’ sunscreen",
-        "es": "Protector solar para niños"
-      },
-      "description": {
-        "en": "Banana Boat Kids SPF 50",
-        "es": "Banana Boat Kids SPF 50"
-      }
-    },
-    {
-      "sku": "PS-115",
-      "order": 115,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Insect repellent",
-        "es": "Repelente de insectos"
-      },
-      "description": {
-        "en": "OFF!",
-        "es": "OFF!"
-      }
-    },
-    {
-      "sku": "PS-116",
-      "order": 116,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "After-sun gel",
-        "es": "Gel para después del sol"
-      },
-      "description": {
-        "en": "Banana Boat Aloe Vera",
-        "es": "Banana Boat Aloe Vera"
-      }
-    },
-    {
-      "sku": "PS-117",
-      "order": 117,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Toothpaste",
-        "es": "Pasta de dientes"
-      },
-      "description": {
-        "en": "Colgate Total",
-        "es": "Colgate Total"
-      }
-    },
-    {
-      "sku": "PS-118",
-      "order": 118,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Toothbrush",
-        "es": "Cepillo de dientes"
-      },
-      "description": {
-        "en": "Oral-B Soft",
-        "es": "Oral-B suave"
-      }
-    },
-    {
-      "sku": "PS-119",
-      "order": 119,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Mouthwash",
-        "es": "Enjuague bucal"
-      },
-      "description": {
-        "en": "Listerine Cool Mint",
-        "es": "Listerine Cool Mint"
-      }
-    },
-    {
-      "sku": "PS-120",
-      "order": 120,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Women’s deodorant",
-        "es": "Desodorante para mujer"
-      },
-      "description": {
-        "en": "Dove",
-        "es": "Dove"
-      }
-    },
-    {
-      "sku": "PS-121",
-      "order": 121,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Men’s deodorant",
-        "es": "Desodorante para hombre"
-      },
-      "description": {
-        "en": "Old Spice",
-        "es": "Old Spice"
-      }
-    },
-    {
-      "sku": "PS-122",
-      "order": 122,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Women’s razor",
-        "es": "Rastrillo para mujer"
-      },
-      "description": {
-        "en": "Gillette Venus",
-        "es": "Gillette Venus"
-      }
-    },
-    {
-      "sku": "PS-123",
-      "order": 123,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Men’s razor",
-        "es": "Rastrillo para hombre"
-      },
-      "description": {
-        "en": "Gillette Mach3",
-        "es": "Gillette Mach3"
-      }
-    },
-    {
-      "sku": "PS-124",
-      "order": 124,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Tampons",
-        "es": "Tampones"
-      },
-      "description": {
-        "en": "Tampax Regular",
-        "es": "Tampax Regular"
-      }
-    },
-    {
-      "sku": "PS-125",
-      "order": 125,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Sanitary pads",
-        "es": "Toallas femeninas"
-      },
-      "description": {
-        "en": "Always Ultra Thin",
-        "es": "Always ultradelgadas"
-      }
-    },
-    {
-      "sku": "PS-126",
-      "order": 126,
-      "category": "Personal Care & Travel Essentials | Cuidado personal y esenciales de viaje",
-      "priceUSD": null,
-      "pricingUnit": "ITEM",
-      "portionOzOptions": [],
-      "name": {
-        "en": "Wet wipes",
-        "es": "Toallitas húmedas"
-      },
-      "description": {
-        "en": "Huggies Pure Clean",
-        "es": "Huggies Pure Clean"
+        "en": "Red Bull · Can 250 ml",
+        "es": "Red Bull · Lata 250 ml"
       }
     }
   ]
