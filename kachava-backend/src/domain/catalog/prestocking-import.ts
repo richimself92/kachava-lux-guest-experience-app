@@ -1,7 +1,7 @@
 import { BusinessRuleError } from '../domain-errors';
 import { assembleNewItem, assembleUpdatedItem, assembleUpdatedService } from './catalog-assembly';
 import { assertValidService } from './catalog-rules';
-import { AuditTrail, CatalogItem, CatalogService, LocalizedText, PricingUnit } from './catalog.models';
+import { AuditTrail, CatalogItem, CatalogService, LocalizedText, PricingMode, PricingUnit } from './catalog.models';
 import { withServiceDefaults } from './service-defaults';
 import { assertValidItem, withItemDefaults } from './item-rules';
 
@@ -16,6 +16,8 @@ export interface PrestockingRow {
   pricingUnit: PricingUnit;
   portionOzOptions: number[];
   order: number;
+  /** Brand · presentation (absent = the item's description is left as it is). */
+  description?: LocalizedText;
 }
 
 export interface PrestockingPlanContext {
@@ -34,7 +36,7 @@ export interface PrestockingPlan {
 
 /** Fields the import owns; any difference in them makes an existing item an update. */
 const IMPORTED_FIELDS = [
-  'sku', 'category', 'name', 'priceUSD', 'netCostMXN', 'sourceUrl', 'pricingUnit', 'portionOzOptions', 'order', 'status',
+  'sku', 'category', 'name', 'priceUSD', 'netCostMXN', 'sourceUrl', 'pricingUnit', 'portionOzOptions', 'order', 'status', 'description',
 ] as const satisfies ReadonlyArray<keyof CatalogItem>;
 
 function rowPatch(row: PrestockingRow): Partial<CatalogItem> {
@@ -122,6 +124,8 @@ export function planPrestockingImport(
 export interface PrestockingServiceBlock {
   terms?: LocalizedText;
   askSubstitutions?: boolean;
+  /** How the guest sees prices (e.g. FIXED: each item's USD price) and the note under them. */
+  pricing?: { mode: PricingMode; note?: LocalizedText };
 }
 
 const EMPTY_STOCKING = { maxPerItem: null, orderDeadlineHoursBeforeCheckIn: null, askSubstitutions: false };
@@ -136,11 +140,13 @@ export function planStockingServicePatch(
   const current = withServiceDefaults(stored);
   const next = assembleUpdatedService(current, {
     ...(block.terms ? { guestInfo: { terms: { ...current.guestInfo.terms, ...block.terms } } } : {}),
+    ...(block.pricing ? { pricing: { ...current.pricing, ...block.pricing, amount: null } } : {}),
     ...(block.askSubstitutions === undefined
       ? {}
       : { stocking: { ...(current.stocking ?? EMPTY_STOCKING), askSubstitutions: block.askSubstitutions } }),
   }, audit);
   assertValidService(next);
-  const changed = JSON.stringify([current.guestInfo, current.stocking]) !== JSON.stringify([next.guestInfo, next.stocking]);
+  const watched = (s: CatalogService) => JSON.stringify([s.guestInfo, s.stocking, s.pricing]);
+  const changed = watched(current) !== watched(next);
   return changed ? next : null;
 }

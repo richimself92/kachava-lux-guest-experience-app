@@ -17,7 +17,7 @@ import {
 } from '../infrastructure/firebase/firebase-admin.module';
 import { FirestoreEntityRepository } from '../infrastructure/repositories/firestore-entity.repository';
 import { CreateItemDto } from '../modules/catalog/dto/item.dto';
-import { TermsTextDto } from '../modules/catalog/dto/service-blocks.dto';
+import { CreatePricingDto, TermsTextDto } from '../modules/catalog/dto/service-blocks.dto';
 import { assertMigrationTarget } from './migrate-flight-transfers';
 
 /**
@@ -74,6 +74,9 @@ class PrestockingServiceDto {
 
   @IsOptional() @IsBoolean()
   askSubstitutions?: boolean;
+
+  @IsOptional() @ValidateNested() @Type(() => CreatePricingDto)
+  pricing?: CreatePricingDto;
 }
 
 export interface PrestockingFile {
@@ -107,7 +110,12 @@ function rowOf(dto: CreateItemDto, index: number): PrestockingRow {
     sku: (dto.sku as string).trim(), category: dto.category as string, name: { en: dto.name.en as string, es: dto.name.es as string },
     priceUSD: dto.priceUSD as number, netCostMXN: dto.netCostMXN ?? null, sourceUrl: dto.sourceUrl ?? null,
     pricingUnit: dto.pricingUnit ?? 'ITEM', portionOzOptions: dto.portionOzOptions ?? [], order: dto.order as number,
+    ...(dto.description ? { description: { en: dto.description.en ?? '', es: dto.description.es ?? '' } } : {}),
   };
+}
+
+function pricingOf(dto: CreatePricingDto): NonNullable<PrestockingServiceBlock['pricing']> {
+  return { mode: dto.mode, ...(dto.note ? { note: { en: dto.note.en ?? '', es: dto.note.es ?? '' } } : {}) };
 }
 
 function serviceBlockOf(dto: PrestockingServiceDto | undefined): PrestockingServiceBlock | null {
@@ -115,6 +123,7 @@ function serviceBlockOf(dto: PrestockingServiceDto | undefined): PrestockingServ
   return {
     ...(dto.terms ? { terms: { en: dto.terms.en ?? '', es: dto.terms.es ?? '' } } : {}),
     ...(dto.askSubstitutions === undefined ? {} : { askSubstitutions: dto.askSubstitutions }),
+    ...(dto.pricing ? { pricing: pricingOf(dto.pricing) } : {}),
   };
 }
 

@@ -86,6 +86,16 @@ describe('planPrestockingImport', () => {
     expect(plan(applied(existing, result), [row(), steakRow]).disables).toEqual([]);
   });
 
+  it('test_plan_brandAndPresentation_isCreated_andAChangeIsAnUpdate', () => {
+    const description = { en: 'Lala · Carton 1 L', es: 'Lala · Cartón 1 L' };
+    const created = plan([], [row({ description })]).creates[0];
+
+    expect(created.description).toEqual(description);
+    const changed = plan([created], [row({ description: { en: 'Lala · 2 L', es: 'Lala · 2 L' } })]);
+    expect(changed.counts).toMatchObject({ updated: 1, unchanged: 0 });
+    expect(changed.updates[0].description.en).toBe('Lala · 2 L');
+  });
+
   it('test_plan_disabledItemInTheFile_isReactivated', () => {
     const result = plan([stock({ itemId: 'milk', sku: 'PRE-001', status: 'DISABLED' })], [row()]);
 
@@ -104,6 +114,16 @@ describe('planPrestockingImport', () => {
 describe('parsePrestockingFile', () => {
   it('test_parse_acceptsFourDecimalPerOunceValues', () => {
     expect(parsePrestockingFile({ items: [steakRow, row()] })).toEqual({ service: null, rows: [steakRow, row()] });
+  });
+
+  it('test_parse_keepsTheDescription_andAPricingBlock', () => {
+    const description = { en: 'Lala · Carton 1 L', es: 'Lala · Cartón 1 L' };
+    const pricing = { mode: 'FIXED', note: { en: 'Prices in USD.', es: 'Precios en USD.' } };
+    const parsed = parsePrestockingFile({ service: { pricing }, items: [row({ description })] });
+
+    expect(parsed.rows[0].description).toEqual(description);
+    expect(parsed.service).toEqual({ pricing });
+    expect(() => parsePrestockingFile({ service: { pricing: { mode: 'FREE' } }, items: [row()] })).toThrow();
   });
 
   it('test_parse_optionalServiceBlock', () => {
@@ -145,6 +165,14 @@ describe('planStockingServicePatch', () => {
       guestInfo: { terms: block.terms, includes: { en: '', es: '' } },
       stocking: { askSubstitutions: true, maxPerItem: 4 }, updatedBy: ACTOR, updatedAt: AT, createdBy: 'test',
     });
+  });
+
+  it('test_patch_setsThePricingModeAndNote_keepingTheFolioFlag', () => {
+    const pricing = { mode: 'FIXED' as const, note: { en: 'Prices in USD.', es: 'Precios en USD.' } };
+    const next = planStockingServicePatch(stockingService(), { pricing }, { updatedAt: AT, updatedBy: ACTOR });
+
+    expect(next?.pricing).toMatchObject({ mode: 'FIXED', amount: null, note: pricing.note, chargeToFolio: stockingService().pricing.chargeToFolio });
+    expect(planStockingServicePatch(next!, { pricing }, { updatedAt: AT, updatedBy: ACTOR })).toBeNull();
   });
 
   it('test_patch_withoutChanges_isNull', () => {
