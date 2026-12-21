@@ -53,6 +53,7 @@ Owner decision (2026-11-02, binding): keep numbered steps. Source: [`plan.md`](p
 - **Vehicles by bags:** a vehicle shows only when it fits both the passengers and the bags (`capacity.luggage`; SUV ≤ 6 bags); a selected vehicle that no longer fits is cleared.
 - **Lux Bar mixers:** `bar.mixersPerBottle` (Command Center › Services › type fields, "Free mixers per bottle"); the bar's items priced at $0 are the mixers. The guest sees "Each bottle includes 6 mixers…" and "3 of 6 selected"; mixer steppers stop at bottles × 6, fewer bottles give mixers back (last first), and the server rejects more (422). Footer: "1 bottle · 3 mixers included · $92.71 USD".
 - **Orders send their question answers:** `PUT /orders/:serviceId` now carries `answers` (the required pre-stocking "Substitution preference" was dropped, so every pre-stocking order was 422).
+- **Breakfast for large villas:** when a booking form hides the guest count, the booking serves the whole reservation and the service's min/max guests no longer apply (production: an 8-guest villa got 422 "At most 6 guests" on In-villa breakfast, whose form never asks for guests). A party size the guest chose is still checked.
 - **Rejected writes say why:** "Check the details · <server reason>" instead of the bare line, so a blocked booking can be diagnosed from a screenshot.
 
 ## 3. Services tab (large catalogs)

@@ -106,8 +106,9 @@ export class GuestBookingService {
     if (service.usageType === 'ORDER') {
       throw new BusinessRuleError(`Service ${service.serviceId} takes orders, not bookings`);
     }
+    // Without a chosen party size (the form hides it) the whole reservation is served: no guest limit.
     const partySize = dto.partySize ?? Math.max(stay.guestsCount, 1);
-    this.assertBookable(service, stay, dto.scheduledDate, partySize);
+    this.assertBookable(service, stay, dto.scheduledDate, dto.partySize ?? null);
     await this.slots.assertOpen(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
     const guard = this.slots.guardFor(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
     const lines = this.bookingLines(service, items, dto, stay.guestsCount);
@@ -163,13 +164,14 @@ export class GuestBookingService {
     return { service, items };
   }
 
-  private assertBookable(service: CatalogService, stay: StayAggregate, date: string, partySize: number): void {
+  /** A null party size was not chosen by the guest, so the service's guest limits do not apply. */
+  private assertBookable(service: CatalogService, stay: StayAggregate, date: string, partySize: number | null): void {
     assertWithinStay(stay, date);
     const { minGuests, maxGuests, blockedDates } = service.availability;
-    if (minGuests !== null && partySize < minGuests) {
+    if (partySize !== null && minGuests !== null && partySize < minGuests) {
       throw new BusinessRuleError(`At least ${minGuests} guests are required`);
     }
-    if (maxGuests !== null && partySize > maxGuests) {
+    if (partySize !== null && maxGuests !== null && partySize > maxGuests) {
       throw new BusinessRuleError(`At most ${maxGuests} guests are allowed`);
     }
     if (blockedDates.includes(date)) throw new BusinessRuleError(`${date} is not available`);

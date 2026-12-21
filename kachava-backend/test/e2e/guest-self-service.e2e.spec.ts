@@ -100,6 +100,30 @@ describe('Guest self-service endpoints', () => {
     });
   });
 
+  describe('guest limits of a booking', () => {
+    // The stay has 2 guests; the service serves at most 1.
+    const capped = () => activeService({
+      kind: 'BREAKFAST', section: 'DINING', usageType: 'BOOKING', name: { en: 'Morning', es: 'Mañana' },
+      pricing: { mode: 'ON_REQUEST', chargeToFolio: true },
+      availability: { maxGuests: 1 },
+      operation: { responsibleDepartment: 'CULINARY', requiresConfirmation: true },
+    });
+
+    it('test_noPartySize_largerReservation_isBookedForTheWholeStay', async () => {
+      const res = await book({ serviceId: await capped(), partySize: undefined });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.partySize).toBe(2);
+    });
+
+    it('test_chosenPartySize_overTheLimit_is422', async () => {
+      const res = await book({ serviceId: await capped(), partySize: 2 });
+
+      expect(res.status).toBe(422);
+      expect(JSON.stringify(res.body)).toContain('At most 1 guests');
+    });
+  });
+
   describe('booking cancel and change', () => {
     it('test_cancel_requestedBooking_cancelsItsFolioLineTaskAndAlertsStaff', async () => {
       const booking = (await book()).body.data;
