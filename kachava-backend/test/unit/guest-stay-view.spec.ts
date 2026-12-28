@@ -65,6 +65,16 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
     expect(view.folioSummary).toHaveProperty('finalSettledTotalUSD');
   });
 
+  it('test_toGuestStayView_beforeArrival_hidesTheVillaNumberAndWifi', () => {
+    const stay = { ...seededStay(), status: 'PRE_ARRIVAL' } as StayAggregate;
+
+    const view = toGuestStayView(stay);
+
+    expect(view.villaName).toBe('');
+    expect(view.villaAccess).not.toHaveProperty('wifiSsid');
+    expect(view.villaAccess).not.toHaveProperty('wifiPasscode');
+  });
+
   it('test_entityViews_bookingConciergeFolio_dropInternalFields', () => {
     const stay = seededStay();
     const views = [

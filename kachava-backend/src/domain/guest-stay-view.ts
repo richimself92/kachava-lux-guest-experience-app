@@ -154,10 +154,18 @@ export function toGuestPersonalizationView(personalization: Personalization) {
   return pick(personalization, PERSONALIZATION_KEYS);
 }
 
+/**
+ * The villa assigned can change until the guest arrives: before arrival the guest sees neither its
+ * number (villaName) nor its Wi-Fi, only the villa category.
+ */
+const PRE_ARRIVAL_ACCESS_KEYS = ['digitalKeyStatus'] as const satisfies ReadonlyArray<keyof VillaAccess>;
+const beforeArrival = (stay: StayAggregate): boolean => stay.status === 'PRE_ARRIVAL';
+
 /** The only shape of a stay that guest routes may return. */
 export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolver = NO_PHOTO_URLS) {
   return {
     ...pick(stay, STAY_KEYS),
+    ...(beforeArrival(stay) ? { villaName: '' } : {}),
     digitalCheckIn: toCheckInStatusView(stay),
     releaseWaiver: toWaiverView(stay),
     selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
@@ -171,7 +179,7 @@ export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolve
     completedTaskIds: [...(stay.completedTaskIds ?? [])],
     guestProfile: pick(stay.guestProfile, GUEST_PROFILE_KEYS),
     hostInfo: pick(stay.hostInfo, HOST_KEYS),
-    villaAccess: pick(stay.villaAccess, VILLA_ACCESS_KEYS),
+    villaAccess: pick(stay.villaAccess, beforeArrival(stay) ? PRE_ARRIVAL_ACCESS_KEYS : VILLA_ACCESS_KEYS),
     flightTransfer: toGuestTransferView(stay.flightTransfer),
     personalization: toGuestPersonalizationView(stay.personalization),
     larderOrders: stay.larderOrders.map(toGuestLarderOrderView),
