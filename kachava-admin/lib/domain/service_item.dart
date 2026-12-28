@@ -5,7 +5,8 @@ import 'service_catalog_enums.dart';
 
 /// Seats and bags of a transport vehicle item.
 class VehicleCapacity {
-  const VehicleCapacity({required this.passengers, required this.luggage});
+  const VehicleCapacity(
+      {required this.passengers, required this.luggage, this.carryOn = 0});
 
   static VehicleCapacity? fromJson(Object? json) {
     if (json is! Map) return null;
@@ -14,14 +15,20 @@ class VehicleCapacity {
     if (passengers == null) return null;
     return VehicleCapacity(
         passengers: passengers,
-        luggage: JsonRead.intOrNull(map, 'luggage') ?? 0);
+        luggage: JsonRead.intOrNull(map, 'luggage') ?? 0,
+        carryOn: JsonRead.intOrNull(map, 'carryOn') ?? 0);
   }
 
   final int passengers;
+
+  /// Large suitcases.
   final int luggage;
 
+  /// Carry-ons besides the large suitcases (two count as one large).
+  final int carryOn;
+
   Map<String, dynamic> toJson() =>
-      {'passengers': passengers, 'luggage': luggage};
+      {'passengers': passengers, 'luggage': luggage, 'carryOn': carryOn};
 }
 
 /// One item/option of a service (`/admin/services/:id/items`): a bar drink,

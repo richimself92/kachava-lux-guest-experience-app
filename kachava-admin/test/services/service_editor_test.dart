@@ -493,8 +493,10 @@ void main() {
     await tester.enterText(
         find.byKey(const Key('svc-capacity.passengers')), '6');
     await tester.enterText(find.byKey(const Key('svc-capacity.luggage')), '4');
+    await tester.enterText(find.byKey(const Key('svc-capacity.carryOn')), '4');
     await save(tester);
-    expect(repo.itemWrites.single['capacity'], {'passengers': 6, 'luggage': 4});
+    expect(repo.itemWrites.single['capacity'],
+        {'passengers': 6, 'luggage': 4, 'carryOn': 4});
   });
 
   testWidgets('mobile 375: every kind with More open renders without overflow',

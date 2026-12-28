@@ -88,6 +88,7 @@ class InboxStrings {
   String get pickup => t('Pickup', 'Recogida');
   String get passengers => t('Passengers', 'Pasajeros');
   String get luggage => t('Luggage', 'Maletas');
+  String get carryOn => t('carry-on', 'de mano');
   String get driver => t('Driver', 'Chofer');
   String get vehicle => t('Vehicle', 'Vehículo');
   String get reason => t('Reason', 'Motivo');

@@ -196,7 +196,8 @@ class ServiceCatalogStrings {
   String get unit => t('Unit', 'Unidad');
   String get storage => t('Storage', 'Almacenamiento');
   String get passengers => t('Passengers', 'Pasajeros');
-  String get luggage => t('Luggage', 'Maletas');
+  String get luggage => t('Large suitcases', 'Maletas grandes');
+  String get carryOns => t('Carry-ons', 'Equipaje de mano');
 
   // Pre-stocking: admin-only sourcing and weight pricing.
   String get sku => t('SKU', 'SKU');

@@ -261,7 +261,7 @@ class _InboxDetailPanelState extends State<InboxDetailPanel> {
           label: s.pickup,
           value: time?.label(t.pickupAt, isEs: widget.isEs) ?? ''),
       FactRow(label: s.passengers, value: '${t.passengers}'),
-      FactRow(label: s.luggage, value: '${t.luggage}'),
+      FactRow(label: s.luggage, value: t.luggageLabel(s.carryOn)),
       if (t.driver case final d?)
         FactRow(label: s.driver, value: '${d.name} · ${d.phone}'),
       if (t.vehicle case final v?)

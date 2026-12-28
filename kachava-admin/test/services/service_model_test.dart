@@ -214,7 +214,7 @@ void main() {
       expect(item.status, CatalogStatus.active);
       final json = item.toWriteJson();
       expect(json['priceUSD'], 85.5);
-      expect(json['capacity'], {'passengers': 6, 'luggage': 4});
+      expect(json['capacity'], {'passengers': 6, 'luggage': 4, 'carryOn': 0});
       expect(json['dietaryTags'], ['vegan']);
       expect(json['status'], 'ACTIVE');
       expect(json['image'], isNull);
