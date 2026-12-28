@@ -306,6 +306,27 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the package list is compact: two columns on a phone',
+      (tester) async {
+    await pumpPortal(tester,
+        api: FakeGuestApi(
+          stay: _stay('DIRECT_VPO', 'PACKAGE', entitlements: [
+            _entitlement('spa'),
+            _entitlement('pillow'),
+            _entitlement('trip1', included: 2),
+          ]),
+          catalog: fullCatalog(),
+        ));
+    await _closeWelcome(tester);
+    final spa = tester.getRect(find.byKey(const Key('included-spa')));
+    final pillow = tester.getRect(find.byKey(const Key('included-pillow')));
+    final trip = tester.getRect(find.byKey(const Key('included-trip1')));
+    expect(spa.top, pillow.top, reason: 'side by side');
+    expect(trip.top, greaterThan(spa.top), reason: 'the third wraps');
+    expect(spa.width, lessThan(pillow.left));
+    await unmount(tester);
+  });
+
   testWidgets('a requested trip of an included transfer reads scheduled',
       (tester) async {
     await pumpPortal(tester,

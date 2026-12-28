@@ -46,11 +46,22 @@ class IncludedSection extends StatelessWidget {
       children: [
         KlLabel(stay.isPackage ? l10n.yourPackage : l10n.includedInYourStay),
         const SizedBox(height: 8),
-        ...rows,
+        _twoColumns(rows),
         const Divider(height: 1, color: KachavaColors.lineStrong),
       ],
     );
   }
+
+  /// Compact: two items per line, so a long package stays short.
+  static Widget _twoColumns(List<Widget> rows) => LayoutBuilder(
+        builder: (context, box) {
+          const gap = 16.0;
+          final width = (box.maxWidth - gap) / 2;
+          return Wrap(spacing: gap, children: [
+            for (final row in rows) SizedBox(width: width, child: row),
+          ]);
+        },
+      );
 
   CatalogService? _serviceOf(String id) {
     for (final s in controller.catalog) {
@@ -137,25 +148,25 @@ class IncludedSection extends StatelessWidget {
       key: Key('included-${included.serviceId}'),
       onTap: () => _open(context, included),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: KachavaColors.line)),
         ),
-        child: Row(children: [
-          Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l10n.eitherOf(labels), style: KachavaTheme.display(17)),
-              if (detail.isNotEmpty)
-                Text(detail,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        color: KachavaColors.muted,
-                        fontFeatures: KachavaTheme.tabular)),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          _status(included),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l10n.eitherOf(labels),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: KachavaTheme.display(15)),
+          Wrap(spacing: 6, children: [
+            if (detail.isNotEmpty)
+              Text(detail,
+                  style: const TextStyle(
+                      fontSize: 13,
+                      color: KachavaColors.muted,
+                      fontFeatures: KachavaTheme.tabular)),
+            _status(included),
+          ]),
         ]),
       ),
     );
@@ -171,6 +182,6 @@ class IncludedSection extends StatelessWidget {
     };
     return Text(label,
         key: Key('included-status-${included.serviceId}'),
-        style: TextStyle(fontSize: 14, color: color));
+        style: TextStyle(fontSize: 13, color: color));
   }
 }
