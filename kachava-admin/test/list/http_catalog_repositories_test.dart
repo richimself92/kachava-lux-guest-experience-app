@@ -360,6 +360,7 @@ void main() {
         'durationMinutes': null,
         'offeredWhen': 'BEFORE_ARRIVAL',
         'maxBookingsPerSlot': null,
+        'autoConfirm': false,
       });
       expect(body['guestForm'], {
         'date': true,

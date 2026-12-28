@@ -31,6 +31,7 @@ void main() {
           'availability.maxGuests',
           'availability.timeSlots',
           'availability.maxBookingsPerSlot',
+          'availability.autoConfirm',
           ServiceFormField.items,
         ]);
         expect(serviceFormLayout(kind).more,
