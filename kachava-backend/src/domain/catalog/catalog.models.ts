@@ -117,6 +117,8 @@ export interface ServiceAvailability {
   offeredWhen: OfferedWhen | null;
   /** Villas served in the same date and time slot (e.g. two chefs = 2); absent/null = no limit. */
   maxBookingsPerSlot?: number | null;
+  /** Guest bookings are confirmed at once when their slot is free (e.g. breakfast); absent = staff confirm. */
+  autoConfirm?: boolean;
 }
 
 export interface ServiceGuestInfo {

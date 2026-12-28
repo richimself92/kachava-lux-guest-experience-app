@@ -148,8 +148,21 @@ export class GuestBookingService {
       event: 'GUEST_REQUEST',
       targetRef: { type: 'BOOKING', id: booking.bookingId },
     }), guard);
-    await this.taskAutomation.forBooking(stay, created, service, guestActor(stay));
-    return created;
+    const saved = await this.confirmIfAutomatic(stay, service, created);
+    await this.taskAutomation.forBooking(stay, saved, service, guestActor(stay));
+    return saved;
+  }
+
+  /** A service that confirms automatically (`availability.autoConfirm`) confirms the booking at once. */
+  private async confirmIfAutomatic(
+    stay: StayAggregate,
+    service: CatalogService,
+    booking: ExperienceBooking,
+  ): Promise<ExperienceBooking> {
+    if (!service.availability.autoConfirm) return booking;
+    const at = new Date().toISOString();
+    await this.stayRepo.transitionServiceRequest(stay.stayId, { kind: 'BOOKING', id: booking.bookingId }, { action: 'CONFIRM', at });
+    return { ...booking, status: 'CONFIRMED', updatedAt: at };
   }
 
   /** One option, several (one dish per guest) or none (the service itself). */

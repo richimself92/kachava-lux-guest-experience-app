@@ -77,6 +77,26 @@ describe('Breakfast: dishes per guest and villas per time slot', () => {
     expect(nextMorning.status).toBe(201);
   });
 
+  it('test_autoConfirm_confirmsTheBookingAtOnce_inTheGuestViewAndTheInbox', async () => {
+    const patch = await request(t.server()).patch(`${ADMIN}/services/${serviceId}`).set(admin)
+      .send({ availability: { autoConfirm: true } });
+    expect(patch.status).toBe(200);
+    expect(patch.body.data.availability.autoConfirm).toBe(true);
+
+    const res = await book(0);
+    const inbox = await request(t.server()).get(`${ADMIN}/requests?usageType=BOOKING`).set(admin);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.status).toBe('CONFIRMED');
+    expect(inbox.body.data[0].status).toBe('CONFIRMED');
+  });
+
+  it('test_withoutAutoConfirm_theBookingWaitsForStaff', async () => {
+    const res = await book(0);
+
+    expect(res.body.data.status).toBe('REQUESTED');
+  });
+
   it('test_aThirdVilla_inAFullTimeSlot_is422_andAnotherTimeStillWorks', async () => {
     expect((await book(0)).status).toBe(201);
     expect((await book(1)).status).toBe(201);
