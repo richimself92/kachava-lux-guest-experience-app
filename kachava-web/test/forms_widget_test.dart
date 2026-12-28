@@ -399,7 +399,7 @@ void main() {
           ],
         ),
       ])
-        ..fullSlots['2026-11-03'] = ['08:00'];
+        ..fullSlots['2026-11-04'] = ['08:00'];
       final c = await _controller(api);
       await _open(
           tester,
@@ -431,7 +431,7 @@ void main() {
           .first);
       expect(plusBenedict.onPressed, isNull, reason: 'one dish per guest');
       await _primary(tester);
-      await _pickDay(tester, const Key('booking-date'), '3');
+      await _pickDay(tester, const Key('booking-date'), '4');
       await tester.pumpAndSettle();
       final eight =
           tester.widget<ChoiceChip>(find.byKey(const Key('slot-08:00')));

@@ -281,7 +281,8 @@ DayRange bookingDayRange(DateTime today,
 DayRange tripDayRange(TripType type, DateTime today,
     {DateTime? checkIn, DateTime? checkOut}) {
   if (checkIn == null || checkOut == null) {
-    return DayRange(today, DateTime.utc(today.year + 1, today.month, today.day));
+    return DayRange(
+        today, DateTime.utc(today.year + 1, today.month, today.day));
   }
   return switch (type) {
     TripType.arrival => DayRange(checkIn, checkIn),
@@ -309,10 +310,40 @@ class StayDayChoice {
 /// Longest stay listed day by day; longer ranges keep the calendar.
 const int maxListedStayDays = 31;
 
-/// Each day of [stay] with whether [s] can be booked on it; empty when the
-/// range is too long to list (no stay dates).
+/// Check-in and check-out days and the resort's `HH:mm` times: a booking
+/// starts no earlier than check-in on the arrival day and before check-out on
+/// the departure day (early arrivals are booked by the Resort Host).
+class StayHours {
+  const StayHours(
+      {this.checkIn, this.checkOut, this.checkInTime, this.checkOutTime});
+  final DateTime? checkIn;
+  final DateTime? checkOut;
+  final String? checkInTime;
+  final String? checkOutTime;
+
+  bool allows(DateTime day, String start) {
+    final from = checkInTime, until = checkOutTime;
+    if (from != null && day == checkIn && start.compareTo(from) < 0) {
+      return false;
+    }
+    return !(until != null && day == checkOut && start.compareTo(until) >= 0);
+  }
+
+  /// The [slots] a booking on [day] may use.
+  List<TimeSlot> slots(List<TimeSlot> slots, DateTime? day) => day == null
+      ? slots
+      : [
+          for (final s in slots)
+            if (allows(day, s.start)) s
+        ];
+}
+
+/// Each day of [stay] with whether [s] can be booked on it (a day whose time
+/// slots all fall outside [hours] is not); empty when the range is too long
+/// to list (no stay dates).
 List<StayDayChoice> stayDayChoices(
-    CatalogService s, DayRange stay, DateTime nowWall) {
+    CatalogService s, DayRange stay, DateTime nowWall,
+    {StayHours hours = const StayHours()}) {
   final count = stay.last.difference(stay.first).inDays + 1;
   if (count > maxListedStayDays) return const [];
   const spec = [BookingFieldSpec(BookingField.date)];
@@ -323,10 +354,16 @@ List<StayDayChoice> stayDayChoices(
       ])
         StayDayChoice(day,
             bookable: validateBooking(
-                    BookingDraft()..day = day, spec, s, nowWall,
-                    stay: stay)
-                .isEmpty),
+                        BookingDraft()..day = day, spec, s, nowWall,
+                        stay: stay)
+                    .isEmpty &&
+                _hasSlotLeft(s, day, hours)),
   ];
+}
+
+bool _hasSlotLeft(CatalogService s, DateTime day, StayHours hours) {
+  final slots = s.availability.timeSlots;
+  return slots.isEmpty || hours.slots(slots, day).isNotEmpty;
 }
 
 /// Up to 4 fields fit one page; more become a wizard of <= 3 per page.

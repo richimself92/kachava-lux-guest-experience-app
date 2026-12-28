@@ -61,7 +61,7 @@ async function seedStay(fake: FakeFirestore) {
     booking: new GuestBookingService(repo, services, items, helper, new TaskAutomation(
       new FirestoreTaskRepository(db), new FirestoreSettingsRepository(db), new SystemClock(),
       new FirestoreServiceRequestRepository(db), repo,
-    ), new BookingSlotCapacity(new FirestoreServiceRequestRepository(db), services)),
+    ), new BookingSlotCapacity(new FirestoreServiceRequestRepository(db), services), new FirestoreSettingsRepository(db)),
   };
 }
 
