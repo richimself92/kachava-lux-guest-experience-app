@@ -29,21 +29,28 @@ String taskName(L10n l10n, JourneyTask task) {
 String taskTitle(L10n l10n, JourneyTask task) => taskName(l10n, task);
 
 /// One-line summary for a done task, e.g. "Thu Nov 6 · 2:10 PM · AA 1482".
+/// "Received · Tue Nov 3 · 2:30 PM · AA 1482": the request's status, with the
+/// same words as My requests, then what was asked.
 String taskSummary(L10n l10n, JourneyTask task) {
   if (task.ownArrangement) return l10n.ownTransport;
   final r = task.doneBy;
   if (r == null) return '';
   final trip = r.trip;
-  if (trip != null) {
-    return [
-      if (r.day != null) l10n.dayDate(r.day!),
-      if (r.time.isNotEmpty) l10n.time(r.time),
-      if (trip.flightNumber.isNotEmpty) trip.flightNumber,
-    ].join(' · ');
-  }
-  return [requestName(l10n, r), if (r.day != null) l10n.date(r.day!)]
-      .join(' · ');
+  final details = trip != null
+      ? [
+          if (r.day != null) l10n.dayDate(r.day!),
+          if (r.time.isNotEmpty) l10n.time(r.time),
+          if (trip.flightNumber.isNotEmpty) trip.flightNumber,
+        ]
+      : [requestName(l10n, r), if (r.day != null) l10n.date(r.day!)];
+  return [l10n.status(r.status), ...details].join(' · ');
 }
+
+/// A task done by a request still waiting for the Resort Host.
+bool awaitsConfirmation(JourneyTask task) => switch (task.doneBy?.status) {
+      RequestStatus.received || RequestStatus.arranging => true,
+      _ => false,
+    };
 
 String requestName(L10n l10n, GuestRequest r) {
   final name = l10n.text(r.name);

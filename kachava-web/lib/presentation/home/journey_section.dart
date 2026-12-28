@@ -148,6 +148,8 @@ class _JourneySectionState extends State<JourneySection> {
           : '',
     };
     final stateWord = switch (task.state) {
+      TaskState.done when task.doneBy != null =>
+        l10n.status(task.doneBy!.status),
       TaskState.done => l10n.done,
       TaskState.draft => l10n.draft,
       TaskState.skipped => l10n.skipped,
@@ -205,6 +207,8 @@ class _TaskStateIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     const size = 26.0;
     return switch (task.state) {
+      TaskState.done when awaitsConfirmation(task) =>
+        const Icon(Icons.schedule, color: KachavaColors.primary, size: size),
       TaskState.done =>
         const Icon(Icons.check_circle, color: KachavaColors.okText, size: size),
       TaskState.draft =>

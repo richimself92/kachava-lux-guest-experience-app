@@ -104,9 +104,31 @@ void main() {
       (tester) async {
     final api = _api()..tripsJson = [tripJson('t1')];
     await pumpPortal(tester, api: api);
-    expect(find.text('Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget);
+    expect(
+        find.text('Received · Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget,
+        reason: 'the same status word as My requests');
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('task-1.1')),
+            matching: find.byIcon(Icons.check_circle)),
+        findsNothing,
+        reason: 'no done tick while the Resort Host has not confirmed');
     expect(find.text('1 of 4'), findsOneWidget);
     expect(find.text('Next: Preferences'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a confirmed request shows Confirmed with the done tick',
+      (tester) async {
+    final api = _api()..tripsJson = [tripJson('t1', status: 'CONFIRMED')];
+    await pumpPortal(tester, api: api);
+    expect(
+        find.text('Confirmed · Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('task-1.1')),
+            matching: find.byIcon(Icons.check_circle)),
+        findsOneWidget);
     await unmount(tester);
   });
 
