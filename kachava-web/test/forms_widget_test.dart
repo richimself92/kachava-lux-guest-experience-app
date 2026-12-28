@@ -1165,6 +1165,67 @@ void main() {
       expect((body['flight'] as Map)['domestic'], isTrue);
     });
 
+    testWidgets('flight & transfer offers every airport; Tulum books its own',
+        (tester) async {
+      final tulum = serviceJson(
+        id: 'trip2',
+        section: 'TRANSPORTATION',
+        usageType: 'TRIP',
+        kind: 'TRANSPORT',
+        offeredWhen: 'BOTH',
+        nameEn: 'Tulum transfer',
+        airportCodes: const ['TQO'],
+        items: [
+          itemJson('van',
+              nameEn: 'Van',
+              price: 70,
+              capacity: const {'passengers': 9, 'luggage': 9}),
+        ],
+      );
+      final api = FakeGuestApi(stay: {
+        ...stayJson(),
+        'transferOptions': {
+          'airports': [
+            {'code': 'CUN', 'name': 'Cancún', 'departureBufferHours': 3},
+            {'code': 'TQO', 'name': 'Tulum', 'departureBufferHours': 3},
+          ],
+          'pickupWindow': {'start': '04:00', 'end': '22:00'},
+        },
+      }, catalog: [
+        ...fullCatalog(),
+        tulum
+      ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              alternatives: [_svc(c, 'trip1'), _svc(c, 'trip2')],
+              title: '3.1 Departure transfer',
+              presetType: TripType.departure));
+      await _pickDay(tester, const Key('trip-date'), '8');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:00 PM');
+      await _primary(tester);
+      await tester.tap(find.byKey(const Key('trip-airport')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancún (CUN)').last, findsOneWidget);
+      await tester.tap(find.text('Tulum (TQO)').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 2');
+      await _primary(tester);
+      expect(find.byKey(const Key('vehicle-suv')), findsNothing);
+      await tester.tap(find.byKey(const Key('vehicle-van')));
+      await tester.pump();
+      await _primary(tester);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['serviceId'], 'trip2');
+      expect(body['airportCode'], 'TQO');
+      expect(body['itemId'], 'van');
+    });
+
     testWidgets('"I arrange my own" completes 1.1 on the stay, without a trip',
         (tester) async {
       final (api, c) = await openTrip(tester);

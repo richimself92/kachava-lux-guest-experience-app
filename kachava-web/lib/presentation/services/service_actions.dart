@@ -60,12 +60,14 @@ Future<void> openCoreTask(
     CoreTask.flight => TripWizard(
         controller: c,
         service: task.services.first,
+        alternatives: task.services,
         title: title,
         presetType: TripType.arrival,
         core: CoreTask.flight),
     CoreTask.departure => TripWizard(
         controller: c,
         service: task.services.first,
+        alternatives: task.services,
         title: title,
         presetType: TripType.departure,
         core: CoreTask.departure),
