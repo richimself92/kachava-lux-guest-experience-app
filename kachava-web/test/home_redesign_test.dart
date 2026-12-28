@@ -243,8 +243,12 @@ void main() {
                 checkOut: '2026-11-08',
                 ratePlan: 'VPO')));
     final panel = find.byKey(const Key('villa-summary'));
+    expect(
+        find.descendant(
+            of: panel, matching: find.textContaining('Casa Ceiba')),
+        findsNothing,
+        reason: 'the villa assigned can change: guests see only its category');
     for (final text in [
-      'Casa Ceiba',
       'Private 3-Bedroom Villa',
       'VPO Package',
       '5 nights',
