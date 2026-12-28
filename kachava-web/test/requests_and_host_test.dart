@@ -28,6 +28,26 @@ const Map<String, Object> _openThread = {
 };
 
 void main() {
+  testWidgets('a request the resort confirms tells the guest in a toast',
+      (tester) async {
+    final booking = bookingJson('bk1', 'spa');
+    final api = FakeGuestApi(
+        stay: stayJson(
+            checkIn: '2026-11-03', checkOut: '2026-11-08', bookings: [booking]),
+        catalog: fullCatalog());
+    await pumpPortal(tester, api: api);
+    expect(find.text('Svc spa · Confirmed'), findsNothing);
+
+    api.stayJsonValue =
+        stayJson(checkIn: '2026-11-03', checkOut: '2026-11-08', bookings: [
+      {...booking, 'status': 'CONFIRMED'}
+    ]);
+    await tester.tap(find.byKey(const Key('guest-refresh-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Svc spa · Confirmed'), findsOneWidget);
+    await unmount(tester);
+  });
+
   group('My requests', () {
     testWidgets('empty: one line + Browse services', (tester) async {
       await pumpPortal(tester, api: FakeGuestApi(catalog: fullCatalog()));

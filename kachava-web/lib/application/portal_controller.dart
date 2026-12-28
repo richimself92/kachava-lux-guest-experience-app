@@ -190,7 +190,27 @@ class PortalController extends ChangeNotifier {
         _reconnecting = true;
     }
     if (results[2] case ApiOk<List<GuestTrip>>(:final value)) _trips = value;
+    _noteStatusChanges();
     notifyListeners();
+  }
+
+  /// Statuses seen at the last refresh; null before the first load.
+  Map<String, RequestStatus>? _seenStatuses;
+  final List<GuestRequest> _statusNews = [];
+
+  void _noteStatusChanges() {
+    if (_stay == null) return;
+    final now = requests;
+    final seen = _seenStatuses;
+    if (seen != null) _statusNews.addAll(statusChanges(seen, now));
+    _seenStatuses = {for (final r in now) r.id: r.status};
+  }
+
+  /// Requests the resort moved since the guest last looked, once each.
+  List<GuestRequest> takeStatusNews() {
+    final news = List.of(_statusNews);
+    _statusNews.clear();
+    return news;
   }
 
   void _expire() {

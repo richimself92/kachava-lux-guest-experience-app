@@ -296,3 +296,15 @@ DateTime? _parseDay(String iso) {
   final d = DateTime.tryParse(iso.substring(0, 10));
   return d == null ? null : DateTime.utc(d.year, d.month, d.day);
 }
+
+/// Requests whose status moved since [before] (status by id): what the
+/// guest is told ("<service> · Confirmed"). New requests and the
+/// guest's own cancellations are not news.
+List<GuestRequest> statusChanges(
+        Map<String, RequestStatus> before, List<GuestRequest> now) =>
+    [
+      for (final r in now)
+        if (before[r.id] case final was?
+            when was != r.status && r.reason != guestCancellationReason)
+          r
+    ];

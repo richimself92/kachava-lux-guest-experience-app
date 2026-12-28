@@ -81,6 +81,31 @@ class _PortalShellState extends State<PortalShell> {
 
   PortalController get _c => widget.controller;
 
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_tellStatusNews);
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_tellStatusNews);
+    super.dispose();
+  }
+
+  /// "<service> · Confirmed" when the resort moves a request (the latest one).
+  void _tellStatusNews() {
+    final news = _c.takeStatusNews();
+    if (news.isEmpty) return;
+    final r = news.last, l10n = _c.l10n;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        showPortalToast(
+            context, '${requestName(l10n, r)} · ${l10n.status(r.status)}');
+      }
+    });
+  }
+
   void _select(PortalTab tab) {
     setState(() {
       _tab = tab;
