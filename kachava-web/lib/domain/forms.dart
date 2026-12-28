@@ -275,6 +275,28 @@ DayRange bookingDayRange(DateTime today,
   return DayRange(first, last.isBefore(first) ? first : last);
 }
 
+/// The days a trip may be on: an arrival lands on the check-in day, a
+/// departure leaves on the check-out day, a local trip is any day of the stay
+/// from today. Without stay dates: from today for a year.
+DayRange tripDayRange(TripType type, DateTime today,
+    {DateTime? checkIn, DateTime? checkOut}) {
+  if (checkIn == null || checkOut == null) {
+    return DayRange(today, DateTime.utc(today.year + 1, today.month, today.day));
+  }
+  return switch (type) {
+    TripType.arrival => DayRange(checkIn, checkIn),
+    TripType.departure => DayRange(checkOut, checkOut),
+    TripType.local =>
+      bookingDayRange(today, checkIn: checkIn, checkOut: checkOut),
+  };
+}
+
+/// Airport transfers offer arrival and departure; other transport, local trips.
+List<TripType> tripTypesFor(CatalogService service) =>
+    service.airportCodes.isNotEmpty
+        ? const [TripType.arrival, TripType.departure]
+        : const [TripType.local];
+
 /// One day of the stay a booking may be placed on.
 class StayDayChoice {
   const StayDayChoice(this.day, {required this.bookable});

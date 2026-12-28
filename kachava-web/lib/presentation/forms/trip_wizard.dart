@@ -92,6 +92,7 @@ class _TripWizardState extends State<TripWizard> {
     if (_d.airport == null && _service.airportCodes.length == 1) {
       _d.airport = _service.airportCodes.single;
     }
+    _fitDay();
     if (saved == null) {
       _d.passengers = (widget.controller.stay?.guestsCount ?? 1).clamp(1, 100);
     }
@@ -122,7 +123,27 @@ class _TripWizardState extends State<TripWizard> {
   void _changeType(TripType type) {
     _sync();
     final old = _d.toJson();
-    setState(() => _d = TripDraft.fromJson(type, old));
+    setState(() => _d = TripDraft.fromJson(type, old)..day = null);
+    _fitDay();
+  }
+
+  /// The days this trip may be on (arrival: check-in day; departure:
+  /// check-out day; local: the stay).
+  DayRange get _days {
+    final stay = widget.controller.stay;
+    return tripDayRange(_d.type, widget.controller.clock.today(),
+        checkIn: stay?.checkIn, checkOut: stay?.checkOut);
+  }
+
+  /// A one-day trip (arrival, departure) takes that day; a saved day outside
+  /// the stay is cleared.
+  void _fitDay() {
+    final days = _days;
+    if (days.first == days.last) {
+      _d.day = days.first;
+    } else if (_d.day != null && !days.contains(_d.day!)) {
+      _d.day = null;
+    }
   }
 
   Map<String, FormIssue> get _issues =>
@@ -252,11 +273,8 @@ class _TripWizardState extends State<TripWizard> {
 
   List<Widget> _when() {
     final l10n = widget.controller.l10n;
-    final today = widget.controller.clock.today();
-    final types = [
-      if (_airportService) ...[TripType.arrival, TripType.departure],
-      TripType.local
-    ];
+    final types = tripTypesFor(_service);
+    final days = _days;
     final cover = _service.cover;
     return [
       // The transfer's own photo (admin catalog cover) sets the scene.
@@ -295,8 +313,8 @@ class _TripWizardState extends State<TripWizard> {
           fieldKey: const Key('trip-date'),
           l10n: l10n,
           value: _d.day,
-          first: today,
-          last: today.add(const Duration(days: 365)),
+          first: days.first,
+          last: days.last,
           onChanged: (d) => setState(() => _d.day = d),
         ),
       ),

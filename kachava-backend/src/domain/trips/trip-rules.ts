@@ -1,7 +1,7 @@
 import { CatalogService } from '../catalog/catalog.models';
 import { BusinessRuleError, SettingsRequiredError } from '../domain-errors';
 import { AirportSetting, ResortSettings } from '../models/resort-config.models';
-import { resortWallTime } from '../time/zoned-time';
+import { resortDate, resortWallTime } from '../time/zoned-time';
 import { isAirportTrip, Trip, TripFlight, TripType, UNCONFIRMED_TRIP_STATUSES } from './trip.models';
 
 const MS_PER_HOUR = 3_600_000;
@@ -147,4 +147,29 @@ function sameFlight(a: TripFlight | null, b: TripFlight | null): boolean {
 
 export function flightChanged(previous: Trip, next: Trip): boolean {
   return !sameFlight(previous.flight, next.flight);
+}
+
+/**
+ * A guest's trip follows the stay: an arrival flight lands on the check-in day, a departure flight
+ * leaves on the check-out day, a local trip falls within the stay (resort wall dates). Stays
+ * without dates are not checked.
+ */
+export function assertTripWithinStay(
+  type: TripType,
+  atIso: string,
+  stay: { checkInDate?: string; checkOutDate?: string },
+  timeZone: string | null,
+): void {
+  const { checkInDate: from, checkOutDate: to } = stay;
+  if (!from || !to) return;
+  const day = resortDate(new Date(atIso), timeZone);
+  if (type === 'ARRIVAL' && day !== from) {
+    throw new BusinessRuleError(`Arrival transfers must land on your check-in day (${from})`);
+  }
+  if (type === 'DEPARTURE' && day !== to) {
+    throw new BusinessRuleError(`Departure transfers must leave on your check-out day (${to})`);
+  }
+  if (type === 'LOCAL' && (day < from || day > to)) {
+    throw new BusinessRuleError(`Local trips must be between ${from} and ${to}`);
+  }
 }

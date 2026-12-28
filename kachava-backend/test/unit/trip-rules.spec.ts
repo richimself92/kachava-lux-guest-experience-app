@@ -3,6 +3,7 @@ import { ResortSettings, unconfiguredSettings } from '../../src/domain/models/re
 import {
   assertGuestLeadTime,
   assertGuestPickupChoice,
+  assertTripWithinStay,
   assertServiceServesAirport,
   capacityProblems,
   flightChanged,
@@ -276,5 +277,40 @@ describe('toGuestTransferOptions', () => {
       domesticSavingHours: 1,
       pickupWindow: { start: '04:00', end: '22:00' },
     });
+  });
+});
+
+describe('assertTripWithinStay (guest trips follow the stay dates)', () => {
+  const stay = { checkInDate: '2026-12-30', checkOutDate: '2027-01-03' };
+  const tz = 'America/Cancun';
+
+  it('accepts an arrival flight landing on the check-in day', () => {
+    expect(() => assertTripWithinStay('ARRIVAL', '2026-12-30T19:00:00.000Z', stay, tz)).not.toThrow();
+  });
+
+  it('rejects an arrival flight landing on another day', () => {
+    expect(() => assertTripWithinStay('ARRIVAL', '2026-12-28T19:00:00.000Z', stay, tz))
+      .toThrow('Arrival transfers must land on your check-in day (2026-12-30)');
+  });
+
+  it('reads the day in the resort time zone (late flights)', () => {
+    expect(() => assertTripWithinStay('ARRIVAL', '2026-12-31T03:30:00.000Z', stay, tz)).not.toThrow();
+  });
+
+  it('accepts a departure flight on the check-out day and rejects one before it', () => {
+    expect(() => assertTripWithinStay('DEPARTURE', '2027-01-03T20:00:00.000Z', stay, tz)).not.toThrow();
+    expect(() => assertTripWithinStay('DEPARTURE', '2027-01-02T20:00:00.000Z', stay, tz))
+      .toThrow('Departure transfers must leave on your check-out day (2027-01-03)');
+  });
+
+  it('accepts a local trip during the stay and rejects one after it', () => {
+    expect(() => assertTripWithinStay('LOCAL', '2027-01-01T16:00:00.000Z', stay, tz)).not.toThrow();
+    expect(() => assertTripWithinStay('LOCAL', '2027-01-05T16:00:00.000Z', stay, tz))
+      .toThrow('Local trips must be between 2026-12-30 and 2027-01-03');
+  });
+
+  it('skips the check when the stay has no dates', () => {
+    expect(() => assertTripWithinStay('ARRIVAL', '2026-12-28T19:00:00.000Z', { checkInDate: '', checkOutDate: '' }, tz))
+      .not.toThrow();
   });
 });
