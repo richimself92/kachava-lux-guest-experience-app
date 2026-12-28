@@ -1,6 +1,7 @@
 import 'catalog.dart';
 import 'forms.dart' show dateToConfirm;
 import 'resort_clock.dart';
+import 'room_choices.dart' show roomLabelOf;
 import 'stay.dart';
 import 'trip.dart';
 
@@ -230,7 +231,10 @@ GuestRequest _bookingRequest(GuestBooking b, CatalogService? service) {
     section: b.section,
     name: b.snapshot.serviceName.isEmpty
         ? LocalizedText(en: b.title, es: b.title)
-        : _join(b.snapshot.serviceName, _chosenItem(b, service)),
+        : _join(
+            _join(b.snapshot.serviceName,
+                service == null ? null : roomLabelOf(b, service)),
+            _chosenItem(b, service)),
     day: _parseDay(b.scheduledDate),
     time: b.scheduledTimeSlot,
     people: b.usageType == UsageType.preference ? 0 : b.partySize,

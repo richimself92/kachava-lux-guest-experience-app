@@ -152,6 +152,7 @@ class GuestBooking {
     this.cancellationReason = '',
     this.createdAt,
     this.updatedAt,
+    this.answers = const {},
   });
 
   /// The only status in which the guest may cancel or change it.
@@ -176,12 +177,16 @@ class GuestBooking {
       cancellationReason: asString(json['cancellationReason']),
       createdAt: asDateTime(json['createdAt']),
       updatedAt: asDateTime(json['updatedAt']),
+      answers: asJson(json['answers']),
     );
   }
 
   final String id;
   final String serviceId;
   final String? itemId;
+
+  /// The guest's own answers to the service questions (e.g. the bedroom).
+  final Map<String, Object?> answers;
   final String section;
   final UsageType usageType;
   final ServiceSnapshot snapshot;

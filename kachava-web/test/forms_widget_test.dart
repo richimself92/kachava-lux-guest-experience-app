@@ -10,6 +10,8 @@ import 'package:kachava_guest_portal/domain/trip.dart';
 import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/presentation/common/widgets.dart';
 import 'package:kachava_guest_portal/presentation/forms/booking_form.dart';
+import 'package:kachava_guest_portal/presentation/forms/form_scaffold.dart'
+    show ChoiceCard;
 import 'package:kachava_guest_portal/presentation/forms/order_form.dart';
 import 'package:kachava_guest_portal/presentation/forms/preference_forms.dart';
 import 'package:kachava_guest_portal/presentation/forms/trip_wizard.dart';
@@ -746,14 +748,17 @@ void main() {
       expect(find.text('Choice saved'), findsOneWidget);
     });
 
-    testWidgets('changing only the bedroom re-books the saved pillow',
+    testWidgets('pillows per bedroom: both types in every bedroom',
         (tester) async {
       final api = FakeGuestApi(stay: {
         ...stayJson(checkIn: '2026-11-03', bookings: [
-          bookingJson('b-soft', 'pillow',
-              usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+          {
+            ...bookingJson('b-soft', 'pillow',
+                usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+            'answers': {'bedroom': 'room-1'},
+          },
         ]),
-        'villa': {'bedrooms': 3},
+        'villa': {'bedrooms': 2},
       }, catalog: [
         {
           ...fullCatalog().firstWhere((s) => s['id'] == 'pillow'),
@@ -762,15 +767,21 @@ void main() {
               'id': 'bedroom',
               'type': 'CHOICE',
               'required': true,
-              'label': {'en': 'Select the bedroom', 'es': 'Habitación'},
+              'label': {'en': 'Bedroom', 'es': 'Recámara'},
               'options': [
                 {
                   'id': 'room-1',
-                  'label': {'en': 'Room 1', 'es': 'Room 1'}
+                  'label': {'en': 'Room 1', 'es': 'Recámara 1'}
                 },
                 {
                   'id': 'room-2',
-                  'label': {'en': 'Room 2', 'es': 'Room 2'}
+                  'label': {'en': 'Room 2', 'es': 'Recámara 2'},
+                  'minVillaBedrooms': 2
+                },
+                {
+                  'id': 'room-3',
+                  'label': {'en': 'Room 3', 'es': 'Recámara 3'},
+                  'minVillaBedrooms': 3
                 },
               ],
             },
@@ -782,14 +793,33 @@ void main() {
           tester,
           PreferenceForm(
               controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
-      await tester.tap(find.byKey(const Key('choice-soft-bedroom-room-2')));
+      expect(find.text('Room 1'), findsOneWidget);
+      expect(find.text('Room 2'), findsOneWidget);
+      expect(find.text('Room 3'), findsNothing, reason: '2 bedrooms');
+      expect(find.text('Soft'), findsNWidgets(2), reason: 'every bedroom');
+      expect(find.text('Firm'), findsNWidgets(2));
+      Finder card(String room, String item) =>
+          find.byKey(Key('room-$room-$item'));
+      expect(tester.widget<ChoiceCard>(card('room-1', 'soft')).selected, isTrue,
+          reason: 'the saved pillow of Room 1');
+      await tester.tap(card('room-1', 'firm'));
+      await tester.pump();
+      await tester.ensureVisible(card('room-2', 'firm'));
+      await tester.tap(card('room-2', 'firm'));
+      await tester.pump();
+      expect(tester.widget<ChoiceCard>(card('room-1', 'firm')).selected, isTrue,
+          reason: 'a bedroom keeps its own choice');
+      await tester.ensureVisible(card('room-1', 'soft'));
+      await tester.tap(card('room-1', 'soft'));
       await tester.pump();
       await _primary(tester);
-      expect(api.writes.map((w) => w.$1), ['booking', 'cancelBooking']);
-      expect((api.writes.first.$2! as Map)['metadata'], {
-        'answers': {'bedroom': 'room-2'}
-      });
-      expect(api.writes.last.$2, 'b-soft');
+      final booked = [
+        for (final w in api.writes.where((w) => w.$1 == 'booking'))
+          '${(w.$2! as Map)['itemId']} '
+              '${((w.$2! as Map)['metadata'] as Map)['answers']}'
+      ];
+      expect(booked, ['firm {bedroom: room-1}', 'firm {bedroom: room-2}']);
+      expect(api.writes.last, ('cancelBooking', 'b-soft'));
     });
 
     Future<void> chooseDiet(WidgetTester tester, String label) async {

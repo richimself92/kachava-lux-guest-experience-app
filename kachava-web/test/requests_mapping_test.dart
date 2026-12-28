@@ -21,10 +21,57 @@ void main() {
     final stay = GuestStay.fromJson('g', {
       ...stayJson(bookings: [bookingJson('b1', 'tour', party: 2, slot: '')]),
     });
-    final r = composeRequests(stay: stay, trips: const [], catalog: [tour])
-        .single;
+    final r =
+        composeRequests(stay: stay, trips: const [], catalog: [tour]).single;
     expect(r.dateToConfirm, isTrue);
-    expect(requestWhen(const L10n(Lang.en), r), 'Date to be confirmed · 2 guests');
+    expect(
+        requestWhen(const L10n(Lang.en), r), 'Date to be confirmed · 2 guests');
+  });
+
+  test('a pillow chosen per bedroom is named bedroom → pillow', () {
+    final pillow = CatalogService.fromJson({
+      ...serviceJson(
+          id: 'pillow',
+          section: 'IN_VILLA',
+          usageType: 'PREFERENCE',
+          nameEn: 'Pillow menu',
+          items: [itemJson('soft', nameEn: 'Soft')]),
+      'questions': [
+        {
+          'id': 'bedroom',
+          'type': 'CHOICE',
+          'required': true,
+          'label': {'en': 'Bedroom', 'es': 'Recámara'},
+          'options': [
+            {
+              'id': 'room-2',
+              'label': {'en': 'Room 2', 'es': 'Recámara 2'}
+            },
+          ],
+        },
+      ],
+    });
+    final stay = GuestStay.fromJson('g', {
+      ...stayJson(bookings: [
+        {
+          ...bookingJson('p1', 'pillow',
+              usageType: 'PREFERENCE',
+              itemId: 'soft',
+              lines: [
+                {
+                  'itemId': 'soft',
+                  'name': {'en': 'Soft', 'es': 'Suave'},
+                  'quantity': 1,
+                }
+              ]),
+          'answers': {'bedroom': 'room-2'},
+        },
+      ]),
+    });
+    final r =
+        composeRequests(stay: stay, trips: const [], catalog: [pillow]).single;
+    expect(r.name.en, 'Svc pillow · Room 2 · Soft');
+    expect(r.name.es, 'Serv pillow · Recámara 2 · Suave');
   });
 
   group('status mapping (never raw enums)', () {
