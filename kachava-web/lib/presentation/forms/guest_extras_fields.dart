@@ -6,7 +6,6 @@ import '../../domain/forms.dart';
 import '../../domain/guest_extras.dart';
 import 'form_scaffold.dart';
 
-
 /// "Celebrating something?": one choice (including "Nothing this time"),
 /// then the date, who it is for and a note.
 class CelebrationFields extends StatelessWidget {
@@ -181,15 +180,16 @@ class PetsFields extends StatelessWidget {
                 child: Text(l10n.remove),
               ),
           ]),
-          Wrap(spacing: 8, children: [
-            for (final s in PetSpecies.offered)
-              ChoiceChip(
-                key: Key('pet-$i-${s.wire}'),
-                label: Text(l10n.petSpecies(s)),
-                selected: pet.species == s,
-                onSelected: (_) => update(() => pet.species = s),
-              ),
-          ]),
+          if (PetSpecies.offered.length > 1)
+            Wrap(spacing: 8, children: [
+              for (final s in PetSpecies.offered)
+                ChoiceChip(
+                  key: Key('pet-$i-${s.wire}'),
+                  label: Text(l10n.petSpecies(s)),
+                  selected: pet.species == s,
+                  onSelected: (_) => update(() => pet.species = s),
+                ),
+            ]),
           const SizedBox(height: 8),
           LabeledField(
             label: l10n.petName,

@@ -10,6 +10,8 @@ export type CelebrationType = (typeof CELEBRATION_TYPES)[number];
 
 export const PET_SPECIES = ['DOG', 'CAT', 'OTHER'] as const;
 export type PetSpecies = (typeof PET_SPECIES)[number];
+/** What a guest can declare: the resort accepts dogs only (CAT/OTHER stay readable on older stays). */
+export const GUEST_PET_SPECIES: readonly PetSpecies[] = ['DOG'];
 
 export interface GuestCelebration {
   type: CelebrationType;

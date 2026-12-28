@@ -61,9 +61,9 @@ enum PetSpecies {
   static PetSpecies parse(Object? raw) =>
       values.firstWhere((s) => s.wire == raw, orElse: () => dog);
 
-  /// What guests can pick: dogs and other pets (cats are not accepted);
-  /// [cat] stays only to read older answers.
-  static const List<PetSpecies> offered = [dog, other];
+  /// What guests can declare: the resort accepts dogs only; [cat] and
+  /// [other] stay only to read older answers.
+  static const List<PetSpecies> offered = [dog];
 }
 
 class PetDraft {

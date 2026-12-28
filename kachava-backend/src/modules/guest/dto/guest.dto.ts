@@ -32,7 +32,7 @@ import { PORTION_OZ_MAX, PORTION_OZ_MIN } from '../../../domain/catalog/item-rul
 import {
   CELEBRATION_TYPES,
   CelebrationType,
-  PET_SPECIES,
+  GUEST_PET_SPECIES,
   PetSpecies,
 } from '../../../domain/stays/guest-extras';
 
@@ -53,7 +53,7 @@ export class CelebrationDto {
 }
 
 export class PetDto {
-  @IsIn(PET_SPECIES)
+  @IsIn(GUEST_PET_SPECIES, { message: 'species must be DOG: the resort accepts dogs only' })
   species!: PetSpecies;
 
   @IsString() @MaxLength(SHORT_TEXT_MAX)

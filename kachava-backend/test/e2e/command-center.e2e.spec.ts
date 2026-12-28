@@ -203,6 +203,7 @@ describe('Command center operations (phases 6-8)', () => {
       const dog = { species: 'DOG', name: 'Luna', weightLbs: 12 };
 
       expect((await personalize({ pets: { travelling: true, pets: [dog, dog, dog] } })).status).toBe(422);
+      expect((await personalize({ pets: { travelling: true, pets: [{ ...dog, species: 'OTHER' }] } })).status).toBe(400);
       const saved = await personalize({
         celebration: { type: 'BIRTHDAY', date: '2026-12-02', honoree: 'Ana', note: 'Chocolate cake' },
         pets: { travelling: true, pets: [dog], note: '' },
