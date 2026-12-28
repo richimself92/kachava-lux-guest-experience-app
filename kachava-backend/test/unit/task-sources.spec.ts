@@ -43,6 +43,18 @@ describe('bookingTaskFor', () => {
     expect(task?.title).toContain('Prepare');
   });
 
+  it('test_preferenceChoice_taskTitleNamesTheGuestsAnswers', () => {
+    const service = serviceFixture({ kind: 'PREFERENCE', usageType: 'PREFERENCE', section: 'IN_VILLA' });
+    const choice = {
+      ...booking, bookingId: 'bk-pref', usageType: 'PREFERENCE' as const, title: 'Pillow menu · Contour',
+      metadata: { answers: { bedroom: 'room_2' }, answerSummary: 'Bedroom Guest Bedroom (Room 2)' },
+    };
+
+    const task = bookingTaskFor({ stay, booking: choice, service, schedule: SCHEDULE, actor: ACTOR, at: AT });
+
+    expect(task?.title).toBe('Prepare: Pillow menu · Contour · Bedroom Guest Bedroom (Room 2)');
+  });
+
   it('test_bookingRequiringConfirmation_createsAConfirmationTaskDueAtTheSlot', () => {
     const base = serviceFixture();
     const service = { ...base, operation: { ...base.operation, requiresConfirmation: true, responsibleStaffId: 'staff-9' } };

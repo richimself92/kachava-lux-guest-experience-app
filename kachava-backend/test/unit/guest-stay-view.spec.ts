@@ -87,6 +87,24 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
   });
 });
 
+describe('guest booking: the guest sees their own answers', () => {
+  it('test_aBooking_carriesTheAnswersToTheServiceQuestions_only', () => {
+    const [first] = populatedStayFixture().experienceBookings;
+    const booking = { ...first, metadata: { answers: { bedroom: 'room_2' }, answerSummary: 'Bedroom Room 2' } };
+
+    const view = toGuestBookingView(booking);
+
+    expect(view.answers).toEqual({ bedroom: 'room_2' });
+    expect(view).not.toHaveProperty('metadata');
+  });
+
+  it('test_aBookingWithoutAnswers_carriesAnEmptyMap', () => {
+    const [first] = populatedStayFixture().experienceBookings;
+
+    expect(toGuestBookingView({ ...first, metadata: {} }).answers).toEqual({});
+  });
+});
+
 describe('guest larder order lines: substitution answer and terms acceptance', () => {
   it('test_everyLineOfTheOrder_carriesTheAnswers', () => {
     const answers = { substitutionsAllowed: true, termsAcceptedAt: '2026-11-19T10:00:00.000Z' };
