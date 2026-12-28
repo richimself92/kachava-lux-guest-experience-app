@@ -57,6 +57,15 @@ describe('Guest trips (POST/GET /stays/:guestUuid/trips)', () => {
       expect(tooMany.status).toBe(422);
     });
 
+    it('test_guestArrival_keepsLargeSuitcasesAndCarryOnsApart', async () => {
+      const res = await post(arrivalBody(w.serviceId, { itemId: w.vanId, luggage: 2, carryOn: 3 }));
+      const none = await post(arrivalBody(w.serviceId, { itemId: w.vanId }));
+
+      expect(res.status).toBe(201);
+      expect(res.body.data).toMatchObject({ luggage: 2, carryOn: 3 });
+      expect(none.body.data.carryOn).toBe(0);
+    });
+
     it('test_guestDeparture_pickupIsFlightMinusAirportBuffer', async () => {
       const res = await post(arrivalBody(w.serviceId, {
         type: 'DEPARTURE', flight: { airline: 'Test Air', number: 'TA 9', scheduledAt: '2026-12-04T12:00:00-05:00' },

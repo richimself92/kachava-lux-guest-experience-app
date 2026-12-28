@@ -162,6 +162,29 @@ describe('capacityProblems (vehicle item capacity)', () => {
     ]);
   });
 
+  describe('carry-ons: two take the room of one large suitcase', () => {
+    const suburban = { vehicleCapacity: { passengers: 6, luggage: 4, carryOn: 4 } } as TripServiceSnapshot;
+
+    it('test_largeAndCarryOnsWithinTheRoom_fit', () => {
+      expect(capacityProblems(tripFixture({ snapshot: suburban, passengers: 6, luggage: 4, carryOn: 4 }))).toEqual([]);
+      expect(capacityProblems(tripFixture({ snapshot: suburban, passengers: 6, luggage: 6, carryOn: 0 }))).toEqual([]);
+      expect(capacityProblems(tripFixture({ snapshot: suburban, passengers: 6, luggage: 2, carryOn: 8 }))).toEqual([]);
+    });
+
+    it('test_moreBagsThanTheRoom_isRejected', () => {
+      expect(capacityProblems(tripFixture({ snapshot: suburban, passengers: 6, luggage: 4, carryOn: 5 }))).toEqual([
+        'luggage exceeds the vehicle capacity of 4 large + 4 carry-on',
+      ]);
+    });
+
+    it('test_carryOnsCountAgainstAVehicleWithLargeRoomOnly', () => {
+      expect(capacityProblems(tripFixture({ snapshot, passengers: 4, luggage: 2, carryOn: 2 }))).toEqual([]);
+      expect(capacityProblems(tripFixture({ snapshot, passengers: 4, luggage: 3, carryOn: 1 }))).toEqual([
+        'luggage exceeds the vehicle capacity of 3',
+      ]);
+    });
+  });
+
   it('test_noVehicleChosen_hasNoCapacityLimit', () => {
     expect(capacityProblems(tripFixture({ snapshot: null, passengers: 40 }))).toEqual([]);
   });

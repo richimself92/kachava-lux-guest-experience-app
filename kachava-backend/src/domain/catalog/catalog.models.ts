@@ -263,7 +263,10 @@ export interface CatalogService extends ServiceKindDetails, AuditTrail {
 
 export interface VehicleCapacity {
   passengers: number;
+  /** Large suitcases. */
   luggage: number;
+  /** Carry-ons besides the large suitcases (absent = none). */
+  carryOn?: number;
 }
 
 export interface CatalogItem extends AuditTrail {

@@ -1,4 +1,4 @@
-import { CatalogService } from '../catalog/catalog.models';
+import { CatalogService, VehicleCapacity } from '../catalog/catalog.models';
 import { BusinessRuleError, SettingsRequiredError } from '../domain-errors';
 import { AirportSetting, ResortSettings } from '../models/resort-config.models';
 import { resortDate, resortWallTime } from '../time/zoned-time';
@@ -94,8 +94,16 @@ export function capacityProblems(trip: Trip): string[] {
   if (!capacity) return [];
   return [
     ...(trip.passengers > capacity.passengers ? [`passengers exceed the vehicle capacity of ${capacity.passengers}`] : []),
-    ...(trip.luggage > capacity.luggage ? [`luggage exceeds the vehicle capacity of ${capacity.luggage}`] : []),
+    ...luggageProblems(trip, capacity),
   ];
+}
+
+/** Two carry-ons take the room of one large suitcase, in both directions. */
+function luggageProblems(trip: Trip, capacity: VehicleCapacity): string[] {
+  const room = 2 * capacity.luggage + (capacity.carryOn ?? 0);
+  if (2 * trip.luggage + (trip.carryOn ?? 0) <= room) return [];
+  const carryOn = capacity.carryOn ? ` large + ${capacity.carryOn} carry-on` : '';
+  return [`luggage exceeds the vehicle capacity of ${capacity.luggage}${carryOn}`];
 }
 
 function childSeatProblems(trip: Trip): string[] {
