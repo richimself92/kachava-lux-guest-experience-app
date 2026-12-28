@@ -130,6 +130,7 @@ class L10n {
   String get rules => _t('Rules', 'Reglas');
   String get actionOrder => _t('Order', 'Pedir');
   String get actionBook => _t('Book', 'Reservar');
+  String get actionRequest => _t('Request', 'Solicitar');
   String get actionChoose => _t('Choose', 'Elegir');
   String get actionPlanTrip => _t('Plan trip', 'Planear viaje');
   String get unavailable => _t('Not available', 'No disponible');

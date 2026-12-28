@@ -16,8 +16,11 @@ String serviceTitle(PortalController c, CatalogService service) =>
     c.l10n.text(service.name);
 
 /// Primary action label by usage type.
-String primaryLabel(L10n l10n, UsageType usage) => switch (usage) {
+/// A booking included with every stay (e.g. the gym) is requested, not booked.
+String primaryLabel(L10n l10n, CatalogService s) => switch (s.usageType) {
       UsageType.order => l10n.actionOrder,
+      UsageType.booking when s.pricing.mode == PricingMode.included =>
+        l10n.actionRequest,
       UsageType.booking => l10n.actionBook,
       UsageType.preference => l10n.actionChoose,
       UsageType.trip => l10n.actionPlanTrip,

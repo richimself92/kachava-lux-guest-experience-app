@@ -14,6 +14,7 @@ import 'form_scaffold.dart';
 import 'question_fields.dart';
 import 'stay_day_chips.dart';
 import '../services/included_label.dart';
+import '../services/service_actions.dart' show primaryLabel;
 
 /// BOOKING: [option] → date → time slot → people → configured questions
 /// → Review → "Book". Up to 4 fields share one page. With [changing] it
@@ -197,7 +198,9 @@ class _BookingFormState extends State<BookingForm> {
       onRetry: _submit,
       onBack: _page == 0 ? null : () => setState(() => _page--),
       primaryLabel: _isReview
-          ? (widget.changing == null ? l10n.actionBook : l10n.change)
+          ? (widget.changing == null
+              ? primaryLabel(l10n, widget.service)
+              : l10n.change)
           : l10n.nextPage,
       onPrimary: _isReview ? _submit : _next,
       children: _isReview

@@ -170,7 +170,7 @@ class _ServiceDetailState extends State<ServiceDetail> {
               child: FilledButton(
                 key: const Key('detail-primary'),
                 onPressed: reason == null ? _primary : null,
-                child: Text(primaryLabel(l10n, s.usageType)),
+                child: Text(primaryLabel(l10n, s)),
               ),
             ),
           ],
