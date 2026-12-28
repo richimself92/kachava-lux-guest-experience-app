@@ -6,6 +6,7 @@ import '../../../core/resort_time.dart';
 import '../../../core/theme/kachava_tokens.dart';
 import '../../../domain/conversation.dart';
 import '../../../domain/guest_profile.dart';
+import '../../../domain/service_request.dart';
 import 'guest_list_tab.dart';
 import 'messages_tab.dart';
 
@@ -15,6 +16,7 @@ class GuestsScreen extends StatefulWidget {
   const GuestsScreen({
     super.key,
     required this.guests,
+    this.requests,
     required this.conversations,
     required this.queries,
     required this.resortTime,
@@ -27,6 +29,9 @@ class GuestsScreen extends StatefulWidget {
   static const String messagesSection = 'messages';
 
   final GuestRepository guests;
+
+  /// Confirms requested bookings from the guest profile; null hides Confirm.
+  final ServiceRequestRepository? requests;
   final ConversationRepository conversations;
   final ListQueryStore queries;
   final ResortTime resortTime;
@@ -114,6 +119,7 @@ class _GuestsScreenState extends State<GuestsScreen>
     final open = widget.section == null ? _openId : null;
     return GuestListTab(
       repository: widget.guests,
+      requests: widget.requests,
       queries: widget.queries,
       isEs: widget.isEs,
       openId: open,

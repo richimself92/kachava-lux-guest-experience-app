@@ -164,6 +164,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
         if (ops == null) return _missing(tab);
         return GuestsScreen(
           guests: ops.guests,
+          requests: RequestInboxScope.maybeOf(context)?.deps?.requests,
           conversations: ops.conversations,
           queries: controller.listQueries,
           resortTime: _resortTime,
