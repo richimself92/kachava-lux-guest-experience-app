@@ -102,6 +102,12 @@ class _PortalShellState extends State<PortalShell> {
     });
   }
 
+  /// Add-ons and "see all": every service, never the last section visited.
+  void _openAllServices() => setState(() {
+        _focus = null;
+        _tab = PortalTab.services;
+      });
+
   void _openSection(String section) => setState(() {
         _focus =
             ServicesFocus(section: section, title: _c.l10n.section(section));
@@ -146,7 +152,7 @@ class _PortalShellState extends State<PortalShell> {
                 photoPicker: widget.photoPicker,
                 links: widget.links,
                 onOpenTask: _openTask,
-                onOpenServices: () => _select(PortalTab.services),
+                onOpenServices: _openAllServices,
                 onOpenSection: _openSection,
                 onMessageHost: () => _askHost(),
               ),

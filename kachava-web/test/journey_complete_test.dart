@@ -36,9 +36,17 @@ void main() {
     expect(_heroRatio(tester), closeTo(4 / 5, 0.001));
     final allSet = find.byKey(const Key('journey-all-set'));
     expect(find.descendant(of: hero, matching: allSet), findsOneWidget);
-    expect(tester.widget<Text>(allSet).data, 'All set · Your private villa awaits');
-    for (final text in ['Casa Ceiba', 'Private 3-Bedroom Villa', 'Check-In · Nov 03 · Tuesday']) {
-      expect(find.descendant(of: hero, matching: find.text(text)), findsOneWidget,
+    expect(tester.widget<Text>(allSet).data,
+        'All set · Your private villa awaits');
+    expect(find.descendant(of: hero, matching: find.text('Casa Ceiba')),
+        findsNothing,
+        reason: 'guests see the villa category, not the villa assigned');
+    for (final text in [
+      'Private 3-Bedroom Villa',
+      'Check-In · Nov 03 · Tuesday'
+    ]) {
+      expect(
+          find.descendant(of: hero, matching: find.text(text)), findsOneWidget,
           reason: text);
     }
     await unmount(tester);
