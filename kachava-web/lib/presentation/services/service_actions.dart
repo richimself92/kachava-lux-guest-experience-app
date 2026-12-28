@@ -27,6 +27,16 @@ String primaryLabel(L10n l10n, CatalogService s) => switch (s.usageType) {
       UsageType.unknown => l10n.unavailable,
     };
 
+/// An included booking that asks no day or time only tells the guest it
+/// exists (and its hours): there is nothing to request.
+bool isInfoOnly(CatalogService s) {
+  final form = s.effectiveGuestForm;
+  return s.usageType == UsageType.booking &&
+      s.pricing.mode == PricingMode.included &&
+      !form.date &&
+      !form.time;
+}
+
 /// Why the primary action is disabled (one line), or null.
 String? disabledReason(L10n l10n, CatalogService s) {
   if (s.usageType == UsageType.unknown) return l10n.unavailable;
