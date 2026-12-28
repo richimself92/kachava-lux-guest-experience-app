@@ -131,6 +131,28 @@ void main() {
       expect(vehiclesFor(_transfer, 2, bags: 7).map((v) => v.id), ['hiace']);
     });
 
+    test('two carry-ons take the room of one large suitcase', () {
+      final suburban = service(
+        id: 'trip2',
+        section: 'TRANSPORTATION',
+        usageType: 'TRIP',
+        items: [
+          itemJson('suburban',
+              capacity: const {'passengers': 6, 'luggage': 4, 'carryOn': 4}),
+        ],
+      );
+      List<String> fit(int large, int carryOn) =>
+          vehiclesFor(suburban, 6, bags: large, carryOn: carryOn)
+              .map((v) => v.id)
+              .toList();
+      expect(fit(4, 4), ['suburban']);
+      expect(fit(6, 0), ['suburban']);
+      expect(fit(0, 12), ['suburban']);
+      expect(fit(4, 5), isEmpty);
+      expect(fit(7, 0), isEmpty);
+      expect(suburban.items.single.capacity!.carryOn, 4);
+    });
+
     test('without vehicle capacities there is no limit', () {
       final open = service(
           id: 't', section: 'TRANSPORTATION', usageType: 'TRIP', items: []);

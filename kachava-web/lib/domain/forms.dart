@@ -54,7 +54,12 @@ class TripDraft {
   String origin = '';
   String destination = '';
   int passengers = 1;
+
+  /// Large suitcases.
   int luggage = 0;
+
+  /// Carry-ons; two take the room of one large suitcase.
+  int carryOn = 0;
 
   /// Child seats needed (0 = none), at most the passengers.
   int childSeats = 0;
@@ -78,6 +83,7 @@ class TripDraft {
         'destination': destination,
         'passengers': passengers,
         'luggage': luggage,
+        'carryOn': carryOn,
         'childSeats': childSeats,
         'vehicleId': vehicleId,
         'domestic': domestic,
@@ -99,6 +105,7 @@ class TripDraft {
       ..destination = asString(json['destination'])
       ..passengers = asInt(json['passengers']) ?? 1
       ..luggage = asInt(json['luggage']) ?? 0
+      ..carryOn = asInt(json['carryOn']) ?? 0
       ..childSeats = asInt(json['childSeats']) ?? 0
       ..vehicleId = asStringOrNull(json['vehicleId'])
       ..domestic = json['domestic'] == true
@@ -172,7 +179,7 @@ Map<String, FormIssue> validateTripPage(
           if (d.passengers > vehicle.capacity!.passengers) {
             issues['passengers'] = FormIssue.overCapacity;
           }
-          if (d.luggage > vehicle.capacity!.luggage) {
+          if (!vehicle.capacity!.holds(d.luggage, d.carryOn)) {
             issues['luggage'] = FormIssue.tooManyBags;
           }
         }
@@ -217,6 +224,7 @@ Json tripPayload(TripDraft d, CatalogService service) {
     },
     'passengers': d.passengers,
     'luggage': d.luggage,
+    'carryOn': d.carryOn,
     if (d.childSeats > 0) 'childSeats': d.childSeats,
     if (notes.isNotEmpty) 'guestNotes': notes,
   };

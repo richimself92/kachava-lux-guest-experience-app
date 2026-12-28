@@ -116,14 +116,14 @@ int? maxTripPassengers(CatalogService service) {
   return capacities.isEmpty ? null : capacities.reduce((a, b) => a > b ? a : b);
 }
 
-/// Vehicles that fit [passengers] and [bags] (a vehicle without capacity
-/// always fits).
+/// Vehicles that fit [passengers], [bags] (large suitcases) and [carryOn]
+/// (a vehicle without capacity always fits).
 List<CatalogItem> vehiclesFor(CatalogService service, int passengers,
-        {int bags = 0}) =>
+        {int bags = 0, int carryOn = 0}) =>
     [
       for (final v in service.items)
         if (v.capacity == null ||
             (v.capacity!.passengers >= passengers &&
-                v.capacity!.luggage >= bags))
+                v.capacity!.holds(bags, carryOn)))
           v
     ];

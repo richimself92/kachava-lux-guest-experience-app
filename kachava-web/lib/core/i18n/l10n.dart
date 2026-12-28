@@ -300,6 +300,24 @@ class L10n {
   String get to => _t('To', 'Hasta');
   String get passengers => _t('Passengers', 'Pasajeros');
   String get bags => _t('Bags', 'Maletas');
+  String get largeSuitcases => _t('Large suitcases', 'Maletas grandes');
+  String get largeSuitcaseInfo => _t('Up to 75 × 50 × 30 cm and 25 kg each.',
+      'Hasta 75 × 50 × 30 cm y 25 kg cada una.');
+  String get carryOns => _t('Carry-ons', 'Equipaje de mano');
+  String get carryOnInfo => _t(
+      'Up to 55 × 40 × 23 cm. Two carry-ons count as one large suitcase.',
+      'Hasta 55 × 40 × 23 cm. Dos piezas de mano cuentan como una maleta grande.');
+  String get bagsNoFit => _t(
+      "Your luggage doesn't fit our vehicles. Please message your Resort Host.",
+      'Tu equipaje no cabe en nuestros vehículos. Escribe a tu Resort Host.');
+  String luggageLine(int large, int carryOn) => carryOn == 0
+      ? bagsCount(large)
+      : _t('$large large · $carryOn carry-ons',
+          '$large grandes · $carryOn de mano');
+  String vehicleRoom(int large, int carryOn) => carryOn == 0
+      ? bagsCount(large)
+      : _t('$large large + $carryOn carry-on',
+          '$large grandes + $carryOn de mano');
   String get vehicle => _t('Vehicle', 'Vehículo');
   String get pickupInfo => _t(
       'Your driver meets you from your landing time; we follow your flight.',

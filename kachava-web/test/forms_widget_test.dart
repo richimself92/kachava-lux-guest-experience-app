@@ -1130,6 +1130,44 @@ void main() {
       expect(body['childSeats'], 2);
     });
 
+    testWidgets('luggage: large and carry-ons apart; none fits → Resort Host',
+        (tester) async {
+      final (api, _) = await openTrip(tester);
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1');
+      await _primary(tester);
+      expect(find.text('LARGE SUITCASES'), findsOneWidget);
+      expect(find.text('CARRY-ONS'), findsOneWidget);
+      Future<void> tap(String tooltip, int times) async {
+        for (var i = 0; i < times; i++) {
+          await tester.ensureVisible(find.byTooltip(tooltip));
+          await tester.tap(find.byTooltip(tooltip));
+          await tester.pump();
+        }
+      }
+
+      await tap('+ Large suitcases', 5);
+      await tap('+ Carry-ons', 2);
+      expect(find.byKey(const Key('vehicle-suv')), findsOneWidget,
+          reason: '5 large + 2 carry-ons = 6 large: the SUV holds 6');
+      await tap('+ Carry-ons', 1);
+      expect(find.byKey(const Key('vehicle-suv')), findsNothing);
+      expect(find.byKey(const Key('trip-bags-no-fit')), findsOneWidget);
+      await tap('− Carry-ons', 1);
+      await tester.ensureVisible(find.byKey(const Key('vehicle-suv')));
+      await tester.tap(find.byKey(const Key('vehicle-suv')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.textContaining('5 large · 2 carry-ons'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['luggage'], 5);
+      expect(body['carryOn'], 2);
+    });
+
     testWidgets('passengers stop at the largest vehicle; Host for more',
         (tester) async {
       await openTrip(tester);
