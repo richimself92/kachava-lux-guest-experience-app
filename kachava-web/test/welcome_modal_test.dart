@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_guest_portal/application/portal_controller.dart';
+import 'package:kachava_guest_portal/core/i18n/l10n.dart';
+import 'package:kachava_guest_portal/core/i18n/welcome_l10n.dart';
 import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
+import 'package:kachava_guest_portal/domain/journey.dart';
 import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/domain/portal_content.dart';
 
@@ -67,7 +70,24 @@ void main() {
       final modal = WelcomeModal.fromJson(_welcome());
       expect(modal.headlineFor(modal.headline.en, 'Ana'),
           'Welcome to Kachava Lux, Ana');
-      expect(modal.headlineFor(modal.headline.en, ''), 'Welcome to Kachava Lux');
+      expect(
+          modal.headlineFor(modal.headline.en, ''), 'Welcome to Kachava Lux');
+    });
+
+    test('the primary label follows the stay stage (its next task)', () {
+      JourneyTask task(int step, {CoreTask? core}) => JourneyTask(
+          id: 'x', step: step, slot: 1, state: TaskState.pending, core: core);
+      const en = L10n(Lang.en), es = L10n(Lang.es);
+      expect(en.welcomePrimaryFor(task(1)), 'Personalize my stay');
+      expect(en.welcomePrimaryFor(task(2)), 'Plan my stay');
+      expect(en.welcomePrimaryFor(task(3, core: CoreTask.departure)),
+          'Prepare my departure');
+      expect(
+          en.welcomePrimaryFor(task(3, core: CoreTask.rating)), 'Rate my stay',
+          reason: 'a past stay must not promise to personalize it');
+      expect(en.welcomePrimaryFor(null), 'See my stay');
+      expect(es.welcomePrimaryFor(task(3, core: CoreTask.rating)),
+          'Calificar mi estancia');
     });
 
     test('only enabled modals with slides can show', () {
@@ -92,14 +112,19 @@ void main() {
     await unmount(tester);
   });
 
-  for (final size in const [Size(320, 568), Size(375, 667), Size(390, 844), Size(360, 740)]) {
-    testWidgets('a ${size.width.toInt()}×${size.height.toInt()} phone shows story, photo and both buttons without scrolling',
+  for (final size in const [
+    Size(320, 568),
+    Size(375, 667),
+    Size(390, 844),
+    Size(360, 740)
+  ]) {
+    testWidgets(
+        'a ${size.width.toInt()}×${size.height.toInt()} phone shows story, photo and both buttons without scrolling',
         (tester) async {
       const story = 'Your private villa in the Riviera Maya jungle is only the '
           'beginning. From the moment you land until your last sunset, our '
           'team curates every detail around you.';
-      final welcome = _welcome()
-        ..['story'] = const {'en': story, 'es': story};
+      final welcome = _welcome()..['story'] = const {'en': story, 'es': story};
       await pumpPortal(tester, api: _api(welcome: welcome), size: size);
       expect(tester.takeException(), isNull, reason: 'no overflow');
       final screen = Offset.zero & size;
@@ -111,15 +136,17 @@ void main() {
         find.byKey(const Key('welcome-modal-dismiss')),
       ]) {
         final rect = tester.getRect(finder);
-        expect(screen.contains(rect.topLeft) && rect.bottom <= size.height,
-            isTrue, reason: '$finder is on screen ($rect)');
+        expect(
+            screen.contains(rect.topLeft) && rect.bottom <= size.height, isTrue,
+            reason: '$finder is on screen ($rect)');
       }
       expect(tester.getSize(find.byKey(const Key('welcome-carousel'))).height,
-          greaterThanOrEqualTo(150), reason: 'the photo stays meaningful');
+          greaterThanOrEqualTo(150),
+          reason: 'the photo stays meaningful');
       final vertical = find.descendant(
           of: _modal(),
-          matching: find.byWidgetPredicate((w) =>
-              w is Scrollable && w.axisDirection == AxisDirection.down));
+          matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down));
       expect(vertical, findsNothing, reason: 'nothing to scroll on a phone');
       await unmount(tester);
     });
@@ -130,8 +157,8 @@ void main() {
         api: _api(),
         prefs: MemoryDevicePrefs(seed: {PortalController.langKey: 'es'}));
     expect(find.text('MÁS QUE UNA ESTANCIA'), findsOneWidget);
-    expect(find.text('Te damos la bienvenida a Kachava Lux, Ana'),
-        findsOneWidget);
+    expect(
+        find.text('Te damos la bienvenida a Kachava Lux, Ana'), findsOneWidget);
     expect(find.text('Traslado privado'), findsOneWidget);
     expect(find.text('Personalizar mi estancia'), findsOneWidget);
     expect(find.text('Explorar mi portal'), findsOneWidget);
@@ -205,8 +232,8 @@ void main() {
     final slides = [
       _slide('ride', 'Private ride', 'Traslado',
           'assets/brand/kachava-villa-hero.jpg'),
-      _slide('lost', 'Lost photo', 'Foto perdida',
-          'https://img.test/missing.jpg'),
+      _slide(
+          'lost', 'Lost photo', 'Foto perdida', 'https://img.test/missing.jpg'),
       _slide('grill', 'Rooftop grill', 'Asador',
           'assets/brand/kachava-botanical-sun.png'),
     ];

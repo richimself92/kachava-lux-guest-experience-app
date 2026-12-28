@@ -30,6 +30,7 @@ Future<WelcomeChoice?> showWelcomeModal(
       modal: controller.stay!.welcomeModal,
       l10n: controller.l10n,
       firstName: controller.stay!.guestFirstName,
+      primaryLabel: controller.l10n.welcomePrimaryFor(controller.journey?.next),
     ),
   );
 }
@@ -41,11 +42,15 @@ class WelcomeModalView extends StatefulWidget {
     required this.modal,
     required this.l10n,
     required this.firstName,
+    this.primaryLabel,
   });
 
   final WelcomeModal modal;
   final L10n l10n;
   final String firstName;
+
+  /// Names what the primary button opens; null keeps "Personalize my stay".
+  final String? primaryLabel;
 
   @override
   State<WelcomeModalView> createState() => _WelcomeModalViewState();
@@ -326,7 +331,7 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
           key: const Key('welcome-modal-primary'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           onPressed: () => Navigator.of(context).pop(WelcomeChoice.personalize),
-          child: Text(_l10n.welcomePrimary),
+          child: Text(widget.primaryLabel ?? _l10n.welcomePrimary),
         ),
         const SizedBox(height: 6),
         TextButton(
