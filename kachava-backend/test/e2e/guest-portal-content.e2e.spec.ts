@@ -83,6 +83,8 @@ describe('Guest portal content (settings → guest stay view)', () => {
         messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
         spotify: '', footerFinePrint: text('', ''), urgentPhone: '', responseTime: text('', ''),
       },
+      faq: [],
+      emergencyContacts: [],
       welcomeModal: {
         enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [],
         packageCopy: { eyebrow: text('', ''), headline: text('', ''), story: text('', '') },
@@ -114,6 +116,31 @@ describe('Guest portal content (settings → guest stay view)', () => {
   ])('test_patchPortalContent_rejects_%s', async (_label, override) => {
     const res = await patch({ portalContent: { ...portalContent(), ...override } });
     expect(res.status).toBe(400);
+  });
+
+  it('test_faqAndEmergencyContacts_saveTrimmed_dropBlankRows_andReachTheGuest', async () => {
+    const res = await patch({
+      portalContent: {
+        ...portalContent(),
+        faq: [
+          { question: text(' Is the pool heated? ', '¿La alberca es climatizada?'), answer: text('Yes.', 'Sí.') },
+          { question: text('', ''), answer: text('', '') },
+        ],
+        emergencyContacts: [
+          { label: text('Red Cross', 'Cruz Roja'), phone: ' 065 ' },
+          { label: text('', ''), phone: '' },
+        ],
+      },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.portalContent.faq).toEqual([
+      { question: text('Is the pool heated?', '¿La alberca es climatizada?'), answer: text('Yes.', 'Sí.') },
+    ]);
+    expect(res.body.data.portalContent.emergencyContacts).toEqual([{ label: text('Red Cross', 'Cruz Roja'), phone: '065' }]);
+    const portal = (await request(t.server()).get(await createStay())).body.data.portal;
+    expect(portal.faq).toHaveLength(1);
+    expect(portal.emergencyContacts).toEqual([{ label: text('Red Cross', 'Cruz Roja'), phone: '065' }]);
   });
 
   it('test_patchPortalContent_duplicateSlideIds_is422', async () => {

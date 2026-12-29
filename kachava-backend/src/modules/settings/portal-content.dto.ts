@@ -15,7 +15,7 @@ import {
 } from 'class-validator';
 import { LONG_TEXT_MAX, SHORT_TEXT_MAX, URL_MAX } from '../../common/validation/field-limits';
 import { LongTextDto, ShortTextDto } from '../catalog/dto/catalog-common.dto';
-import { FEATURED_SLIDES_MAX } from '../../domain/portal/portal-content';
+import { EMERGENCY_CONTACTS_MAX, FAQ_MAX, FEATURED_SLIDES_MAX } from '../../domain/portal/portal-content';
 
 const SLIDE_ID = /^[A-Za-z0-9_-]{1,60}$/;
 const URL_OPTIONS = { require_protocol: true, protocols: ['http', 'https'] };
@@ -123,6 +123,24 @@ export class WelcomeModalDto extends WelcomeCopyDto {
   slides?: FeaturedSlideDto[];
 }
 
+/** One frequent question; a row with neither question nor answer is dropped. */
+export class FaqEntryDto {
+  @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
+  question?: ShortTextDto;
+
+  @IsOptional() @ValidateNested() @Type(() => LongTextDto)
+  answer?: LongTextDto;
+}
+
+/** One emergency number; a row without a phone is dropped. */
+export class EmergencyContactDto {
+  @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
+  label?: ShortTextDto;
+
+  @IsOptional() @IsString() @MaxLength(40)
+  phone?: string;
+}
+
 /** The whole guest Home content block; a PATCH replaces it (absent fields become empty). */
 export class PortalContentDto {
   @IsOptional() @ValidateNested() @Type(() => ShortTextDto)
@@ -155,4 +173,12 @@ export class PortalContentDto {
 
   @IsOptional() @ValidateNested() @Type(() => WelcomeModalDto)
   welcomeModal?: WelcomeModalDto;
+
+  @IsOptional() @IsArray() @ArrayMaxSize(FAQ_MAX)
+  @ValidateNested({ each: true }) @Type(() => FaqEntryDto)
+  faq?: FaqEntryDto[];
+
+  @IsOptional() @IsArray() @ArrayMaxSize(EMERGENCY_CONTACTS_MAX)
+  @ValidateNested({ each: true }) @Type(() => EmergencyContactDto)
+  emergencyContacts?: EmergencyContactDto[];
 }
