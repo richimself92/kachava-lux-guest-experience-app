@@ -1,3 +1,4 @@
+import { StayDates } from '../stays/stay-dates';
 import { ResortSettings } from '../models/resort-config.models';
 import { DOMESTIC_FLIGHT_SAVING_HOURS, GUEST_PICKUP_WINDOW, isUnconfirmedDue } from './trip-rules';
 import { Trip } from './trip.models';
@@ -19,6 +20,8 @@ export type AdminTripView = Trip & {
   id: string;
   /** Not confirmed and pickup within `transportAlertLeadHours`; null when that is not configured. */
   unconfirmedDue: boolean | null;
+  /** In lists: the stay's arrival and departure days (null when unknown). */
+  stayDates?: StayDates | null;
 };
 
 export function toGuestTripView(trip: Trip): GuestTripView {

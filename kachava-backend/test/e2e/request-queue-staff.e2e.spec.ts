@@ -72,6 +72,8 @@ describe('Request queue and staff roster', () => {
         quantity: 3, status: 'RECEIVED', serviceName: { en: 'Cenote swim', es: 'Nado en cenote' },
       });
       expect(experiences.body.data[0].id).toBe(experiences.body.data[0].requestId);
+      // The inbox groups requests by reservation: each row names its stay's dates.
+      expect(experiences.body.data[0].stayDates).toEqual({ checkIn: '2026-12-01', checkOut: '2026-12-04' });
       expect(dining.body.data).toHaveLength(1);
       expect(dining.body.data[0]).toMatchObject({ kind: 'ORDER', quantity: 2, status: 'RECEIVED', totalUSD: 24 });
       expect(dining.body.data[0].searchKeywords).toBeUndefined();

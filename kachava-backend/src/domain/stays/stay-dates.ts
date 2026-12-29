@@ -24,6 +24,27 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
   return Number.isFinite(diff) ? Math.round(diff / MS_PER_DAY) : 0;
 }
 
+/** A reservation's arrival and departure days (`YYYY-MM-DD`). */
+export interface StayDates {
+  checkIn: string;
+  checkOut: string;
+}
+
+/** The dates of each distinct stay, one read per stay; unknown or undated stays are left out. */
+export async function loadStayDates(
+  findStay: (stayId: string) => Promise<Pick<StayRecord, 'checkInDate' | 'checkOutDate'> | null>,
+  stayIds: Iterable<string>,
+): Promise<Map<string, StayDates>> {
+  const ids = Array.from(new Set(stayIds));
+  const stays = await Promise.all(ids.map((id) => findStay(id)));
+  const dates = new Map<string, StayDates>();
+  ids.forEach((id, i) => {
+    const { checkInDate, checkOutDate } = stays[i] ?? {};
+    if (checkInDate && checkOutDate) dates.set(id, { checkIn: checkInDate, checkOut: checkOutDate });
+  });
+  return dates;
+}
+
 /** Lower-cased last word of the guest name (guest link verification). */
 export function normalizedLastName(guestName: string): string {
   return guestName.trim().split(/\s+/).pop()?.toLowerCase() || '';
