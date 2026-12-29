@@ -43,6 +43,7 @@ class AdminListFilter {
     required this.key,
     required this.label,
     required this.options,
+    this.pick,
   });
 
   /// Wire query key, e.g. `status`.
@@ -50,8 +51,29 @@ class AdminListFilter {
   final String label;
   final List<AdminFilterOption> options;
 
+  /// A last menu entry ("Choose dates…") that asks for any value.
+  final AdminFilterPick? pick;
+
   String? labelFor(String? value) =>
-      options.where((o) => o.value == value).firstOrNull?.label;
+      options.where((o) => o.value == value).firstOrNull?.label ??
+      (value == null ? null : pick?.describe(value));
+}
+
+/// The free-choice entry of a filter: its menu [label], a dialog that
+/// resolves the chosen value (`null` when dismissed) and its chip text.
+class AdminFilterPick {
+  const AdminFilterPick({
+    required this.label,
+    required this.choose,
+    required this.describe,
+  });
+
+  /// Menu value of the entry (never sent to the server).
+  static const String menuValue = '\u0000pick';
+
+  final String label;
+  final Future<String?> Function(BuildContext context, String? current) choose;
+  final String? Function(String value) describe;
 }
 
 /// A filter value and its short label.

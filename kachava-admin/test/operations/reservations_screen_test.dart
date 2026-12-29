@@ -98,6 +98,26 @@ void main() {
     expect(find.byKey(const Key('filters-reservations')), findsOneWidget);
   });
 
+  testWidgets('Dates: any range from "Choose dates…"', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('filter-reservations-range')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose dates…').last);
+    await tester.pumpAndSettle();
+    // Type the range: switch the calendar to text entry.
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+        of: find.byType(Dialog), matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), '12/20/2026');
+    await tester.enterText(fields.at(1), '01/05/2027');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(
+        reservations.queries.last.filters['range'], '2026-12-20..2027-01-05');
+    expect(find.textContaining('Dates: Dec 20 – Jan 5'), findsNWidgets(2));
+  });
+
   testWidgets('Summary: copy link, Wi-Fi, host and notes save as one PATCH',
       (tester) async {
     await pump(tester);

@@ -81,12 +81,8 @@ class _AdminFilterSheetState<T> extends State<_AdminFilterSheet<T>> {
                 key: Key('filter-sheet-${f.key}'),
                 label: f.label,
                 value: _draft[f.key],
-                items: {
-                  null: _s.all,
-                  for (final o in f.options) o.value: o.label,
-                },
-                onChanged: (v) => setState(
-                    () => v == null ? _draft.remove(f.key) : _draft[f.key] = v),
+                items: _filterItems(f),
+                onChanged: (v) => _change(f, v),
               ),
               const SizedBox(height: KachavaTokens.space4),
             ],
@@ -112,6 +108,29 @@ class _AdminFilterSheetState<T> extends State<_AdminFilterSheet<T>> {
         ),
       ),
     );
+  }
+
+  /// "All", the presets, a value chosen with [AdminFilterPick], its entry.
+  Map<String?, String> _filterItems(AdminListFilter f) {
+    final draft = _draft[f.key];
+    return {
+      null: _s.all,
+      for (final o in f.options) o.value: o.label,
+      if (draft != null && f.options.every((o) => o.value != draft))
+        draft: f.labelFor(draft) ?? draft,
+      if (f.pick case final pick?) AdminFilterPick.menuValue: pick.label,
+    };
+  }
+
+  Future<void> _change(AdminListFilter f, String? v) async {
+    if (v == AdminFilterPick.menuValue) {
+      v = await f.pick!.choose(context, _draft[f.key]) ?? _draft[f.key];
+      if (!mounted) return;
+    }
+    setState(() {
+      v == null ? _draft.remove(f.key) : _draft[f.key] = v;
+      _resets++;
+    });
   }
 
   List<Widget> _sortControls() => [
