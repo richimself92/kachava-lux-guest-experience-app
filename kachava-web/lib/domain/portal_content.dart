@@ -110,6 +110,8 @@ class PortalContacts {
     this.reservationsEmail = '',
     this.socials = const [],
     this.footerFinePrint = LocalizedText.empty,
+    this.urgentPhone = '',
+    this.responseTime = LocalizedText.empty,
   });
 
   factory PortalContacts.fromJson(Json json) => PortalContacts(
@@ -121,6 +123,8 @@ class PortalContacts {
               (network, asString(json[network.name])),
         ],
         footerFinePrint: LocalizedText.fromJson(json['footerFinePrint']),
+        urgentPhone: asString(json['urgentPhone']),
+        responseTime: LocalizedText.fromJson(json['responseTime']),
       );
 
   final String messagingPhone;
@@ -129,6 +133,12 @@ class PortalContacts {
   /// Only the networks the resort configured.
   final List<(SocialNetwork, String)> socials;
   final LocalizedText footerFinePrint;
+
+  /// Called when something cannot wait; empty hides the button.
+  final String urgentPhone;
+
+  /// How soon the Resort Host answers, in the resort's words.
+  final LocalizedText responseTime;
 }
 
 /// Guest Home content set in the Command Center (`portal` of the stay view).
@@ -149,6 +159,7 @@ class PortalContent {
     this.welcomeModal = const WelcomeModal(),
     this.checkInTime,
     this.checkOutTime,
+    this.hostHours,
   });
 
   factory PortalContent.fromJson(Object? raw) {
@@ -173,6 +184,7 @@ class PortalContent {
       welcomeModal: WelcomeModal.fromJson(json['welcomeModal']),
       checkInTime: asStringOrNull(times['checkInTime']),
       checkOutTime: asStringOrNull(times['checkOutTime']),
+      hostHours: _hours(asJson(json['hostHours'])),
     );
   }
 
@@ -194,6 +206,14 @@ class PortalContent {
   /// `HH:mm` resort times; null when not configured.
   final String? checkInTime;
   final String? checkOutTime;
+
+  /// When the Resort Host answers (`HH:mm` start, end); null when unknown.
+  final (String, String)? hostHours;
+
+  static (String, String)? _hours(Json json) {
+    final start = asString(json['start']), end = asString(json['end']);
+    return start.isEmpty || end.isEmpty ? null : (start, end);
+  }
 
   bool get hasDirectory =>
       !checkInInstructions.isEmpty ||

@@ -32,6 +32,12 @@ class L10n {
   String get tabHost => _t('Host', 'Host');
   String get myRequests => _t('My requests', 'Mis solicitudes');
   String get resortHost => 'Resort Host';
+
+  /// "Available 9:00 AM – 6:00 PM" (resort time).
+  String hostAvailable(String start, String end) => _t(
+      'Available ${time(start)} – ${time(end)}',
+      'Disponible ${time(start)} – ${time(end)}');
+  String get urgentCall => _t('Urgent? Call', '¿Urgente? Llama');
   String get languageToggle => _t('Language', 'Idioma');
   String get includedInPackage =>
       _t('Included in your package ✓', 'Incluido en tu paquete ✓');

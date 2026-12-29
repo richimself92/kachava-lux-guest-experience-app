@@ -177,6 +177,46 @@ void main() {
   });
 
   group('Resort Host chat', () {
+    testWidgets('the host card: name, hours, reply time and an urgent call',
+        (tester) async {
+      final portal = portalJson(contacts: {
+        'urgentPhone': '+52 (984) 000-0000',
+        'responseTime': {
+          'en': 'Usually within 15 minutes',
+          'es': 'Normalmente en 15 minutos'
+        },
+      })
+        ..['hostHours'] = {'start': '09:00', 'end': '18:00'};
+      final links = RecordingLinkOpener();
+      await pumpPortal(tester,
+          api: FakeGuestApi(stay: stayJson(portal: portal)), links: links);
+      await _tab(tester, 'Host');
+      final card = find.byKey(const Key('host-card'));
+      Finder inCard(String text) =>
+          find.descendant(of: card, matching: find.text(text));
+      expect(inCard('Lucia'), findsOneWidget);
+      expect(inCard('Available 9:00 AM – 6:00 PM'), findsOneWidget);
+      expect(inCard('Usually within 15 minutes'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('host-urgent')));
+      await tester.pumpAndSettle();
+      expect(links.opened, [Uri.parse('tel:+529840000000')]);
+      await unmount(tester);
+    });
+
+    testWidgets('no host assigned and no contacts: "Resort Host" only',
+        (tester) async {
+      final stay = stayJson()..['hostInfo'] = {'name': '', 'shortName': ''};
+      await pumpPortal(tester, api: FakeGuestApi(stay: stay));
+      await _tab(tester, 'Host');
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('host-card')),
+              matching: find.text('Resort Host')),
+          findsOneWidget);
+      expect(find.byKey(const Key('host-urgent')), findsNothing);
+      await unmount(tester);
+    });
+
     testWidgets('text message opens a thread; success only after the server',
         (tester) async {
       final api = await pumpPortal(tester);

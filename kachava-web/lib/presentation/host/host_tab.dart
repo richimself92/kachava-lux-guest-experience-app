@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../application/portal_controller.dart';
 import '../../core/i18n/l10n.dart';
+import '../../core/platform/link_opener.dart';
 import '../../core/platform/photo_picker.dart';
 import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../data/guest_api.dart';
 import '../../domain/stay.dart';
 import '../common/widgets.dart';
+import 'host_card.dart';
 
 /// Resort Host: chat plus a real photo attachment (signed upload).
 class HostTab extends StatefulWidget {
@@ -15,11 +17,15 @@ class HostTab extends StatefulWidget {
     super.key,
     required this.controller,
     required this.photoPicker,
+    required this.links,
     this.prefill,
   });
 
   final PortalController controller;
   final PhotoPicker photoPicker;
+
+  /// Opens the urgent call (`tel:`).
+  final LinkOpener links;
 
   /// Text placed in the composer by "Ask Host".
   final String? prefill;
@@ -91,7 +97,7 @@ class _HostTabState extends State<HostTab> {
     final c = widget.controller;
     final l10n = c.l10n;
     final messages = c.chatMessages;
-    final hostName = c.stay?.hostName ?? '';
+    final stay = c.stay;
     return Column(
       key: const Key('screen-host'),
       children: [
@@ -101,13 +107,15 @@ class _HostTabState extends State<HostTab> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               children: [
-                Text(l10n.resortHost,
-                    style: Theme.of(context).textTheme.titleLarge),
-                if (hostName.isNotEmpty)
-                  Text(hostName,
-                      style: const TextStyle(
-                          fontSize: 15, color: KachavaColors.muted)),
-                const SizedBox(height: 12),
+                if (stay != null)
+                  HostCard(
+                    l10n: l10n,
+                    hostName: stay.hostName,
+                    avatarUrl: stay.hostAvatarUrl,
+                    portal: stay.portal,
+                    links: widget.links,
+                  ),
+                const SizedBox(height: 16),
                 if (messages.isEmpty)
                   OneLineState(
                       key: const Key('host-empty'), message: l10n.noMessages)
