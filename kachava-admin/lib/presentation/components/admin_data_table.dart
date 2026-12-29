@@ -6,6 +6,7 @@ import '../../domain/list_query.dart';
 import 'focus_ring.dart';
 import 'info_tooltip.dart';
 import 'list/admin_table_column.dart';
+import 'list/list_grouping.dart';
 
 export 'list/admin_table_column.dart';
 
@@ -26,6 +27,7 @@ class AdminDataTable<T> extends StatelessWidget {
     this.onRowTap,
     this.selectedId,
     this.isEs = false,
+    this.grouping,
   }) : assert(columns.length <= maxColumns, 'Max 6 visible columns');
 
   static const int maxColumns = 6;
@@ -42,6 +44,9 @@ class AdminDataTable<T> extends StatelessWidget {
   final String? selectedId;
   final bool isEs;
 
+  /// Header lines between groups of rows (e.g. by reservation).
+  final ListGrouping<T>? grouping;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -55,11 +60,19 @@ class AdminDataTable<T> extends StatelessWidget {
             entity: entity),
         const Divider(),
         Expanded(
-          child: ListView.builder(
-            itemExtent: rowHeight,
-            itemCount: rows.length,
-            itemBuilder: (context, i) => _row(rows[i]),
-          ),
+          child: Builder(builder: (context) {
+            final entries = listEntries(rows, grouping);
+            return ListView.builder(
+              itemExtent: rowHeight,
+              itemCount: entries.length,
+              itemBuilder: (context, i) => switch (entries[i]) {
+                ListGroupHeader(:final groupKey, :final label) =>
+                  ListGroupHeaderLine(
+                      entity: entity, groupKey: groupKey, label: label),
+                ListRowEntry(:final item) => _row(item),
+              },
+            );
+          }),
         ),
       ],
     );

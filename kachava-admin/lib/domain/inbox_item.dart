@@ -1,5 +1,6 @@
 import 'admin_trip.dart';
 import 'service_request.dart';
+import 'stay_dates.dart';
 
 /// What the guest asked for, as the Requests inbox shows it.
 enum InboxType {
@@ -81,6 +82,9 @@ sealed class InboxItem {
   /// Wire statuses of the forward flow (the timeline).
   List<String> get flow;
 
+  /// The reservation's days, when the list knows them.
+  StayDates? get stayDates;
+
   bool get canCancel => stage != InboxStage.closed;
 
   /// Unique across requests and trips (list row keys).
@@ -130,6 +134,8 @@ final class RequestInboxItem extends InboxItem {
   String get status => request.status;
   @override
   DateTime? get askedAt => request.createdAt;
+  @override
+  StayDates? get stayDates => request.stayDates;
 
   @override
   InboxStage get stage => switch (status) {
@@ -189,6 +195,8 @@ final class TripInboxItem extends InboxItem {
       trip.history.isEmpty ? trip.pickupAt : trip.history.first.at;
   @override
   List<String> get flow => TripValues.flow;
+  @override
+  StayDates? get stayDates => trip.stayDates;
 
   /// Staff-created trips are not guest requests (no chime).
   bool get guestAsked => trip.createdBy != 'STAFF';

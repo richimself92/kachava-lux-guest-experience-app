@@ -4,6 +4,7 @@ import 'json_read.dart';
 import 'list_query.dart';
 import 'paged_result.dart';
 import 'service_catalog_enums.dart';
+import 'stay_dates.dart';
 
 /// Staff actions of a section request; each is its own button in the detail.
 enum RequestAction {
@@ -94,6 +95,7 @@ class ServiceRequest {
     this.stayId = '',
     this.substitutionsAllowed,
     this.termsAcceptedAt,
+    this.stayDates,
   }) : usageType = usageType ?? (isOrder ? 'ORDER' : 'BOOKING');
 
   factory ServiceRequest.fromJson(Map<String, dynamic> json) => ServiceRequest(
@@ -121,6 +123,7 @@ class ServiceRequest {
             : null,
         termsAcceptedAt:
             DateTime.tryParse(JsonRead.text(json, 'termsAcceptedAt'))?.toUtc(),
+        stayDates: StayDates.fromJson(json['stayDates']),
       );
 
   /// The same request in another [status] (a server-confirmed move).
@@ -144,6 +147,7 @@ class ServiceRequest {
         stayId: stayId,
         substitutionsAllowed: substitutionsAllowed,
         termsAcceptedAt: termsAcceptedAt,
+        stayDates: stayDates,
       );
 
   final String id;
@@ -182,6 +186,9 @@ class ServiceRequest {
 
   /// When the guest accepted the terms (UTC); `null` when none applied.
   final DateTime? termsAcceptedAt;
+
+  /// The reservation's days (list rows only; `null` when unknown).
+  final StayDates? stayDates;
 
   /// `YYYY-MM-DD` part of [at].
   String get day => at.length >= 10 ? at.substring(0, 10) : at;

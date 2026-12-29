@@ -12,6 +12,7 @@ import 'admin_detail_panel.dart';
 import 'admin_list_parts.dart';
 import 'admin_list_shortcuts.dart';
 import 'admin_list_toolbar.dart';
+import 'list_grouping.dart';
 
 /// Builds the detail (or create, when [item] is `null`) content. [close]
 /// closes the side panel or pops the mobile sheet.
@@ -48,6 +49,7 @@ class AdminListScreen<T> extends StatefulWidget {
     this.onRowTap,
     this.isEs = false,
     this.realtimeTopics,
+    this.grouping,
   });
 
   static const double wideBreakpoint = 840;
@@ -88,6 +90,9 @@ class AdminListScreen<T> extends StatefulWidget {
   /// Real-time topics that reload this list (keeping query and page);
   /// defaults to [realtimeTopicsForList] of [entity].
   final Set<String>? realtimeTopics;
+
+  /// Header lines between groups of the page's rows (e.g. by reservation).
+  final ListGrouping<T>? grouping;
 
   @override
   State<AdminListScreen<T>> createState() => _AdminListScreenState<T>();
@@ -373,6 +378,7 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>>
         onRowTap: _rowTap,
         selectedId: _selected == null ? null : widget.rowId(_selected as T),
         isEs: widget.isEs,
+        grouping: widget.grouping,
       );
 
   Widget _compact() => AdminCompactList<T>(
@@ -384,6 +390,7 @@ class _AdminListScreenState<T> extends State<AdminListScreen<T>>
         trailing: widget.compactTrailing,
         content: widget.compactContent,
         onTap: _rowTap,
+        grouping: widget.grouping,
       );
 
   ValueChanged<T>? get _rowTap =>

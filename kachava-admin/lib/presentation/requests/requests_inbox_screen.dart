@@ -109,6 +109,22 @@ class _RequestsInboxScreenState extends State<RequestsInboxScreen> {
   String _summary(InboxItem i) =>
       inboxSummary(i, widget.isEs, widget.resortTime);
 
+  /// Requests group by reservation; a row without a stay stands alone.
+  static String _reservationOf(InboxItem i) =>
+      i.stayId.isEmpty ? i.rowId : i.stayId;
+
+  /// "Ana Ruiz · Villa Sol · Nov 20 – Nov 25" (dates when known).
+  String _reservation(List<InboxItem> rows) {
+    final first = rows.first;
+    final dates = rows.map((r) => r.stayDates).nonNulls.firstOrNull;
+    String day(String d) => ResortTime.dayLabel(d, isEs: widget.isEs);
+    return [
+      first.guestName,
+      first.villaName,
+      if (dates != null) '${day(dates.checkIn)} – ${day(dates.checkOut)}',
+    ].where((p) => p.trim().isNotEmpty).join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminListScreen<InboxItem>(
@@ -137,6 +153,7 @@ class _RequestsInboxScreenState extends State<RequestsInboxScreen> {
       filters: _filters(),
       emptyMessage: _s.empty,
       initialDetail: widget.initialItem,
+      grouping: ListGrouping(keyOf: _reservationOf, label: _reservation),
       detailBuilder: (context, item, close) =>
           item == null ? const SizedBox.shrink() : _detail(item, close),
       isEs: widget.isEs,

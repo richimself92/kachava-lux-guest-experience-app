@@ -1,6 +1,7 @@
 import 'catalog_values.dart';
 import 'json_read.dart';
 import 'service_item.dart';
+import 'stay_dates.dart';
 
 /// Wire values of transport trips (ADR-010).
 abstract final class TripValues {
@@ -147,6 +148,7 @@ class AdminTrip {
     this.createdBy = '',
     this.history = const [],
     this.unconfirmedDue,
+    this.stayDates,
   });
 
   factory AdminTrip.fromJson(Map<String, dynamic> json) {
@@ -192,6 +194,7 @@ class AdminTrip {
       unconfirmedDue: json['unconfirmedDue'] is bool
           ? json['unconfirmedDue'] as bool
           : null,
+      stayDates: StayDates.fromJson(json['stayDates']),
     );
   }
 
@@ -250,6 +253,9 @@ class AdminTrip {
   /// Not confirmed and picking up soon; `null` when the alert lead time is
   /// not configured in Settings (unknown, never guessed).
   final bool? unconfirmedDue;
+
+  /// The reservation's days (list rows only; `null` when unknown).
+  final StayDates? stayDates;
 
   String? get nextStatus => TripValues.next(status);
   bool get isFinal => TripValues.isFinal(status);
