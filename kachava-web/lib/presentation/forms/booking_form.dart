@@ -14,6 +14,7 @@ import 'form_scaffold.dart';
 import 'question_fields.dart';
 import 'stay_day_chips.dart';
 import '../services/included_label.dart';
+import '../services/service_actions.dart' show primaryLabel;
 
 /// BOOKING: [option] → date → time slot → people → configured questions
 /// → Review → "Book". Up to 4 fields share one page. With [changing] it
@@ -117,6 +118,16 @@ class _BookingFormState extends State<BookingForm> {
       widget.controller.clock.nowWall(),
       stay: _stayDays);
 
+  /// Check-in and check-out days and times: no slot before check-in.
+  StayHours get _hours {
+    final stay = widget.controller.stay;
+    return StayHours(
+        checkIn: stay?.checkIn,
+        checkOut: stay?.checkOut,
+        checkInTime: stay?.portal.checkInTime,
+        checkOutTime: stay?.portal.checkOutTime);
+  }
+
   /// Arrival (or today once in house) through the departure day.
   DayRange get _stayDays => bookingDayRange(widget.controller.clock.today(),
       checkIn: widget.controller.stay?.checkIn,
@@ -187,7 +198,9 @@ class _BookingFormState extends State<BookingForm> {
       onRetry: _submit,
       onBack: _page == 0 ? null : () => setState(() => _page--),
       primaryLabel: _isReview
-          ? (widget.changing == null ? l10n.actionBook : l10n.change)
+          ? (widget.changing == null
+              ? primaryLabel(l10n, widget.service)
+              : l10n.change)
           : l10n.nextPage,
       onPrimary: _isReview ? _submit : _next,
       children: _isReview
@@ -273,7 +286,8 @@ class _BookingFormState extends State<BookingForm> {
           child: _dayPicker(l10n),
         );
       case BookingField.time:
-        final slots = slotsFor(widget.service, _itemId);
+        final slots =
+            _hours.slots(slotsFor(widget.service, _itemId), _draft.day);
         return LabeledField(
           label: l10n.timeLabel,
           issue: issue,
@@ -348,8 +362,9 @@ class _BookingFormState extends State<BookingForm> {
       _loadFull(d);
     }
 
-    final choices =
-        stayDayChoices(widget.service, days, widget.controller.clock.nowWall());
+    final choices = stayDayChoices(
+        widget.service, days, widget.controller.clock.nowWall(),
+        hours: _hours);
     if (choices.isNotEmpty) {
       return StayDayChips(
           key: const Key('booking-date'),

@@ -60,8 +60,9 @@ class _ServicesTabState extends State<ServicesTab> {
   @override
   void didUpdateWidget(covariant ServicesTab old) {
     super.didUpdateWidget(old);
-    if (widget.focus?.section != old.focus?.section && widget.focus != null) {
-      _section = widget.focus!.section;
+    if (widget.focus?.section != old.focus?.section) {
+      // A new task opens its section; leaving the task shows every section.
+      _section = widget.focus?.section;
       _visible = _pageCards;
     }
   }
@@ -71,6 +72,14 @@ class _ServicesTabState extends State<ServicesTab> {
     _debounce?.cancel();
     _search.dispose();
     super.dispose();
+  }
+
+  /// The task's title while its section is on screen; after the guest picks
+  /// another section chip, that section's name.
+  String _focusTitle(L10n l10n) {
+    final focus = widget.focus!;
+    if (_section == focus.section) return focus.title;
+    return _section == null ? l10n.tabServices : l10n.section(_section!);
   }
 
   void _onSearch(String value) {
@@ -135,7 +144,7 @@ class _ServicesTabState extends State<ServicesTab> {
                 onPressed: widget.onBack,
               ),
               Expanded(
-                child: Text(widget.focus!.title,
+                child: Text(_focusTitle(l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: KachavaTheme.display(18)),

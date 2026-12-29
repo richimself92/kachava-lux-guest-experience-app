@@ -38,6 +38,7 @@ class GuestTrip {
     this.destination = '',
     this.passengers = 0,
     this.luggage = 0,
+    this.carryOn = 0,
     this.driverName = '',
     this.driverPhone = '',
     this.vehicle = '',
@@ -68,6 +69,7 @@ class GuestTrip {
       destination: asString(json['destination']),
       passengers: asInt(json['passengers']) ?? 0,
       luggage: asInt(json['luggage']) ?? 0,
+      carryOn: asInt(json['carryOn']) ?? 0,
       driverName: asString(driver['name']),
       driverPhone: asString(driver['phone']),
       vehicle: asString(vehicle['description']),
@@ -92,7 +94,10 @@ class GuestTrip {
   final String origin;
   final String destination;
   final int passengers;
+
+  /// Large suitcases.
   final int luggage;
+  final int carryOn;
 
   /// Set by the resort when it confirms the trip (guest-safe, ADR-007).
   final String driverName;

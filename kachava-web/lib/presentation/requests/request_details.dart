@@ -111,7 +111,8 @@ class RequestDetails extends StatelessWidget {
     final what = tripWhat(l10n, trip);
     final party = [
       if (trip.passengers > 0) l10n.guests(trip.passengers),
-      if (trip.luggage > 0) l10n.bagsCount(trip.luggage),
+      if (trip.luggage + trip.carryOn > 0)
+        l10n.luggageLine(trip.luggage, trip.carryOn),
     ].join(' · ');
     return [
       if (what.isNotEmpty || party.isNotEmpty) const Divider(height: 24),

@@ -136,6 +136,7 @@ class AdminTrip {
     this.waitMinutes,
     this.passengers = 0,
     this.luggage = 0,
+    this.carryOn = 0,
     this.childSeats = 0,
     this.guestNotes = '',
     this.notes = '',
@@ -175,6 +176,7 @@ class AdminTrip {
       waitMinutes: JsonRead.intOrNull(json, 'waitMinutes'),
       passengers: JsonRead.intOrNull(json, 'passengers') ?? 0,
       luggage: JsonRead.intOrNull(json, 'luggage') ?? 0,
+      carryOn: JsonRead.intOrNull(json, 'carryOn') ?? 0,
       childSeats: JsonRead.intOrNull(json, 'childSeats') ?? 0,
       guestNotes: JsonRead.text(json, 'guestNotes'),
       notes: JsonRead.text(json, 'notes'),
@@ -219,7 +221,16 @@ class AdminTrip {
   final bool roundTrip;
   final int? waitMinutes;
   final int passengers;
+
+  /// Large suitcases.
   final int luggage;
+
+  /// Carry-ons (two count as one large suitcase).
+  final int carryOn;
+
+  /// "4 + 2 carry-on" (large suitcases, then carry-ons when any).
+  String luggageLabel(String carryOnWord) =>
+      carryOn == 0 ? '$luggage' : '$luggage + $carryOn $carryOnWord';
 
   /// Child seats the guest asked for (0 = none).
   final int childSeats;

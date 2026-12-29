@@ -5,6 +5,8 @@ import 'package:kachava_guest_portal/application/portal_controller.dart';
 import 'package:kachava_guest_portal/core/i18n/l10n.dart';
 import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
 import 'package:kachava_guest_portal/data/guest_api.dart';
+import 'package:kachava_guest_portal/domain/json_read.dart';
+import 'package:kachava_guest_portal/domain/requests.dart';
 
 import 'support/fake_guest_api.dart';
 import 'support/fixtures.dart';
@@ -20,6 +22,48 @@ PortalController _c(FakeGuestApi api,
     );
 
 void main() {
+  test('a status the staff changed is news once; the first load is not',
+      () async {
+    Json stayWith(String status) => stayJson(
+        checkIn: '2026-11-03',
+        checkOut: '2026-11-08',
+        bookings: [bookingJson('bk1', 'spa', status: status)]);
+    final api =
+        FakeGuestApi(stay: stayWith('REQUESTED'), catalog: fullCatalog());
+    final c = _c(api);
+    await c.refresh();
+    expect(c.takeStatusNews(), isEmpty, reason: 'nothing changed yet');
+
+    api.stayJsonValue = stayWith('CONFIRMED');
+    await c.refresh();
+    final news = c.takeStatusNews();
+    expect(news.map((r) => (r.id, r.status)),
+        [('booking:bk1', RequestStatus.confirmed)]);
+    expect(c.takeStatusNews(), isEmpty, reason: 'taken once');
+
+    await c.refresh();
+    expect(c.takeStatusNews(), isEmpty, reason: 'same status again');
+    c.dispose();
+  });
+
+  test("the guest's own cancellation is not news", () async {
+    final booking = bookingJson('bk1', 'spa');
+    final api = FakeGuestApi(
+        stay: stayJson(bookings: [booking]), catalog: fullCatalog());
+    final c = _c(api);
+    await c.refresh();
+    api.stayJsonValue = stayJson(bookings: [
+      {
+        ...booking,
+        'status': 'CANCELLED',
+        'cancellationReason': guestCancellationReason
+      }
+    ]);
+    await c.refresh();
+    expect(c.takeStatusNews(), isEmpty);
+    c.dispose();
+  });
+
   test('5xx after a good load keeps last data and flags Reconnecting',
       () async {
     final api = FakeGuestApi(catalog: fullCatalog());

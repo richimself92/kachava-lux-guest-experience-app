@@ -90,7 +90,7 @@ export function bookingTaskFor(request: BookingTaskRequest): Task | null {
   const owner = service.operation.responsibleStaffId;
   if (booking.usageType === 'PREFERENCE') {
     return newSourceTask({
-      title: `Prepare: ${booking.title}`,
+      title: ['Prepare: ' + booking.title, booking.metadata?.answerSummary].filter(Boolean).join(' · '),
       source: { type: 'PREFERENCE', refId: booking.bookingId, stayId: stay.stayId },
       stay: stayParty(stay), category: service.section, priority: 'NORMAL',
       dueAt: checkInDeadline(stay, schedule), ownerStaffId: owner,

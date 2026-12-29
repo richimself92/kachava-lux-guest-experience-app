@@ -172,7 +172,7 @@ Journey buildJourney({
       step: core.step,
       slot: core.slot,
       core: core,
-      services: [tripService],
+      services: _airportTripServices(catalog),
       done: trip != null || own,
       doneBy: trip,
       own: trip == null && own,
@@ -318,12 +318,18 @@ int _byOrder(CatalogService a, CatalogService b) {
 GuestRequest? _latest(Iterable<GuestRequest> requests) =>
     requests.isEmpty ? null : requests.first;
 
-/// The airport transfer service behind 1.1 and 3.1 (needs Settings airports).
+/// The airport transfer services behind 1.1 and 3.1 (one per airport), in
+/// admin order (need Settings airports).
+List<CatalogService> _airportTripServices(List<CatalogService> catalog) =>
+    catalog
+        .where(
+            (s) => s.usageType == UsageType.trip && s.airportCodes.isNotEmpty)
+        .toList()
+      ..sort(_byOrder);
+
+/// The first airport transfer service (its lead time opens step 3).
 CatalogService? _airportTripService(List<CatalogService> catalog) {
-  final candidates = catalog
-      .where((s) => s.usageType == UsageType.trip && s.airportCodes.isNotEmpty)
-      .toList()
-    ..sort(_byOrder);
+  final candidates = _airportTripServices(catalog);
   return candidates.isEmpty ? null : candidates.first;
 }
 

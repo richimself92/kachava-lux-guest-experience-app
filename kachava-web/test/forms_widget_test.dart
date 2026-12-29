@@ -10,6 +10,8 @@ import 'package:kachava_guest_portal/domain/trip.dart';
 import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/presentation/common/widgets.dart';
 import 'package:kachava_guest_portal/presentation/forms/booking_form.dart';
+import 'package:kachava_guest_portal/presentation/forms/form_scaffold.dart'
+    show ChoiceCard;
 import 'package:kachava_guest_portal/presentation/forms/order_form.dart';
 import 'package:kachava_guest_portal/presentation/forms/preference_forms.dart';
 import 'package:kachava_guest_portal/presentation/forms/trip_wizard.dart';
@@ -399,7 +401,7 @@ void main() {
           ],
         ),
       ])
-        ..fullSlots['2026-11-03'] = ['08:00'];
+        ..fullSlots['2026-11-04'] = ['08:00'];
       final c = await _controller(api);
       await _open(
           tester,
@@ -431,7 +433,7 @@ void main() {
           .first);
       expect(plusBenedict.onPressed, isNull, reason: 'one dish per guest');
       await _primary(tester);
-      await _pickDay(tester, const Key('booking-date'), '3');
+      await _pickDay(tester, const Key('booking-date'), '4');
       await tester.pumpAndSettle();
       final eight =
           tester.widget<ChoiceChip>(find.byKey(const Key('slot-08:00')));
@@ -746,14 +748,17 @@ void main() {
       expect(find.text('Choice saved'), findsOneWidget);
     });
 
-    testWidgets('changing only the bedroom re-books the saved pillow',
+    testWidgets('pillows per bedroom: both types in every bedroom',
         (tester) async {
       final api = FakeGuestApi(stay: {
         ...stayJson(checkIn: '2026-11-03', bookings: [
-          bookingJson('b-soft', 'pillow',
-              usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+          {
+            ...bookingJson('b-soft', 'pillow',
+                usageType: 'PREFERENCE', section: 'IN_VILLA', itemId: 'soft'),
+            'answers': {'bedroom': 'room-1'},
+          },
         ]),
-        'villa': {'bedrooms': 3},
+        'villa': {'bedrooms': 2},
       }, catalog: [
         {
           ...fullCatalog().firstWhere((s) => s['id'] == 'pillow'),
@@ -762,15 +767,21 @@ void main() {
               'id': 'bedroom',
               'type': 'CHOICE',
               'required': true,
-              'label': {'en': 'Select the bedroom', 'es': 'Habitación'},
+              'label': {'en': 'Bedroom', 'es': 'Recámara'},
               'options': [
                 {
                   'id': 'room-1',
-                  'label': {'en': 'Room 1', 'es': 'Room 1'}
+                  'label': {'en': 'Room 1', 'es': 'Recámara 1'}
                 },
                 {
                   'id': 'room-2',
-                  'label': {'en': 'Room 2', 'es': 'Room 2'}
+                  'label': {'en': 'Room 2', 'es': 'Recámara 2'},
+                  'minVillaBedrooms': 2
+                },
+                {
+                  'id': 'room-3',
+                  'label': {'en': 'Room 3', 'es': 'Recámara 3'},
+                  'minVillaBedrooms': 3
                 },
               ],
             },
@@ -782,14 +793,33 @@ void main() {
           tester,
           PreferenceForm(
               controller: c, service: _svc(c, 'pillow'), title: 'Pillow menu'));
-      await tester.tap(find.byKey(const Key('choice-soft-bedroom-room-2')));
+      expect(find.text('Room 1'), findsOneWidget);
+      expect(find.text('Room 2'), findsOneWidget);
+      expect(find.text('Room 3'), findsNothing, reason: '2 bedrooms');
+      expect(find.text('Soft'), findsNWidgets(2), reason: 'every bedroom');
+      expect(find.text('Firm'), findsNWidgets(2));
+      Finder card(String room, String item) =>
+          find.byKey(Key('room-$room-$item'));
+      expect(tester.widget<ChoiceCard>(card('room-1', 'soft')).selected, isTrue,
+          reason: 'the saved pillow of Room 1');
+      await tester.tap(card('room-1', 'firm'));
+      await tester.pump();
+      await tester.ensureVisible(card('room-2', 'firm'));
+      await tester.tap(card('room-2', 'firm'));
+      await tester.pump();
+      expect(tester.widget<ChoiceCard>(card('room-1', 'firm')).selected, isTrue,
+          reason: 'a bedroom keeps its own choice');
+      await tester.ensureVisible(card('room-1', 'soft'));
+      await tester.tap(card('room-1', 'soft'));
       await tester.pump();
       await _primary(tester);
-      expect(api.writes.map((w) => w.$1), ['booking', 'cancelBooking']);
-      expect((api.writes.first.$2! as Map)['metadata'], {
-        'answers': {'bedroom': 'room-2'}
-      });
-      expect(api.writes.last.$2, 'b-soft');
+      final booked = [
+        for (final w in api.writes.where((w) => w.$1 == 'booking'))
+          '${(w.$2! as Map)['itemId']} '
+              '${((w.$2! as Map)['metadata'] as Map)['answers']}'
+      ];
+      expect(booked, ['firm {bedroom: room-1}', 'firm {bedroom: room-2}']);
+      expect(api.writes.last, ('cancelBooking', 'b-soft'));
     });
 
     Future<void> chooseDiet(WidgetTester tester, String label) async {
@@ -878,9 +908,12 @@ void main() {
       expect(find.text('Step 3 of 4'), findsOneWidget);
       await tester.tap(find.text('Yes'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('pet-0-DOG')), findsOneWidget);
       expect(find.byKey(const Key('pet-0-CAT')), findsNothing,
           reason: 'cats are not offered');
+      expect(find.byKey(const Key('pet-0-OTHER')), findsNothing,
+          reason: 'the resort accepts dogs only');
+      expect(find.byKey(const Key('pet-0-DOG')), findsNothing,
+          reason: 'a single species needs no choice');
       await _primary(tester);
       expect(find.text('Step 3 of 4'), findsOneWidget,
           reason: 'the pet needs a name and weight');
@@ -1097,6 +1130,44 @@ void main() {
       expect(body['childSeats'], 2);
     });
 
+    testWidgets('luggage: large and carry-ons apart; none fits → Resort Host',
+        (tester) async {
+      final (api, _) = await openTrip(tester);
+      await _pickDay(tester, const Key('trip-date'), '3');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:30 PM');
+      await _primary(tester);
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 1');
+      await _primary(tester);
+      expect(find.text('LARGE SUITCASES'), findsOneWidget);
+      expect(find.text('CARRY-ONS'), findsOneWidget);
+      Future<void> tap(String tooltip, int times) async {
+        for (var i = 0; i < times; i++) {
+          await tester.ensureVisible(find.byTooltip(tooltip));
+          await tester.tap(find.byTooltip(tooltip));
+          await tester.pump();
+        }
+      }
+
+      await tap('+ Large suitcases', 5);
+      await tap('+ Carry-ons', 2);
+      expect(find.byKey(const Key('vehicle-suv')), findsOneWidget,
+          reason: '5 large + 2 carry-ons = 6 large: the SUV holds 6');
+      await tap('+ Carry-ons', 1);
+      expect(find.byKey(const Key('vehicle-suv')), findsNothing);
+      expect(find.byKey(const Key('trip-bags-no-fit')), findsOneWidget);
+      await tap('− Carry-ons', 1);
+      await tester.ensureVisible(find.byKey(const Key('vehicle-suv')));
+      await tester.tap(find.byKey(const Key('vehicle-suv')));
+      await tester.pump();
+      await _primary(tester);
+      expect(find.textContaining('5 large · 2 carry-ons'), findsOneWidget);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['luggage'], 5);
+      expect(body['carryOn'], 2);
+    });
+
     testWidgets('passengers stop at the largest vehicle; Host for more',
         (tester) async {
       await openTrip(tester);
@@ -1160,6 +1231,67 @@ void main() {
       final body = api.writes.single.$2! as Map;
       expect(body['pickupAt'], '2026-11-08T09:30');
       expect((body['flight'] as Map)['domestic'], isTrue);
+    });
+
+    testWidgets('flight & transfer offers every airport; Tulum books its own',
+        (tester) async {
+      final tulum = serviceJson(
+        id: 'trip2',
+        section: 'TRANSPORTATION',
+        usageType: 'TRIP',
+        kind: 'TRANSPORT',
+        offeredWhen: 'BOTH',
+        nameEn: 'Tulum transfer',
+        airportCodes: const ['TQO'],
+        items: [
+          itemJson('van',
+              nameEn: 'Van',
+              price: 70,
+              capacity: const {'passengers': 9, 'luggage': 9}),
+        ],
+      );
+      final api = FakeGuestApi(stay: {
+        ...stayJson(),
+        'transferOptions': {
+          'airports': [
+            {'code': 'CUN', 'name': 'Cancún', 'departureBufferHours': 3},
+            {'code': 'TQO', 'name': 'Tulum', 'departureBufferHours': 3},
+          ],
+          'pickupWindow': {'start': '04:00', 'end': '22:00'},
+        },
+      }, catalog: [
+        ...fullCatalog(),
+        tulum
+      ]);
+      final c = await _controller(api);
+      await _open(
+          tester,
+          TripWizard(
+              controller: c,
+              service: _svc(c, 'trip1'),
+              alternatives: [_svc(c, 'trip1'), _svc(c, 'trip2')],
+              title: '3.1 Departure transfer',
+              presetType: TripType.departure));
+      await _pickDay(tester, const Key('trip-date'), '8');
+      await _pickFromMenu(tester, const Key('trip-time'), '2:00 PM');
+      await _primary(tester);
+      await tester.tap(find.byKey(const Key('trip-airport')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cancún (CUN)').last, findsOneWidget);
+      await tester.tap(find.text('Tulum (TQO)').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('trip-airline')), 'AA');
+      await tester.enterText(find.byKey(const Key('trip-flight')), 'AA 2');
+      await _primary(tester);
+      expect(find.byKey(const Key('vehicle-suv')), findsNothing);
+      await tester.tap(find.byKey(const Key('vehicle-van')));
+      await tester.pump();
+      await _primary(tester);
+      await _primary(tester);
+      final body = api.writes.single.$2! as Map;
+      expect(body['serviceId'], 'trip2');
+      expect(body['airportCode'], 'TQO');
+      expect(body['itemId'], 'van');
     });
 
     testWidgets('"I arrange my own" completes 1.1 on the stay, without a trip',

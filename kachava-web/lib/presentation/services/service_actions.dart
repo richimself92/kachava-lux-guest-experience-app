@@ -16,13 +16,26 @@ String serviceTitle(PortalController c, CatalogService service) =>
     c.l10n.text(service.name);
 
 /// Primary action label by usage type.
-String primaryLabel(L10n l10n, UsageType usage) => switch (usage) {
+/// A booking included with every stay (e.g. the gym) is requested, not booked.
+String primaryLabel(L10n l10n, CatalogService s) => switch (s.usageType) {
       UsageType.order => l10n.actionOrder,
+      UsageType.booking when s.pricing.mode == PricingMode.included =>
+        l10n.actionRequest,
       UsageType.booking => l10n.actionBook,
       UsageType.preference => l10n.actionChoose,
       UsageType.trip => l10n.actionPlanTrip,
       UsageType.unknown => l10n.unavailable,
     };
+
+/// An included booking that asks no day or time only tells the guest it
+/// exists (and its hours): there is nothing to request.
+bool isInfoOnly(CatalogService s) {
+  final form = s.effectiveGuestForm;
+  return s.usageType == UsageType.booking &&
+      s.pricing.mode == PricingMode.included &&
+      !form.date &&
+      !form.time;
+}
 
 /// Why the primary action is disabled (one line), or null.
 String? disabledReason(L10n l10n, CatalogService s) {
@@ -60,12 +73,14 @@ Future<void> openCoreTask(
     CoreTask.flight => TripWizard(
         controller: c,
         service: task.services.first,
+        alternatives: task.services,
         title: title,
         presetType: TripType.arrival,
         core: CoreTask.flight),
     CoreTask.departure => TripWizard(
         controller: c,
         service: task.services.first,
+        alternatives: task.services,
         title: title,
         presetType: TripType.departure,
         core: CoreTask.departure),

@@ -157,22 +157,23 @@ class _ServiceDetailState extends State<ServiceDetail> {
                 ],
               ),
             ),
-            StickyAction(
-              top: reason == null
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(reason,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 14, color: KachavaColors.muted)),
-                    ),
-              child: FilledButton(
-                key: const Key('detail-primary'),
-                onPressed: reason == null ? _primary : null,
-                child: Text(primaryLabel(l10n, s.usageType)),
+            if (!isInfoOnly(s))
+              StickyAction(
+                top: reason == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(reason,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 14, color: KachavaColors.muted)),
+                      ),
+                child: FilledButton(
+                  key: const Key('detail-primary'),
+                  onPressed: reason == null ? _primary : null,
+                  child: Text(primaryLabel(l10n, s)),
+                ),
               ),
-            ),
           ],
         ),
       ),

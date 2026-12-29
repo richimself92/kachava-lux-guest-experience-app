@@ -13,7 +13,13 @@ import { StayLimitExceededError } from '../../domain/stay-errors';
 import { MAX_GUEST_TRIPS_PER_STAY } from '../../domain/stay-limits';
 import { ResortSettings } from '../../domain/models/resort-config.models';
 import { newAlertId, tripAlert } from '../../domain/trips/trip-alerts';
-import { assertGuestLeadTime, assertGuestPickupChoice, resolveAirport, suggestedPickupAt } from '../../domain/trips/trip-rules';
+import {
+  assertGuestLeadTime,
+  assertGuestPickupChoice,
+  assertTripWithinStay,
+  resolveAirport,
+  suggestedPickupAt,
+} from '../../domain/trips/trip-rules';
 import { transitionTrip } from '../../domain/trips/trip-transitions';
 import { GuestTripView, toGuestTripView } from '../../domain/trips/trip-views';
 import { Trip } from '../../domain/trips/trip.models';
@@ -51,6 +57,7 @@ export class GuestTripsService {
     });
     if (dto.pickupAt) assertGuestPickupChoice(trip.type, trip.pickupAt, suggestedPickupOf(trip, settings), settings.timeZone);
     assertGuestLeadTime(trip.pickupAt, now, service.availability.minLeadHours);
+    assertTripWithinStay(trip.type, trip.flight?.scheduledAt ?? trip.pickupAt, stay, settings.timeZone);
     const created = await this.tripPackage.createWith(trip, (priced) =>
       this.trips.create(priced, tripAlert(priced, 'REQUESTED', newAlertId(), now.toISOString())));
     await this.taskAutomation.forTrip(created, created.createdByActor);

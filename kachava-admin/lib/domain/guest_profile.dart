@@ -52,6 +52,7 @@ class GuestPreference {
 /// One past or open request of the stay.
 class GuestRequestEntry {
   const GuestRequestEntry({
+    this.id = '',
     required this.type,
     required this.title,
     required this.status,
@@ -60,16 +61,22 @@ class GuestRequestEntry {
 
   factory GuestRequestEntry.fromJson(Map<String, dynamic> json) =>
       GuestRequestEntry(
+        id: JsonRead.text(json, 'id'),
         type: JsonRead.text(json, 'type'),
         title: JsonRead.text(json, 'title'),
         status: JsonRead.text(json, 'status'),
         open: JsonRead.flag(json, 'open'),
       );
 
+  /// Booking id (the request id of the Requests queue), order line or trip.
+  final String id;
   final String type;
   final String title;
   final String status;
   final bool open;
+
+  /// A guest booking still waiting for the Resort Host's confirmation.
+  bool get awaitsConfirmation => type == 'BOOKING' && status == 'REQUESTED';
 }
 
 /// Staff-only guest profile of one stay (`GET /admin/guests/:stayId`).

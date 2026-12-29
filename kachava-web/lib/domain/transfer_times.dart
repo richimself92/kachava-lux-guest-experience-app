@@ -15,6 +15,7 @@ class TransferOptions {
     this.domesticSavingHours = 0,
     this.windowStart = '',
     this.windowEnd = '',
+    this.airportNames = const {},
   });
 
   factory TransferOptions.fromJson(Object? raw) {
@@ -30,7 +31,21 @@ class TransferOptions {
           (json['domesticSavingHours'] as num?)?.toDouble() ?? 0,
       windowStart: asString(window['start']),
       windowEnd: asString(window['end']),
+      airportNames: {
+        for (final a in asJsonList(json['airports']))
+          if (asString(a['name']).isNotEmpty)
+            asString(a['code']): asString(a['name']),
+      },
     );
+  }
+
+  /// Airport code → name from Settings; a code without one shows alone.
+  final Map<String, String> airportNames;
+
+  /// "Name (CODE)", or the code when the airport has no name.
+  String airportLabel(String code) {
+    final name = airportNames[code];
+    return name == null ? code : '$name ($code)';
   }
 
   final Map<String, double> bufferHours;
@@ -101,14 +116,14 @@ int? maxTripPassengers(CatalogService service) {
   return capacities.isEmpty ? null : capacities.reduce((a, b) => a > b ? a : b);
 }
 
-/// Vehicles that fit [passengers] and [bags] (a vehicle without capacity
-/// always fits).
+/// Vehicles that fit [passengers], [bags] (large suitcases) and [carryOn]
+/// (a vehicle without capacity always fits).
 List<CatalogItem> vehiclesFor(CatalogService service, int passengers,
-        {int bags = 0}) =>
+        {int bags = 0, int carryOn = 0}) =>
     [
       for (final v in service.items)
         if (v.capacity == null ||
             (v.capacity!.passengers >= passengers &&
-                v.capacity!.luggage >= bags))
+                v.capacity!.holds(bags, carryOn)))
           v
     ];

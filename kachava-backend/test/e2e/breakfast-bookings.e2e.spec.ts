@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { FakeFirestore } from '../support/fake-firestore';
 import { createTestApp, createVillaAndStay, TestApp } from '../support/test-app';
-import { FixedClock } from '../support/trip-setup';
+import { FixedClock, patchSettings } from '../support/trip-setup';
 
 const ADMIN = '/api/v1/admin';
 const t2 = (en: string, es = en) => ({ en, es });
@@ -64,6 +64,37 @@ describe('Breakfast: dishes per guest and villas per time slot', () => {
 
     expect(res.status).toBe(422);
     expect(JSON.stringify(res.body)).toContain('one dish per guest');
+  });
+
+  it('test_breakfastOnTheArrivalDay_beforeCheckIn_is422_andTheNextMorningWorks', async () => {
+    await patchSettings(t, { timeZone: 'America/Cancun', checkInTime: '15:00', checkOutTime: '11:00' });
+
+    const early = await book(0, { scheduledDate: '2026-12-01' });
+    const nextMorning = await book(0, { scheduledDate: '2026-12-02' });
+
+    expect(early.status).toBe(422);
+    expect(JSON.stringify(early.body)).toContain('Your stay starts at 15:00 on 2026-12-01');
+    expect(nextMorning.status).toBe(201);
+  });
+
+  it('test_autoConfirm_confirmsTheBookingAtOnce_inTheGuestViewAndTheInbox', async () => {
+    const patch = await request(t.server()).patch(`${ADMIN}/services/${serviceId}`).set(admin)
+      .send({ availability: { autoConfirm: true } });
+    expect(patch.status).toBe(200);
+    expect(patch.body.data.availability.autoConfirm).toBe(true);
+
+    const res = await book(0);
+    const inbox = await request(t.server()).get(`${ADMIN}/requests?usageType=BOOKING`).set(admin);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.status).toBe('CONFIRMED');
+    expect(inbox.body.data[0].status).toBe('CONFIRMED');
+  });
+
+  it('test_withoutAutoConfirm_theBookingWaitsForStaff', async () => {
+    const res = await book(0);
+
+    expect(res.body.data.status).toBe('REQUESTED');
   });
 
   it('test_aThirdVilla_inAFullTimeSlot_is422_andAnotherTimeStillWorks', async () => {

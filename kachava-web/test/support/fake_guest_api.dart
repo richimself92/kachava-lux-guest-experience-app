@@ -12,6 +12,8 @@ import 'package:kachava_guest_portal/data/guest_api.dart';
 import 'package:kachava_guest_portal/domain/catalog.dart';
 import 'package:kachava_guest_portal/domain/json_read.dart';
 import 'package:kachava_guest_portal/domain/resort_clock.dart';
+import 'package:kachava_guest_portal/domain/requests.dart'
+    show guestCancellationReason;
 import 'package:kachava_guest_portal/domain/stay.dart';
 import 'package:kachava_guest_portal/domain/trip.dart';
 import 'package:kachava_guest_portal/main.dart';
@@ -95,7 +97,13 @@ class FakeGuestApi implements GuestApi {
         ...stayJsonValue,
         'experienceBookings': [
           for (final b in asJsonList(stayJsonValue['experienceBookings']))
-            b['bookingId'] == bookingId ? {...b, 'status': 'CANCELLED'} : b,
+            b['bookingId'] == bookingId
+                ? {
+                    ...b,
+                    'status': 'CANCELLED',
+                    'cancellationReason': guestCancellationReason
+                  }
+                : b,
         ],
       };
     }
@@ -113,7 +121,13 @@ class FakeGuestApi implements GuestApi {
     if (r is ApiOk) {
       tripsJson = [
         for (final t in tripsJson)
-          t['id'] == tripId ? {...t, 'status': 'CANCELLED'} : t,
+          t['id'] == tripId
+              ? {
+                  ...t,
+                  'status': 'CANCELLED',
+                  'cancellationReason': guestCancellationReason
+                }
+              : t,
       ];
     }
     return r;

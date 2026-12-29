@@ -227,9 +227,19 @@ class ServiceGuestForm {
 }
 
 class VehicleCapacity {
-  const VehicleCapacity(this.passengers, this.luggage);
+  const VehicleCapacity(this.passengers, this.luggage, {this.carryOn = 0});
   final int passengers;
+
+  /// Large suitcases.
   final int luggage;
+
+  /// Carry-ons besides the large suitcases.
+  final int carryOn;
+
+  /// Whether [large] suitcases and [carryOns] fit: two carry-ons take the
+  /// room of one large suitcase.
+  bool holds(int large, int carryOns) =>
+      2 * large + carryOns <= 2 * luggage + carryOn;
 }
 
 /// How an item is priced: per unit, or per ounce (proteins).
@@ -272,7 +282,8 @@ class CatalogItem {
       capacity: capacity.isEmpty
           ? null
           : VehicleCapacity(asInt(capacity['passengers']) ?? 0,
-              asInt(capacity['luggage']) ?? 0),
+              asInt(capacity['luggage']) ?? 0,
+              carryOn: asInt(capacity['carryOn']) ?? 0),
       pricingUnit: PricingUnit.parse(json['pricingUnit']),
       portionOzOptions: [
         for (final v in json['portionOzOptions'] is List

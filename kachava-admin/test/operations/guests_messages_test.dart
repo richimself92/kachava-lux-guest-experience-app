@@ -5,9 +5,11 @@ import 'package:kachava_admin_dashboard/core/admin_theme.dart';
 import 'package:kachava_admin_dashboard/core/resort_time.dart';
 import 'package:kachava_admin_dashboard/domain/conversation.dart';
 import 'package:kachava_admin_dashboard/domain/guest_profile.dart';
+import 'package:kachava_admin_dashboard/domain/service_request.dart';
 import 'package:kachava_admin_dashboard/presentation/operations/guests/guests_screen.dart';
 
 import '../support/fake_operations.dart';
+import '../support/fake_service_requests.dart';
 import 'recorded_operations_contract.dart';
 
 ConversationRow _row(String id, {int unread = 0, String guest = 'Guest'}) =>
@@ -38,7 +40,9 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester,
-      {String? section, String? openId}) async {
+      {String? section,
+      String? openId,
+      ServiceRequestRepository? requests}) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -56,6 +60,7 @@ void main() {
           section: section,
           openId: openId,
           onMessagesRead: () => readEvents++,
+          requests: requests,
         ),
       ),
     ));
@@ -80,6 +85,39 @@ void main() {
     await tester.tap(find.byKey(const Key('guest-open-chat')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('conversation-panel')), findsOneWidget);
+  });
+
+  testWidgets('the profile confirms a requested booking where staff look',
+      (tester) async {
+    Map<String, dynamic> profileWith(String status) => {
+          ...recordedGuestProfile,
+          'requestHistory': [
+            {
+              'type': 'BOOKING',
+              'id': 'bk_1',
+              'title': 'In-villa breakfast',
+              'status': status,
+              'open': true,
+              'createdAt': '2026-11-02T10:00:00.000Z'
+            },
+            ...recordedGuestProfile['requestHistory'] as List,
+          ],
+        };
+    guests.profiles['stay_a'] = GuestProfile.fromJson(profileWith('REQUESTED'));
+    final requests = _ConfirmingRequests(() => guests.profiles['stay_a'] =
+        GuestProfile.fromJson(profileWith('CONFIRMED')));
+    await pump(tester, requests: requests);
+    await tester.tap(find.byKey(const Key('row-guests-stay_a')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('guest-request-confirm-trip_1')), findsNothing,
+        reason: 'trips are confirmed in Transport');
+    await tester.tap(find.byKey(const Key('guest-request-confirm-bk_1')));
+    await tester.pumpAndSettle();
+    expect(requests.moves.single.$1, 'bk_1');
+    expect(requests.moves.single.$2, RequestAction.confirm);
+    expect(find.byKey(const Key('guest-request-confirm-bk_1')), findsNothing,
+        reason: 'the profile reloads with the confirmed booking');
   });
 
   testWidgets('Messages: unread first; opening marks read; reply appends',
@@ -120,4 +158,18 @@ void main() {
     expect(find.byKey(const Key('conversation-panel')), findsOneWidget);
     expect(conversations.readMarks, ['stay_a']);
   });
+}
+
+/// Records the move and lets the test swap the stored profile, like the server.
+class _ConfirmingRequests extends FakeServiceRequestRepository {
+  _ConfirmingRequests(this.onMove);
+  final void Function() onMove;
+
+  @override
+  Future<ServiceRequest> transition(String id, RequestAction action,
+      {String? reason}) async {
+    moves.add((id, action, reason));
+    onMove();
+    return ServiceRequest.fromJson({'id': id, 'requestId': id});
+  }
 }

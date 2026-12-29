@@ -43,7 +43,7 @@ class TripReview extends StatelessWidget {
         if (draft.type.isAirport) ...[
           draft.flightNumber.trim(),
           l10n.guests(draft.passengers),
-          '${draft.luggage} ${l10n.bags.toLowerCase()}',
+          l10n.luggageLine(draft.luggage, draft.carryOn),
         ] else ...[
           '${draft.origin.trim()} → ${draft.destination.trim()}',
           l10n.guests(draft.passengers),
@@ -149,18 +149,24 @@ class TripGroup extends StatelessWidget {
         _keepFittingVehicle();
       });
 
+  void _setCarryOns(int v) => update(() {
+        draft.carryOn = v;
+        _keepFittingVehicle();
+      });
+
+  List<CatalogItem> get _fitting => vehiclesFor(service, draft.passengers,
+      bags: draft.luggage, carryOn: draft.carryOn);
+
   /// A vehicle the party or its bags no longer fit is unselected.
   void _keepFittingVehicle() {
-    final fits = vehiclesFor(service, draft.passengers, bags: draft.luggage)
-        .any((x) => x.id == draft.vehicleId);
+    final fits = _fitting.any((x) => x.id == draft.vehicleId);
     if (!fits) draft.vehicleId = null;
   }
 
   @override
   Widget build(BuildContext context) {
     final max = maxTripPassengers(service);
-    final vehicles =
-        vehiclesFor(service, draft.passengers, bags: draft.luggage);
+    final vehicles = _fitting;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -178,14 +184,26 @@ class TripGroup extends StatelessWidget {
           ),
         ),
         LabeledField(
-          label: l10n.bags,
+          label: l10n.largeSuitcases,
           issue: issueOf('luggage'),
+          info: l10n.largeSuitcaseInfo,
           child: QuantityStepper(
             key: const Key('trip-bags'),
-            label: l10n.bags,
+            label: l10n.largeSuitcases,
             value: draft.luggage,
             max: 100,
             onChanged: _setBags,
+          ),
+        ),
+        LabeledField(
+          label: l10n.carryOns,
+          info: l10n.carryOnInfo,
+          child: QuantityStepper(
+            key: const Key('trip-carry-ons'),
+            label: l10n.carryOns,
+            value: draft.carryOn,
+            max: 100,
+            onChanged: _setCarryOns,
           ),
         ),
         ..._childSeats(),
@@ -193,7 +211,11 @@ class TripGroup extends StatelessWidget {
           LabeledField(
             label: l10n.vehicle,
             issue: issueOf('vehicle'),
-            child: Column(children: [for (final v in vehicles) _vehicle(v)]),
+            child: vehicles.isEmpty
+                ? Text(l10n.bagsNoFit,
+                    key: const Key('trip-bags-no-fit'),
+                    style: const TextStyle(fontSize: 15))
+                : Column(children: [for (final v in vehicles) _vehicle(v)]),
           ),
       ],
     );
@@ -233,7 +255,10 @@ class TripGroup extends StatelessWidget {
         selected: draft.vehicleId == v.id,
         title: l10n.text(v.name),
         subtitle: [
-          if (v.capacity != null) l10n.seats(v.capacity!.passengers),
+          if (v.capacity case final room?) ...[
+            l10n.seats(room.passengers),
+            l10n.vehicleRoom(room.luggage, room.carryOn),
+          ],
           if (includedOf(v) case final included?)
             included
           else if (v.packageOnly)

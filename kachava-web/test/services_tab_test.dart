@@ -135,6 +135,22 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('an included service that asks no day only informs: no button',
+      (tester) async {
+    final info = serviceJson(
+        id: 'info',
+        section: 'WELLNESS',
+        pricing: const {'mode': 'INCLUDED', 'currency': 'USD'},
+        guestForm: const {'guests': true, 'notes': true});
+    await pumpPortal(tester, api: FakeGuestApi(catalog: [info]));
+    await _openServices(tester);
+    await tester.tap(find.byKey(const Key('service-card-info')));
+    await tester.pumpAndSettle();
+    expect(find.text('Long info'), findsOneWidget);
+    expect(find.byKey(const Key('detail-primary')), findsNothing);
+    await unmount(tester);
+  });
+
   testWidgets(
       'search typed during the first catalog load is kept and applied '
       'when the catalog arrives', (tester) async {

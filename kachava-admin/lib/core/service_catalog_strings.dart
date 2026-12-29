@@ -138,6 +138,11 @@ class ServiceCatalogStrings {
   String get minGuests => t('Min guests', 'Mín. personas');
   String get maxGuests => t('Max guests', 'Máx. personas');
   String get villasPerSlot => t('Villas per time slot', 'Villas por horario');
+  String get autoConfirm =>
+      t('Confirm automatically', 'Confirmar automáticamente');
+  String get autoConfirmTip => t(
+      'Guest bookings are confirmed as soon as their time slot is free. Off: staff confirm each one.',
+      'Las reservas se confirman en cuanto su horario está libre. Apagado: el equipo confirma cada una.');
   String get duration => t('Duration (min)', 'Duración (min)');
   String get offered => t('Offered', 'Se ofrece');
   String get blockedTip =>
@@ -191,7 +196,8 @@ class ServiceCatalogStrings {
   String get unit => t('Unit', 'Unidad');
   String get storage => t('Storage', 'Almacenamiento');
   String get passengers => t('Passengers', 'Pasajeros');
-  String get luggage => t('Luggage', 'Maletas');
+  String get luggage => t('Large suitcases', 'Maletas grandes');
+  String get carryOns => t('Carry-ons', 'Equipaje de mano');
 
   // Pre-stocking: admin-only sourcing and weight pricing.
   String get sku => t('SKU', 'SKU');

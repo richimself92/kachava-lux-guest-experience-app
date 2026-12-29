@@ -123,6 +123,9 @@ export class AvailabilityDto {
 
   @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(50)
   maxBookingsPerSlot?: number | null;
+
+  @IsOptional() @IsBoolean()
+  autoConfirm?: boolean;
 }
 
 export const TERMS_TEXT_MAX = 3000;

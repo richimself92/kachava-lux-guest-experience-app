@@ -216,5 +216,14 @@ class _ServiceItemEditorState extends State<ServiceItemEditor> {
               isEs: widget.isEs,
               max: 100),
         ),
+        const SizedBox(width: KachavaTokens.space2),
+        Expanded(
+          child: DraftIntField(
+              draft: _draft,
+              path: 'capacity.carryOn',
+              label: _s.carryOns,
+              isEs: widget.isEs,
+              max: 100),
+        ),
       ]);
 }

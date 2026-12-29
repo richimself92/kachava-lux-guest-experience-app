@@ -12,6 +12,7 @@ import { OrderConsent, OrderConsentAnswers, resolveOrderConsent } from '../../do
 import { BusinessRuleError, EntityNotFoundError } from '../../domain/domain-errors';
 import { answerProblems, answerSummary, AnswerMap, itemTimeProblem } from '../../domain/catalog/service-questions';
 import { orderRefId } from '../../domain/stays/open-requests';
+import { StayHours, stayHoursProblem } from '../../domain/stays/stay-hours';
 import {
   ExperienceBooking,
   FolioSummary,
@@ -23,6 +24,8 @@ import {
   SERVICE_REPOSITORY_PORT,
   ServiceItemRepositoryPort,
   ServiceRepositoryPort,
+  SETTINGS_REPOSITORY_PORT,
+  SettingsRepositoryPort,
   SlotGuard,
   STAY_REPOSITORY_PORT,
   StayRepositoryPort,
@@ -37,6 +40,12 @@ import { BookingSlotCapacity } from './booking-slot-capacity.service';
 const NOT_ASKED: OrderConsent = { substitutionsAllowed: null, termsAcceptedAt: null };
 
 /** Audit actor of guest-originated writes. */
+/** 422 for a slot before check-in on the arrival day or from check-out on the departure day. */
+function assertWithinStayHours(stay: StayAggregate, when: BookingWhen, hours: StayHours): void {
+  const problem = stayHoursProblem(when.date, when.slot, stay, hours);
+  if (problem) throw new BusinessRuleError(problem);
+}
+
 function guestActor(stay: StayAggregate): string {
   return `guest:${stay.stayId}`;
 }
@@ -62,7 +71,15 @@ export class GuestBookingService {
     private readonly alerts: GuestAlertFolioHelper,
     private readonly taskAutomation: TaskAutomation,
     private readonly slots: BookingSlotCapacity,
+    @Inject(SETTINGS_REPOSITORY_PORT)
+    private readonly settings: SettingsRepositoryPort,
   ) {}
+
+  /** The resort's check-in and check-out times (Settings). */
+  private async stayHours(): Promise<StayHours> {
+    const { checkInTime, checkOutTime } = await this.settings.get();
+    return { checkInTime, checkOutTime };
+  }
 
   /** Replaces the guest's order for ONE ORDER service; other services' orders are kept. */
   async updateServiceOrder(
@@ -109,6 +126,7 @@ export class GuestBookingService {
     // Without a chosen party size (the form hides it) the whole reservation is served: no guest limit.
     const partySize = dto.partySize ?? Math.max(stay.guestsCount, 1);
     this.assertBookable(service, stay, dto.scheduledDate, dto.partySize ?? null);
+    assertWithinStayHours(stay, { date: dto.scheduledDate, slot: dto.scheduledTimeSlot }, await this.stayHours());
     await this.slots.assertOpen(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
     const guard = this.slots.guardFor(service, dto.scheduledDate, dto.scheduledTimeSlot, stay.stayId);
     const lines = this.bookingLines(service, items, dto, stay.guestsCount);
@@ -130,8 +148,21 @@ export class GuestBookingService {
       event: 'GUEST_REQUEST',
       targetRef: { type: 'BOOKING', id: booking.bookingId },
     }), guard);
-    await this.taskAutomation.forBooking(stay, created, service, guestActor(stay));
-    return created;
+    const saved = await this.confirmIfAutomatic(stay, service, created);
+    await this.taskAutomation.forBooking(stay, saved, service, guestActor(stay));
+    return saved;
+  }
+
+  /** A service that confirms automatically (`availability.autoConfirm`) confirms the booking at once. */
+  private async confirmIfAutomatic(
+    stay: StayAggregate,
+    service: CatalogService,
+    booking: ExperienceBooking,
+  ): Promise<ExperienceBooking> {
+    if (!service.availability.autoConfirm) return booking;
+    const at = new Date().toISOString();
+    await this.stayRepo.transitionServiceRequest(stay.stayId, { kind: 'BOOKING', id: booking.bookingId }, { action: 'CONFIRM', at });
+    return { ...booking, status: 'CONFIRMED', updatedAt: at };
   }
 
   /** One option, several (one dish per guest) or none (the service itself). */
@@ -153,6 +184,7 @@ export class GuestBookingService {
     const { service } = await this.loadService(serviceId);
     if (service.status !== 'ACTIVE') throw new BusinessRuleError(`Service ${serviceId} is not available`);
     this.assertBookable(service, stay, when.date, partySize);
+    assertWithinStayHours(stay, when, await this.stayHours());
     await this.slots.assertOpen(service, when.date, when.slot, stay.stayId);
     return this.slots.guardFor(service, when.date, when.slot, stay.stayId);
   }

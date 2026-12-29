@@ -79,7 +79,10 @@ export interface Trip {
   isComplimentary?: boolean;
   waitMinutes: number | null;
   passengers: number;
+  /** Large suitcases. */
   luggage: number;
+  /** Carry-ons (absent on older trips = none); two take the room of one large suitcase. */
+  carryOn?: number;
   /** Child seats the guest asked for (absent on older trips = none); at most the passengers. */
   childSeats?: number;
   /** Written by (and shown to) the guest. */

@@ -6,7 +6,7 @@ import '../../core/theme/kachava_colors.dart';
 import '../../core/theme/kachava_theme.dart';
 import '../../domain/stay.dart';
 
-/// Framed villa summary: villa name · category (`home-strip`), the VPO
+/// Framed villa summary: the villa's category (`home-strip`), the VPO
 /// package badge, nights / adults / children pills and the reservation id.
 class VillaSummaryPanel extends StatelessWidget {
   const VillaSummaryPanel({super.key, required this.stay, required this.l10n});
@@ -16,9 +16,8 @@ class VillaSummaryPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = [stay.villaName, stay.villaCategory]
-        .where((s) => s.isNotEmpty)
-        .join(' · ');
+    // The villa assigned can change before arrival: guests see its category.
+    final title = stay.villaTitle;
     return Container(
       key: const Key('villa-summary'),
       padding: const EdgeInsets.all(16),

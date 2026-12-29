@@ -360,6 +360,7 @@ void main() {
         'durationMinutes': null,
         'offeredWhen': 'BEFORE_ARRIVAL',
         'maxBookingsPerSlot': null,
+        'autoConfirm': false,
       });
       expect(body['guestForm'], {
         'date': true,
@@ -406,7 +407,7 @@ void main() {
               capacity: VehicleCapacity(passengers: 6, luggage: 4)));
       final body = server.lastBody;
       expect(body['priceUSD'], 90);
-      expect(body['capacity'], {'passengers': 6, 'luggage': 4});
+      expect(body['capacity'], {'passengers': 6, 'luggage': 4, 'carryOn': 0});
       expect(body['status'], 'ACTIVE');
       expect(body.containsKey('price'), isFalse);
       expect(body.containsKey('details'), isFalse);

@@ -9,6 +9,7 @@ import '../../domain/dietary.dart';
 import '../../domain/guest_extras.dart';
 import '../../domain/requests.dart';
 import '../../domain/resort_clock.dart';
+import '../../domain/room_choices.dart';
 import '../../domain/service_questions.dart';
 import '../../domain/stay.dart';
 import '../common/widgets.dart';
@@ -16,6 +17,7 @@ import 'diet_allergy_fields.dart';
 import 'form_scaffold.dart';
 import 'guest_extras_fields.dart';
 import 'preference_picker.dart';
+import 'room_choices_picker.dart';
 
 /// Items already chosen for a PREFERENCE service.
 /// The guest's live bookings of [s] (one per chosen item).
@@ -58,6 +60,38 @@ Future<ApiResult<void>> saveChoices(
   }
   return const ApiOk(null);
 }
+
+/// Saves per-answer choices (e.g. pillows per bedroom): one booking per new
+/// (item, answer) pair, then withdraws the pairs no longer chosen.
+Future<ApiResult<void>> saveRoomChoices(PortalController c, CatalogService s,
+    ServiceQuestion q, RoomChoices wanted) async {
+  final day = c.stay?.checkIn ?? c.clock.today();
+  final changes = roomChanges(_savedBookings(c, s).toList(), wanted, q);
+  for (final (itemId, room) in changes.add) {
+    final r = await c.createBooking({
+      'serviceId': s.id,
+      'itemId': itemId,
+      'scheduledDate': ResortClock.isoDay(day),
+      'metadata': {
+        'answers': {q.id: room}
+      },
+    });
+    if (r is ApiFailed) return r;
+  }
+  for (final b in changes.withdraw) {
+    final r = await c.cancelBooking(b.id);
+    if (r is ApiFailed) return r;
+  }
+  return const ApiOk(null);
+}
+
+/// The saved per-answer choices of [s], or empty when it is not chosen so.
+RoomChoices savedRoomChoices(PortalController c, CatalogService s) {
+  final q = roomQuestion(s);
+  return q == null ? {} : roomChoicesOf(_savedBookings(c, s), q);
+}
+
+bool _anyRoom(RoomChoices rooms) => rooms.values.any((v) => v.isNotEmpty);
 
 /// "Change until Nov 2, 18:00" from the admin change deadline.
 String? changeDeadline(PortalController c, CatalogService s) {
@@ -141,6 +175,8 @@ class PreferenceForm extends StatefulWidget {
 
 class _PreferenceFormState extends State<PreferenceForm> {
   late Set<String> _selected = savedChoices(widget.controller, widget.service);
+  late final ServiceQuestion? _room = roomQuestion(widget.service);
+  late RoomChoices _rooms = savedRoomChoices(widget.controller, widget.service);
   late final List<ServiceQuestion> _questions =
       bookingQuestions(widget.service.questions);
   Answers _answers = {};
@@ -151,7 +187,7 @@ class _PreferenceFormState extends State<PreferenceForm> {
 
   Future<void> _save() async {
     final l10n = widget.controller.l10n;
-    if (missingAnswers(_questions, _answers).isNotEmpty) {
+    if (_room == null && missingAnswers(_questions, _answers).isNotEmpty) {
       setState(() => _showIssues = true);
       return;
     }
@@ -159,9 +195,11 @@ class _PreferenceFormState extends State<PreferenceForm> {
       _busy = true;
       _error = null;
     });
-    final result = await saveChoices(
-        widget.controller, widget.service, _selected,
-        answers: _answers, answersChanged: _answersChanged);
+    final result = _room == null
+        ? await saveChoices(widget.controller, widget.service, _selected,
+            answers: _answers, answersChanged: _answersChanged)
+        : await saveRoomChoices(
+            widget.controller, widget.service, _room, _rooms);
     if (!mounted) return;
     if (result is ApiFailed<void>) {
       setState(() {
@@ -185,7 +223,9 @@ class _PreferenceFormState extends State<PreferenceForm> {
       error: _error,
       onRetry: _save,
       primaryLabel: l10n.save,
-      onPrimary: _selected.isEmpty ? null : _save,
+      onPrimary: (_room == null ? _selected.isNotEmpty : _anyRoom(_rooms))
+          ? _save
+          : null,
       children: [
         if (deadline != null)
           Padding(
@@ -194,19 +234,29 @@ class _PreferenceFormState extends State<PreferenceForm> {
                 style:
                     const TextStyle(fontSize: 14, color: KachavaColors.muted)),
           ),
-        PreferencePicker(
-          l10n: l10n,
-          service: widget.service,
-          selected: _selected,
-          onChanged: (v) => setState(() => _selected = v),
-          answers: _answers,
-          onAnswers: (a) => setState(() {
-            _answers = a;
-            _answersChanged = true;
-          }),
-          bedrooms: widget.controller.stay?.villaBedrooms,
-          showIssues: _showIssues,
-        ),
+        if (_room != null)
+          RoomChoicesPicker(
+            l10n: l10n,
+            service: widget.service,
+            question: _room,
+            rooms: _rooms,
+            onChanged: (v) => setState(() => _rooms = v),
+            bedrooms: widget.controller.stay?.villaBedrooms,
+          )
+        else
+          PreferencePicker(
+            l10n: l10n,
+            service: widget.service,
+            selected: _selected,
+            onChanged: (v) => setState(() => _selected = v),
+            answers: _answers,
+            onAnswers: (a) => setState(() {
+              _answers = a;
+              _answersChanged = true;
+            }),
+            bedrooms: widget.controller.stay?.villaBedrooms,
+            showIssues: _showIssues,
+          ),
       ],
     );
   }
@@ -235,6 +285,9 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
   late DietAnswer _diet;
   late AllergyAnswer _allergies;
   late final List<Set<String>> _choices;
+  late final List<RoomChoices> _rooms = [
+    for (final s in widget.services) savedRoomChoices(widget.controller, s)
+  ];
   late final List<Answers> _answers = [for (final _ in widget.services) {}];
   late final List<bool> _answersChanged = [
     for (final _ in widget.services) false
@@ -274,10 +327,12 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       1 => !_celebration.isComplete,
       2 => !_pets.isComplete || !_pets.fits(widget.controller.stay?.petPolicy),
       0 => false,
-      _ => missingAnswers(
-              bookingQuestions(widget.services[_page - _ownPages].questions),
-              _answers[_page - _ownPages])
-          .isNotEmpty,
+      _ => roomQuestion(widget.services[_page - _ownPages]) == null &&
+          missingAnswers(
+                  bookingQuestions(
+                      widget.services[_page - _ownPages].questions),
+                  _answers[_page - _ownPages])
+              .isNotEmpty,
     };
     if (incomplete) {
       setState(() => _showIssues = true);
@@ -298,9 +353,13 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
       result = await widget.controller.savePersonalization(_pets.toJson());
     } else {
       final i = _page - _ownPages;
-      result = await saveChoices(
-          widget.controller, widget.services[i], _choices[i],
-          answers: _answers[i], answersChanged: _answersChanged[i]);
+      final room = roomQuestion(widget.services[i]);
+      result = room != null
+          ? await saveRoomChoices(
+              widget.controller, widget.services[i], room, _rooms[i])
+          : await saveChoices(
+              widget.controller, widget.services[i], _choices[i],
+              answers: _answers[i], answersChanged: _answersChanged[i]);
       if (result is ApiOk<void>) _answersChanged[i] = false;
     }
     if (!mounted) return;
@@ -386,21 +445,33 @@ class _PreferencesWizardState extends State<PreferencesWizard> {
                             style: const TextStyle(
                                 fontSize: 14, color: KachavaColors.muted)),
                       const SizedBox(height: 8),
-                      PreferencePicker(
-                        key: ValueKey('pref-picker-${service.id}'),
-                        l10n: l10n,
-                        service: service,
-                        selected: _choices[_page - _ownPages],
-                        onChanged: (v) =>
-                            setState(() => _choices[_page - _ownPages] = v),
-                        answers: _answers[_page - _ownPages],
-                        onAnswers: (a) => setState(() {
-                          _answers[_page - _ownPages] = a;
-                          _answersChanged[_page - _ownPages] = true;
-                        }),
-                        bedrooms: widget.controller.stay?.villaBedrooms,
-                        showIssues: _showIssues,
-                      ),
+                      if (roomQuestion(service) case final room?)
+                        RoomChoicesPicker(
+                          key: ValueKey('room-picker-${service.id}'),
+                          l10n: l10n,
+                          service: service,
+                          question: room,
+                          rooms: _rooms[_page - _ownPages],
+                          onChanged: (v) =>
+                              setState(() => _rooms[_page - _ownPages] = v),
+                          bedrooms: widget.controller.stay?.villaBedrooms,
+                        )
+                      else
+                        PreferencePicker(
+                          key: ValueKey('pref-picker-${service.id}'),
+                          l10n: l10n,
+                          service: service,
+                          selected: _choices[_page - _ownPages],
+                          onChanged: (v) =>
+                              setState(() => _choices[_page - _ownPages] = v),
+                          answers: _answers[_page - _ownPages],
+                          onAnswers: (a) => setState(() {
+                            _answers[_page - _ownPages] = a;
+                            _answersChanged[_page - _ownPages] = true;
+                          }),
+                          bedrooms: widget.controller.stay?.villaBedrooms,
+                          showIssues: _showIssues,
+                        ),
                     ],
     );
   }

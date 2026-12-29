@@ -94,15 +94,14 @@ class VillaHeroCard extends StatelessWidget {
     ];
   }
 
-  /// The completion line, then the villa, its category and the check-in day.
+  /// The completion line, then the villa's category and the check-in day.
   List<Widget> _completion() {
     final checkIn = stay.checkIn;
     return [
       Text(l10n.allSetHero,
           key: const Key('journey-all-set'),
           style: KachavaTheme.display(24, color: KachavaColors.onBrand)),
-      _line(stay.villaName, top: 10),
-      if (stay.villaCategory.isNotEmpty) _line(stay.villaCategory, top: 2),
+      _line(stay.villaTitle, top: 10),
       if (checkIn != null)
         _line('${l10n.checkInLabel} · ${l10n.longDate(checkIn)}', top: 2),
     ];

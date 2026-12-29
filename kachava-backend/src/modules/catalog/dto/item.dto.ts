@@ -34,6 +34,9 @@ export class VehicleCapacityDto {
 
   @IsInt() @Min(0) @Max(100)
   luggage!: number;
+
+  @IsOptional() @IsInt() @Min(0) @Max(100)
+  carryOn?: number;
 }
 
 class ItemFieldsDto {

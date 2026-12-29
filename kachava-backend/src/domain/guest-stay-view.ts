@@ -82,7 +82,9 @@ function pick<T extends object, K extends keyof T>(source: T, keys: readonly K[]
 }
 
 export type GuestTransferView = Pick<FlightTransfer, (typeof TRANSFER_KEYS)[number]>;
-export type GuestBookingView = Pick<ExperienceBooking, (typeof BOOKING_KEYS)[number]>;
+export type GuestBookingView = Pick<ExperienceBooking, (typeof BOOKING_KEYS)[number]> & {
+  answers: Record<string, unknown>;
+};
 export type GuestLarderOrderView = Pick<LarderOrderItem, (typeof LARDER_KEYS)[number]>;
 export type GuestFolioSummaryView = Pick<FolioSummary, (typeof FOLIO_SUMMARY_KEYS)[number]>;
 /** Read URL of a private photo (signed by the caller); null when it cannot be shown. */
@@ -104,8 +106,11 @@ export function toGuestTransferView(transfer: FlightTransfer): GuestTransferView
   return view;
 }
 
+/** The guest's own answers to the service questions (e.g. the bedroom of a pillow); never the staff summary. */
 export function toGuestBookingView(booking: ExperienceBooking): GuestBookingView {
-  return pick(booking, BOOKING_KEYS);
+  const answers = booking.metadata?.answers;
+  const own = answers && typeof answers === 'object' && !Array.isArray(answers) ? structuredClone(answers) : {};
+  return { ...pick(booking, BOOKING_KEYS), answers: own as Record<string, unknown> };
 }
 
 /** Lines stored before weight pricing read as ITEM without ounces. */
@@ -154,10 +159,18 @@ export function toGuestPersonalizationView(personalization: Personalization) {
   return pick(personalization, PERSONALIZATION_KEYS);
 }
 
+/**
+ * The villa assigned can change until the guest arrives: before arrival the guest sees neither its
+ * number (villaName) nor its Wi-Fi, only the villa category.
+ */
+const PRE_ARRIVAL_ACCESS_KEYS = ['digitalKeyStatus'] as const satisfies ReadonlyArray<keyof VillaAccess>;
+const beforeArrival = (stay: StayAggregate): boolean => stay.status === 'PRE_ARRIVAL';
+
 /** The only shape of a stay that guest routes may return. */
 export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolver = NO_PHOTO_URLS) {
   return {
     ...pick(stay, STAY_KEYS),
+    ...(beforeArrival(stay) ? { villaName: '' } : {}),
     digitalCheckIn: toCheckInStatusView(stay),
     releaseWaiver: toWaiverView(stay),
     selfCheckOutRequestedAt: stay.selfCheckOutRequestedAt ?? null,
@@ -171,7 +184,7 @@ export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolve
     completedTaskIds: [...(stay.completedTaskIds ?? [])],
     guestProfile: pick(stay.guestProfile, GUEST_PROFILE_KEYS),
     hostInfo: pick(stay.hostInfo, HOST_KEYS),
-    villaAccess: pick(stay.villaAccess, VILLA_ACCESS_KEYS),
+    villaAccess: pick(stay.villaAccess, beforeArrival(stay) ? PRE_ARRIVAL_ACCESS_KEYS : VILLA_ACCESS_KEYS),
     flightTransfer: toGuestTransferView(stay.flightTransfer),
     personalization: toGuestPersonalizationView(stay.personalization),
     larderOrders: stay.larderOrders.map(toGuestLarderOrderView),

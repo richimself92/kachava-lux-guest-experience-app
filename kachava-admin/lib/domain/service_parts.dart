@@ -69,6 +69,7 @@ class ServiceAvailability {
     this.durationMinutes,
     this.offeredWhen,
     this.maxBookingsPerSlot,
+    this.autoConfirm = false,
   });
 
   factory ServiceAvailability.fromJson(Map<String, dynamic> json) =>
@@ -89,6 +90,7 @@ class ServiceAvailability {
         durationMinutes: JsonRead.intOrNull(json, 'durationMinutes'),
         offeredWhen: OfferedWhen.tryParse(json['offeredWhen']),
         maxBookingsPerSlot: JsonRead.intOrNull(json, 'maxBookingsPerSlot'),
+        autoConfirm: JsonRead.flag(json, 'autoConfirm'),
       );
 
   final List<Weekday> weekdays;
@@ -106,6 +108,9 @@ class ServiceAvailability {
   /// Villas served in the same date and time slot (null = no limit).
   final int? maxBookingsPerSlot;
 
+  /// Guest bookings are confirmed at once when their slot is free.
+  final bool autoConfirm;
+
   Map<String, dynamic> toJson() => {
         'weekdays': [for (final d in weekdays) d.wire],
         'timeSlots': [for (final s in timeSlots) s.toJson()],
@@ -117,6 +122,7 @@ class ServiceAvailability {
         'durationMinutes': durationMinutes,
         'offeredWhen': offeredWhen?.wire,
         'maxBookingsPerSlot': maxBookingsPerSlot,
+        'autoConfirm': autoConfirm,
       };
 }
 

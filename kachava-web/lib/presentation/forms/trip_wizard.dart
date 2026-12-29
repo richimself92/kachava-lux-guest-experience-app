@@ -22,6 +22,7 @@ class TripWizard extends StatefulWidget {
     required this.title,
     this.presetType,
     this.core,
+    this.alternatives = const [],
   });
 
   final PortalController controller;
@@ -32,6 +33,10 @@ class TripWizard extends StatefulWidget {
   /// Core journey task (1.1 / 3.1): offers "I arrange my own".
   final CoreTask? core;
 
+  /// Every airport transfer service (one per airport): the guest picks the
+  /// airport and the trip uses the service that serves it. Empty = [service].
+  final List<CatalogService> alternatives;
+
   @override
   State<TripWizard> createState() => _TripWizardState();
 }
@@ -39,11 +44,24 @@ class TripWizard extends StatefulWidget {
 class _TripWizardState extends State<TripWizard> {
   /// The included tag of a vehicle the stay's inclusion covers.
   String? _includedOf(CatalogItem vehicle) =>
-      includedItemLabelOf(widget.controller, widget.service.id, vehicle.id);
+      includedItemLabelOf(widget.controller, _service.id, vehicle.id);
 
-  /// The vehicles this stay's source is offered (VPO: the included ones).
-  late final CatalogService _service =
-      widget.service.forSource(widget.controller.stay?.reservationSource ?? '');
+  List<CatalogService> get _choices =>
+      widget.alternatives.isEmpty ? [widget.service] : widget.alternatives;
+
+  /// The service of the chosen airport (until one is chosen, [service]),
+  /// with the vehicles this stay's source is offered (VPO: the included ones).
+  CatalogService get _service {
+    final code = _d.airport;
+    final serving =
+        _choices.where((s) => code != null && s.airportCodes.contains(code));
+    final service = serving.isEmpty ? widget.service : serving.first;
+    return service.forSource(widget.controller.stay?.reservationSource ?? '');
+  }
+
+  /// The airports of every choice, in order.
+  List<String> get _airportCodes =>
+      {for (final s in _choices) ...s.airportCodes}.toList();
   late TripDraft _d;
   int _page = 0;
   bool _busy = false;
@@ -55,8 +73,8 @@ class _TripWizardState extends State<TripWizard> {
       _origin,
       _destination;
 
-  String get _draftKey => widget.core?.id ?? 'section:${_service.section}';
-  bool get _airportService => _service.airportCodes.isNotEmpty;
+  String get _draftKey =>
+      widget.core?.id ?? 'section:${widget.service.section}';
   TransferOptions get _options =>
       widget.controller.stay?.transferOptions ?? const TransferOptions();
 
@@ -85,13 +103,13 @@ class _TripWizardState extends State<TripWizard> {
   @override
   void initState() {
     super.initState();
-    final type = widget.presetType ??
-        (_airportService ? TripType.arrival : TripType.local);
+    final type = widget.presetType ?? tripTypesFor(widget.service).first;
     final saved = widget.controller.readDraft(_draftKey);
     _d = saved == null ? TripDraft(type) : TripDraft.fromJson(type, saved);
-    if (_d.airport == null && _service.airportCodes.length == 1) {
-      _d.airport = _service.airportCodes.single;
+    if (_d.airport == null && _airportCodes.length == 1) {
+      _d.airport = _airportCodes.single;
     }
+    _fitDay();
     if (saved == null) {
       _d.passengers = (widget.controller.stay?.guestsCount ?? 1).clamp(1, 100);
     }
@@ -122,7 +140,27 @@ class _TripWizardState extends State<TripWizard> {
   void _changeType(TripType type) {
     _sync();
     final old = _d.toJson();
-    setState(() => _d = TripDraft.fromJson(type, old));
+    setState(() => _d = TripDraft.fromJson(type, old)..day = null);
+    _fitDay();
+  }
+
+  /// The days this trip may be on (arrival: check-in day; departure:
+  /// check-out day; local: the stay).
+  DayRange get _days {
+    final stay = widget.controller.stay;
+    return tripDayRange(_d.type, widget.controller.clock.today(),
+        checkIn: stay?.checkIn, checkOut: stay?.checkOut);
+  }
+
+  /// A one-day trip (arrival, departure) takes that day; a saved day outside
+  /// the stay is cleared.
+  void _fitDay() {
+    final days = _days;
+    if (days.first == days.last) {
+      _d.day = days.first;
+    } else if (_d.day != null && !days.contains(_d.day!)) {
+      _d.day = null;
+    }
   }
 
   Map<String, FormIssue> get _issues =>
@@ -252,11 +290,8 @@ class _TripWizardState extends State<TripWizard> {
 
   List<Widget> _when() {
     final l10n = widget.controller.l10n;
-    final today = widget.controller.clock.today();
-    final types = [
-      if (_airportService) ...[TripType.arrival, TripType.departure],
-      TripType.local
-    ];
+    final types = tripTypesFor(_service);
+    final days = _days;
     final cover = _service.cover;
     return [
       // The transfer's own photo (admin catalog cover) sets the scene.
@@ -295,8 +330,8 @@ class _TripWizardState extends State<TripWizard> {
           fieldKey: const Key('trip-date'),
           l10n: l10n,
           value: _d.day,
-          first: today,
-          last: today.add(const Duration(days: 365)),
+          first: days.first,
+          last: days.last,
           onChanged: (d) => setState(() => _d.day = d),
         ),
       ),
@@ -337,10 +372,14 @@ class _TripWizardState extends State<TripWizard> {
           key: const Key('trip-airport'),
           initialValue: _d.airport,
           items: [
-            for (final code in _service.airportCodes)
-              DropdownMenuItem(value: code, child: Text(code)),
+            for (final code in _airportCodes)
+              DropdownMenuItem(
+                  value: code, child: Text(_options.airportLabel(code))),
           ],
-          onChanged: (v) => _flightChanged(() => _d.airport = v),
+          // Another airport may be another service: its own vehicles.
+          onChanged: (v) => _flightChanged(() => _d
+            ..airport = v
+            ..vehicleId = null),
         ),
       ),
       if (_d.type == TripType.departure)

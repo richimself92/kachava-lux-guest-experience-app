@@ -65,6 +65,16 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
     expect(view.folioSummary).toHaveProperty('finalSettledTotalUSD');
   });
 
+  it('test_toGuestStayView_beforeArrival_hidesTheVillaNumberAndWifi', () => {
+    const stay = { ...seededStay(), status: 'PRE_ARRIVAL' } as StayAggregate;
+
+    const view = toGuestStayView(stay);
+
+    expect(view.villaName).toBe('');
+    expect(view.villaAccess).not.toHaveProperty('wifiSsid');
+    expect(view.villaAccess).not.toHaveProperty('wifiPasscode');
+  });
+
   it('test_entityViews_bookingConciergeFolio_dropInternalFields', () => {
     const stay = seededStay();
     const views = [
@@ -74,6 +84,24 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
     ];
 
     expect(forbiddenKeysIn(views)).toEqual([]);
+  });
+});
+
+describe('guest booking: the guest sees their own answers', () => {
+  it('test_aBooking_carriesTheAnswersToTheServiceQuestions_only', () => {
+    const [first] = populatedStayFixture().experienceBookings;
+    const booking = { ...first, metadata: { answers: { bedroom: 'room_2' }, answerSummary: 'Bedroom Room 2' } };
+
+    const view = toGuestBookingView(booking);
+
+    expect(view.answers).toEqual({ bedroom: 'room_2' });
+    expect(view).not.toHaveProperty('metadata');
+  });
+
+  it('test_aBookingWithoutAnswers_carriesAnEmptyMap', () => {
+    const [first] = populatedStayFixture().experienceBookings;
+
+    expect(toGuestBookingView({ ...first, metadata: {} }).answers).toEqual({});
   });
 });
 

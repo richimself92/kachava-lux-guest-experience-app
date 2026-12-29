@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachava_guest_portal/core/storage/device_prefs.dart';
 import 'package:kachava_guest_portal/data/guest_api.dart';
+import 'package:kachava_guest_portal/presentation/common/widgets.dart';
 
 import 'support/fake_guest_api.dart';
 import 'support/fixtures.dart';
@@ -103,9 +104,31 @@ void main() {
       (tester) async {
     final api = _api()..tripsJson = [tripJson('t1')];
     await pumpPortal(tester, api: api);
-    expect(find.text('Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget);
+    expect(
+        find.text('Received · Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget,
+        reason: 'the same status word as My requests');
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('task-1.1')),
+            matching: find.byIcon(Icons.check_circle)),
+        findsNothing,
+        reason: 'no done tick while the Resort Host has not confirmed');
     expect(find.text('1 of 4'), findsOneWidget);
     expect(find.text('Next: Preferences'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a confirmed request shows Confirmed with the done tick',
+      (tester) async {
+    final api = _api()..tripsJson = [tripJson('t1', status: 'CONFIRMED')];
+    await pumpPortal(tester, api: api);
+    expect(
+        find.text('Confirmed · Tue Nov 3 · 2:30 PM · AA 1482'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('task-1.1')),
+            matching: find.byIcon(Icons.check_circle)),
+        findsOneWidget);
     await unmount(tester);
   });
 
@@ -122,6 +145,31 @@ void main() {
     await tester.tap(find.byKey(const Key('services-back')));
     await tester.pumpAndSettle();
     expect(find.text('Before arrival'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('another section chip retitles the screen with that section',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tapVisible(tester, 'task-1.3');
+    await _tapVisible(tester, 'chip-WELLNESS');
+    expect(find.text('Villa stocking'), findsNothing,
+        reason: 'the header follows the section on screen');
+    expect(find.text('Wellness'), findsWidgets);
+    await unmount(tester);
+  });
+
+  testWidgets('Add-ons opens every service, not the last section visited',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tapVisible(tester, 'task-1.3');
+    await tester.tap(find.byKey(const Key('services-back')));
+    await tester.pumpAndSettle();
+    await _tapVisible(tester, 'action-addons');
+    expect(find.byKey(const Key('screen-services')), findsOneWidget);
+    expect(find.byKey(const Key('services-back')), findsNothing);
+    final all = tester.widget<SelectChip>(find.byKey(const Key('chip-all')));
+    expect(all.selected, isTrue, reason: 'every section, not In villa');
     await unmount(tester);
   });
 

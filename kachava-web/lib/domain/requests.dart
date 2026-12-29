@@ -1,6 +1,7 @@
 import 'catalog.dart';
 import 'forms.dart' show dateToConfirm;
 import 'resort_clock.dart';
+import 'room_choices.dart' show roomLabelOf;
 import 'stay.dart';
 import 'trip.dart';
 
@@ -230,7 +231,10 @@ GuestRequest _bookingRequest(GuestBooking b, CatalogService? service) {
     section: b.section,
     name: b.snapshot.serviceName.isEmpty
         ? LocalizedText(en: b.title, es: b.title)
-        : _join(b.snapshot.serviceName, _chosenItem(b, service)),
+        : _join(
+            _join(b.snapshot.serviceName,
+                service == null ? null : roomLabelOf(b, service)),
+            _chosenItem(b, service)),
     day: _parseDay(b.scheduledDate),
     time: b.scheduledTimeSlot,
     people: b.usageType == UsageType.preference ? 0 : b.partySize,
@@ -296,3 +300,15 @@ DateTime? _parseDay(String iso) {
   final d = DateTime.tryParse(iso.substring(0, 10));
   return d == null ? null : DateTime.utc(d.year, d.month, d.day);
 }
+
+/// Requests whose status moved since [before] (status by id): what the
+/// guest is told ("<service> · Confirmed"). New requests and the
+/// guest's own cancellations are not news.
+List<GuestRequest> statusChanges(
+        Map<String, RequestStatus> before, List<GuestRequest> now) =>
+    [
+      for (final r in now)
+        if (before[r.id] case final was?
+            when was != r.status && r.reason != guestCancellationReason)
+          r
+    ];

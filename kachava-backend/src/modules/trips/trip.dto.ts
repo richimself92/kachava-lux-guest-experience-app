@@ -97,6 +97,9 @@ export class CreateGuestTripDto {
   @IsOptional() @IsInt() @Min(0) @Max(TRIP_LUGGAGE_MAX)
   luggage?: number;
 
+  @IsOptional() @IsInt() @Min(0) @Max(TRIP_LUGGAGE_MAX)
+  carryOn?: number;
+
   @IsOptional() @IsInt() @Min(0) @Max(TRIP_PASSENGERS_MAX)
   childSeats?: number;
 
@@ -143,6 +146,9 @@ export class UpdateTripDto {
 
   @IsOptional() @IsInt() @Min(0) @Max(TRIP_LUGGAGE_MAX)
   luggage?: number;
+
+  @IsOptional() @IsInt() @Min(0) @Max(TRIP_LUGGAGE_MAX)
+  carryOn?: number;
 
   @IsOptional() @IsInt() @Min(0) @Max(TRIP_PASSENGERS_MAX)
   childSeats?: number;

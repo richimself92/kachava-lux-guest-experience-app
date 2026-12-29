@@ -81,6 +81,31 @@ class _PortalShellState extends State<PortalShell> {
 
   PortalController get _c => widget.controller;
 
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_tellStatusNews);
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_tellStatusNews);
+    super.dispose();
+  }
+
+  /// "<service> · Confirmed" when the resort moves a request (the latest one).
+  void _tellStatusNews() {
+    final news = _c.takeStatusNews();
+    if (news.isEmpty) return;
+    final r = news.last, l10n = _c.l10n;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        showPortalToast(
+            context, '${requestName(l10n, r)} · ${l10n.status(r.status)}');
+      }
+    });
+  }
+
   void _select(PortalTab tab) {
     setState(() {
       _tab = tab;
@@ -101,6 +126,12 @@ class _PortalShellState extends State<PortalShell> {
       _tab = PortalTab.services;
     });
   }
+
+  /// Add-ons and "see all": every service, never the last section visited.
+  void _openAllServices() => setState(() {
+        _focus = null;
+        _tab = PortalTab.services;
+      });
 
   void _openSection(String section) => setState(() {
         _focus =
@@ -146,7 +177,7 @@ class _PortalShellState extends State<PortalShell> {
                 photoPicker: widget.photoPicker,
                 links: widget.links,
                 onOpenTask: _openTask,
-                onOpenServices: () => _select(PortalTab.services),
+                onOpenServices: _openAllServices,
                 onOpenSection: _openSection,
                 onMessageHost: () => _askHost(),
               ),
