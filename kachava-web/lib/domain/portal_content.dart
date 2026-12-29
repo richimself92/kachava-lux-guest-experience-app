@@ -160,6 +160,8 @@ class PortalContent {
     this.checkInTime,
     this.checkOutTime,
     this.hostHours,
+    this.faq = const [],
+    this.emergencyContacts = const [],
   });
 
   factory PortalContent.fromJson(Object? raw) {
@@ -185,6 +187,20 @@ class PortalContent {
       checkInTime: asStringOrNull(times['checkInTime']),
       checkOutTime: asStringOrNull(times['checkOutTime']),
       hostHours: _hours(asJson(json['hostHours'])),
+      faq: [
+        for (final e in asJsonList(json['faq']))
+          (
+            question: LocalizedText.fromJson(e['question']),
+            answer: LocalizedText.fromJson(e['answer'])
+          ),
+      ].where((e) => !e.question.isEmpty).toList(),
+      emergencyContacts: [
+        for (final c in asJsonList(json['emergencyContacts']))
+          (
+            label: LocalizedText.fromJson(c['label']),
+            phone: asString(c['phone'])
+          ),
+      ].where((c) => c.phone.isNotEmpty).toList(),
     );
   }
 
@@ -210,6 +226,12 @@ class PortalContent {
   /// When the Resort Host answers (`HH:mm` start, end); null when unknown.
   final (String, String)? hostHours;
 
+  /// Frequent questions the resort answered (guest information).
+  final List<({LocalizedText question, LocalizedText answer})> faq;
+
+  /// Numbers for an emergency (Red Cross, clinic...).
+  final List<({LocalizedText label, String phone})> emergencyContacts;
+
   static (String, String)? _hours(Json json) {
     final start = asString(json['start']), end = asString(json['end']);
     return start.isEmpty || end.isEmpty ? null : (start, end);
@@ -218,7 +240,9 @@ class PortalContent {
   bool get hasDirectory =>
       !checkInInstructions.isEmpty ||
       !villaInformation.isEmpty ||
-      !houseRules.isEmpty;
+      !houseRules.isEmpty ||
+      faq.isNotEmpty ||
+      emergencyContacts.isNotEmpty;
 
   bool get hasMap =>
       mapUrl.isNotEmpty || !mapAddress.isEmpty || coordinatesLabel.isNotEmpty;

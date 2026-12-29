@@ -92,6 +92,10 @@ extension HomeL10n on L10n {
       _h('Check-In Instructions', 'Instrucciones de check-in');
   String get villaInformation =>
       _h('Villa Information', 'Información de tu Villa');
+  String get frequentQuestions =>
+      _h('Frequent questions', 'Preguntas frecuentes');
+  String get emergencyNumbers =>
+      _h('Emergency numbers', 'Números de emergencia');
   String get houseRules =>
       _h('House Rules & Policies', 'Reglas y políticas de la casa');
 

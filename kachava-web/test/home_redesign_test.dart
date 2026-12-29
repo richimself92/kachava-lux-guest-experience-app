@@ -127,7 +127,9 @@ void main() {
     expect(find.byKey(const Key('checkin-sheet')), findsOneWidget);
     // The villa reads by its name, never its number.
     final sheet = find.byKey(const Key('checkin-sheet'));
-    expect(find.descendant(of: sheet, matching: find.text('Private 3-Bedroom Villa')),
+    expect(
+        find.descendant(
+            of: sheet, matching: find.text('Private 3-Bedroom Villa')),
         findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('Casa Ceiba')),
         findsNothing);
@@ -244,8 +246,7 @@ void main() {
                 ratePlan: 'VPO')));
     final panel = find.byKey(const Key('villa-summary'));
     expect(
-        find.descendant(
-            of: panel, matching: find.textContaining('Casa Ceiba')),
+        find.descendant(of: panel, matching: find.textContaining('Casa Ceiba')),
         findsNothing,
         reason: 'the villa assigned can change: guests see only its category');
     for (final text in [
@@ -298,6 +299,40 @@ void main() {
 
     await _tap(tester, 'action-addons');
     expect(find.byKey(const Key('screen-services')), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('guest information: FAQ answers open; emergency numbers call',
+      (tester) async {
+    final portal = portalJson()
+      ..['faq'] = [
+        {
+          'question': {'en': 'Is the pool heated?', 'es': '¿Climatizada?'},
+          'answer': {'en': 'Yes, all year.', 'es': 'Sí, todo el año.'},
+        }
+      ]
+      ..['emergencyContacts'] = [
+        {
+          'label': {'en': 'Red Cross', 'es': 'Cruz Roja'},
+          'phone': '065',
+        }
+      ];
+    final links = RecordingLinkOpener();
+    await pumpPortal(tester,
+        api: _api(
+            stay: stayJson(
+                checkIn: '2026-11-03', checkOut: '2026-11-08', portal: portal)),
+        links: links);
+
+    await _tap(tester, 'action-directory');
+    expect(find.text('Frequent questions'), findsOneWidget);
+    expect(find.text('Yes, all year.'), findsNothing);
+    await tester.tap(find.text('Is the pool heated?'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, all year.'), findsOneWidget);
+    expect(find.text('Emergency numbers'), findsOneWidget);
+    await _tap(tester, 'emergency-0');
+    expect(links.opened.single, Uri.parse('tel:065'));
     await unmount(tester);
   });
 
