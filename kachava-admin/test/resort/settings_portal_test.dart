@@ -149,6 +149,35 @@ void main() {
     expect(find.text('Settings saved'), findsOneWidget);
   });
 
+  testWidgets('guest information: an FAQ entry and an emergency number save',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _tap(tester, 'portal-faq-add');
+    await _type(tester, find.byKey(const Key('svc-question.en')).last,
+        'Is the pool heated?');
+    await _type(
+        tester, find.byKey(const Key('svc-answer.en')).last, 'Yes, all year.');
+    await _tap(tester, 'portal-emergency-add');
+    await _type(
+        tester, find.byKey(const Key('svc-label.en')).last, 'Red Cross');
+    await _type(tester, find.byKey(const Key('svc-phone')).last, '065');
+    await _tap(tester, 'portal-save');
+
+    final saved = _savedPortal(repo);
+    expect(saved['faq'], [
+      {
+        'question': {'en': 'Is the pool heated?', 'es': ''},
+        'answer': {'en': 'Yes, all year.', 'es': ''},
+      }
+    ]);
+    expect(saved['emergencyContacts'], [
+      {
+        'label': {'en': 'Red Cross', 'es': ''},
+        'phone': '065',
+      }
+    ]);
+  });
+
   testWidgets('the Resort Host urgent line and reply time save with contacts',
       (tester) async {
     final repo = await _pump(tester);

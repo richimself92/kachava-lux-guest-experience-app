@@ -71,6 +71,23 @@ class PortalStrings {
   String get remove => _t('Remove', 'Quitar');
   String get noSlides => _t('No slides yet', 'Aún no hay slides');
 
+  // Guest information
+  String get guestInfo =>
+      _t('Guest information', 'Información para el huésped');
+  String get guestInfoTip => _t(
+      'Frequent questions and emergency numbers, shown in the guest directory.',
+      'Preguntas frecuentes y números de emergencia, en el directorio del huésped.');
+  String get question => _t('Question', 'Pregunta');
+  String get answer => _t('Answer', 'Respuesta');
+  String questionNumber(int n) => _t('Question $n', 'Pregunta $n');
+  String get addFaq => _t('Add question', 'Agregar pregunta');
+  String get emergencyNumbers =>
+      _t('Emergency numbers', 'Números de emergencia');
+  String numberLabel(int n) => _t('Number $n', 'Número $n');
+  String get addNumber => _t('Add number', 'Agregar número');
+  String get contactName => _t('Name', 'Nombre');
+  String get phone => _t('Phone', 'Teléfono');
+
   // Contact & socials
   String get contact => _t('Contact & socials', 'Contacto y redes');
   String get messagingPhone => _t('Messaging phone', 'Teléfono de mensajes');
