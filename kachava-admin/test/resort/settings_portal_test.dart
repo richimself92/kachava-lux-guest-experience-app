@@ -149,6 +149,21 @@ void main() {
     expect(find.text('Settings saved'), findsOneWidget);
   });
 
+  testWidgets('the Resort Host urgent line and reply time save with contacts',
+      (tester) async {
+    final repo = await _pump(tester);
+    await _type(
+        tester, _field('contactAndSocials.urgentPhone'), '+52 984 000 0000');
+    await _type(tester, _field('contactAndSocials.responseTime.en'),
+        'Usually within 15 minutes');
+    await _tap(tester, 'portal-save');
+
+    final contacts = _savedPortal(repo)['contactAndSocials'] as Map;
+    expect(contacts['urgentPhone'], '+52 984 000 0000');
+    expect(
+        (contacts['responseTime'] as Map)['en'], 'Usually within 15 minutes');
+  });
+
   testWidgets('a slide can link to a catalog service from the list',
       (tester) async {
     final repo = await _pump(tester);

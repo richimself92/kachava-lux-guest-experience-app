@@ -77,6 +77,14 @@ class PortalStrings {
   String get reservationsEmail =>
       _t('Reservations email', 'Correo de reservaciones');
   String get footerFinePrint => _t('Footer fine print', 'Texto legal del pie');
+  String get urgentPhone => _t('Urgent phone', 'Teléfono urgente');
+  String get urgentPhoneTip => _t(
+      'Guests call it when something cannot wait. Empty hides the button.',
+      'El huésped llama si algo no puede esperar. Vacío oculta el botón.');
+  String get responseTime => _t('Reply time', 'Tiempo de respuesta');
+  String get responseTimeTip => _t(
+      'Shown under the Resort Host, e.g. "Usually within 15 minutes".',
+      'Se muestra bajo el Resort Host, ej. "Normalmente en 15 minutos".');
 
   // Validation
   String get fullLink =>

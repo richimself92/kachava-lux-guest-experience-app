@@ -260,6 +260,10 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
   List<Widget> _contact() => [
         _section(_s.contact),
         _text('contactAndSocials.messagingPhone', _s.messagingPhone),
+        _text('contactAndSocials.urgentPhone', _s.urgentPhone,
+            tip: _s.urgentPhoneTip),
+        _localized('contactAndSocials.responseTime', _s.responseTime),
+        Text(_s.responseTimeTip, style: Theme.of(context).textTheme.bodySmall),
         _text('contactAndSocials.reservationsEmail', _s.reservationsEmail,
             validator: _v.email),
         for (final (key, label) in const [
