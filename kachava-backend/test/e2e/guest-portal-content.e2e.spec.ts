@@ -37,6 +37,8 @@ const portalContent = () => ({
     youtube: '',
     spotify: 'https://spotify.test/playlist',
     footerFinePrint: text('© Resort', '© Resort'),
+    urgentPhone: '+52 984 000 0000',
+    responseTime: text('Usually within 15 minutes', 'Normalmente en 15 minutos'),
   },
 });
 
@@ -79,7 +81,7 @@ describe('Guest portal content (settings → guest stay view)', () => {
       featuredSlides: [],
       contactAndSocials: {
         messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
-        spotify: '', footerFinePrint: text('', ''),
+        spotify: '', footerFinePrint: text('', ''), urgentPhone: '', responseTime: text('', ''),
       },
       welcomeModal: {
         enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [],
@@ -135,7 +137,10 @@ describe('Guest portal content (settings → guest stay view)', () => {
     expect(data.portal.houseRules.en).toBe('Quiet hours 11 PM–7 AM.');
     expect(data.portal.contactAndSocials).toMatchObject({
       reservationsEmail: 'stay@resort.test', instagram: 'https://instagram.test/resort',
+      urgentPhone: '+52 984 000 0000', responseTime: text('Usually within 15 minutes', 'Normalmente en 15 minutos'),
     });
+    // The Resort Host's hours (Settings › office hours) reach the guest.
+    expect(data.portal.hostHours).toEqual({ start: '09:00', end: '18:00' });
   });
 
   it('test_guestStayView_resolvesSlideAndHeroImages', async () => {

@@ -27,6 +27,10 @@ export interface ContactAndSocials {
   youtube: string;
   spotify: string;
   footerFinePrint: LocalizedText;
+  /** A number guests call when something cannot wait; '' hides the button. */
+  urgentPhone: string;
+  /** How soon the Resort Host answers, in the resort's words ("Usually within 15 minutes"). */
+  responseTime: LocalizedText;
 }
 
 /**
@@ -81,6 +85,7 @@ export function emptyPortalContent(): PortalContent {
     mapDirections: { address: emptyText(), coordinatesLabel: '', mapUrl: '' },
     featuredSlides: [],
     contactAndSocials: {
+      urgentPhone: '', responseTime: emptyText(),
       messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
       spotify: '', footerFinePrint: emptyText(),
     },
@@ -163,6 +168,8 @@ function normalizeContacts(c: Input<ContactAndSocials> | undefined): ContactAndS
     youtube: trim(c?.youtube),
     spotify: trim(c?.spotify),
     footerFinePrint: trimText(c?.footerFinePrint),
+    urgentPhone: trim(c?.urgentPhone),
+    responseTime: trimText(c?.responseTime),
   };
 }
 

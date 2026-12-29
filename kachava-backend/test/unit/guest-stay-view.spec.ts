@@ -46,7 +46,8 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
       guestsCount: expect.any(Number),
       selectedSignaturePrivilege: expect.any(String),
       guestProfile: { name: expect.any(String), partner: expect.any(String) },
-      hostInfo: { name: 'HOST ADMIN', role: 'HOST ADMIN' },
+      // No host assigned yet: the guest app shows "Resort Host", never the placeholder.
+      hostInfo: { name: '', shortName: '', role: '' },
       villaAccess: { wifiSsid: expect.any(String), wifiPasscode: expect.any(String) },
     });
     expect(view.flightTransfer).toHaveProperty('flightNumber');
@@ -73,6 +74,26 @@ describe('toGuestStayView (ADR-007 allow-list)', () => {
     expect(view.villaName).toBe('');
     expect(view.villaAccess).not.toHaveProperty('wifiSsid');
     expect(view.villaAccess).not.toHaveProperty('wifiPasscode');
+  });
+
+  it('test_toGuestStayView_assignedHost_isNamed', () => {
+    const stay = seededStay();
+    stay.hostInfo = { ...stay.hostInfo, name: 'Valeria Ruiz', shortName: 'Valeria', role: 'Resort Host' };
+
+    expect(toGuestStayView(stay).hostInfo).toMatchObject({ name: 'Valeria Ruiz', shortName: 'Valeria' });
+  });
+
+  it('test_conciergeMessages_neverNameAStaffLogin', () => {
+    const request = seededStay().conciergeRequests[0];
+    request.messages = [
+      { sender: 'CONCIERGE', senderName: 'admin@kachavalux.com', text: 'Hi', sentAt: '2026-12-01T10:00:00.000Z' },
+      { sender: 'CONCIERGE', senderName: 'HOST ADMIN', text: 'Hi', sentAt: '2026-12-01T10:01:00.000Z' },
+      { sender: 'CONCIERGE', senderName: 'Valeria', text: 'Hi', sentAt: '2026-12-01T10:02:00.000Z' },
+    ];
+
+    const names = toGuestConciergeRequestView(request).messages.map((m) => m.senderName);
+
+    expect(names).toEqual(['', '', 'Valeria']);
   });
 
   it('test_entityViews_bookingConciergeFolio_dropInternalFields', () => {

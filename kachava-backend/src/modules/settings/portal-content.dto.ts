@@ -89,6 +89,12 @@ export class ContactAndSocialsDto {
 
   @IsOptional() @ValidateNested() @Type(() => LongTextDto)
   footerFinePrint?: LongTextDto;
+
+  @IsOptional() @IsString() @MaxLength(40)
+  urgentPhone?: string;
+
+  @IsOptional() @ValidateNested() @Type(() => LongTextDto)
+  responseTime?: LongTextDto;
 }
 
 /** The words of the welcome (eyebrow, headline, story). */

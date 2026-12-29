@@ -2,7 +2,7 @@ import type { WelcomeMark } from '../email/welcome-approval';
 import type { WelcomeEmailView } from '../email/welcome-email';
 import { BookingOrigin, stayOriginOf } from '../pms/booking-origin';
 import { StaySource, stayReservationSource } from './reservation-source';
-import { toCheckInStatusView, toWaiverView } from '../guest-stay-view';
+import { toCheckInStatusView, toWaiverView, UNASSIGNED_HOST_LABEL } from '../guest-stay-view';
 import { celebrationLine, petsLine } from './guest-extras';
 import { VillaHousekeepingStatus } from '../models/resort-config.models';
 import { RatePlan } from '../catalog/catalog.models';
@@ -28,8 +28,7 @@ import {
   orderRefId,
 } from './open-requests';
 
-/** Label a new stay shows until staff assign a Resort Host. */
-export const UNASSIGNED_HOST_LABEL = 'HOST ADMIN';
+export { UNASSIGNED_HOST_LABEL };
 
 /** Admin read models of a stay (Reservations, Guests, Folio). Staff-only: never sent to guests. */
 export interface ReservationRow {
