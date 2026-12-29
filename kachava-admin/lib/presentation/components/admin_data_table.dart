@@ -66,9 +66,12 @@ class AdminDataTable<T> extends StatelessWidget {
               itemExtent: rowHeight,
               itemCount: entries.length,
               itemBuilder: (context, i) => switch (entries[i]) {
-                ListGroupHeader(:final groupKey, :final label) =>
+                ListGroupHeader(:final groupKey, :final label, :final onTap) =>
                   ListGroupHeaderLine(
-                      entity: entity, groupKey: groupKey, label: label),
+                      entity: entity,
+                      groupKey: groupKey,
+                      label: label,
+                      onTap: onTap),
                 ListRowEntry(:final item) => _row(item),
               },
             );

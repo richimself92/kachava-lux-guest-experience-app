@@ -32,6 +32,7 @@ class RequestsInboxScreen extends StatefulWidget {
     this.initialItem,
     this.taskSection,
     this.onMessageGuest,
+    this.onOpenReservation,
   });
 
   static const String entity = 'requests-inbox';
@@ -48,6 +49,9 @@ class RequestsInboxScreen extends StatefulWidget {
   final InboxItem? initialItem;
   final InboxTaskSectionBuilder? taskSection;
   final ValueChanged<InboxItem>? onMessageGuest;
+
+  /// Opens a reservation (stay id) with all its requests: the guest profile.
+  final ValueChanged<String>? onOpenReservation;
 
   static const Set<String> realtimeTopics = {
     RealtimeTopic.requests,
@@ -153,7 +157,16 @@ class _RequestsInboxScreenState extends State<RequestsInboxScreen> {
       filters: _filters(),
       emptyMessage: _s.empty,
       initialDetail: widget.initialItem,
-      grouping: ListGrouping(keyOf: _reservationOf, label: _reservation),
+      grouping: ListGrouping(
+        keyOf: _reservationOf,
+        label: _reservation,
+        onOpen: widget.onOpenReservation == null
+            ? null
+            : (rows) {
+                final stayId = rows.first.stayId;
+                if (stayId.isNotEmpty) widget.onOpenReservation!(stayId);
+              },
+      ),
       detailBuilder: (context, item, close) =>
           item == null ? const SizedBox.shrink() : _detail(item, close),
       isEs: widget.isEs,

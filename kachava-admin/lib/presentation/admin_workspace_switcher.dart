@@ -228,6 +228,8 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
       queries: controller.listQueries,
       resortTime: _resortTime,
       initialItem: openId == null ? null : scope.watcher.itemFor(openId),
+      onOpenReservation: (stayId) =>
+          controller.openRecord(AdminWorkspaceTab.adminGuests, stayId),
       taskSection: ops == null
           ? null
           : (item) => InboxTaskSection(

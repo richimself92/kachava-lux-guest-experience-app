@@ -47,6 +47,7 @@ void main() {
   late FakeTripRepository trips;
   late FakeProviderRepository providers;
   late GuestActivityWatcher watcher;
+  late List<String> openedStays;
 
   setUp(() {
     requests = FakeServiceRequestRepository()
@@ -85,6 +86,7 @@ void main() {
     ]);
     providers = FakeProviderRepository([testProvider('p1', 'Cancun Cars')]);
     watcher = GuestActivityWatcher();
+    openedStays = [];
   });
 
   tearDown(() => watcher.dispose());
@@ -105,6 +107,7 @@ void main() {
           resortTime: const ResortTime(
               timeZone: 'America/Cancun', resolver: testZoneResolver),
           now: () => testNow,
+          onOpenReservation: openedStays.add,
         ),
       ),
     ));
@@ -172,6 +175,10 @@ void main() {
             of: find.byKey(const Key('group-requests-inbox-stay-req_2')),
             matching: find.text('Guest 2 · Villa 2')),
         findsOneWidget);
+    // The reservation line opens the guest's profile: all its requests.
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(openedStays, ['stay-req_1']);
   });
 
   testWidgets('test_orderDetail_showsLines_andNextStepsCallTheTransition',
