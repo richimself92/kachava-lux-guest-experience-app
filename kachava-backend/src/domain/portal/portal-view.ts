@@ -13,9 +13,9 @@ function toSlideView({ imageUrlOrPath, ...slide }: FeaturedSlide, urlOf: ImageUr
   return { ...structuredClone(slide), imageUrl: resolveImageRef(imageUrlOrPath, urlOf) };
 }
 
-/** Guest Home content plus the resort's check-in / check-out times (no staff-only settings). */
+/** Guest Home content, the resort's check-in / check-out times and the Resort Host's hours (no staff-only settings). */
 export function toGuestPortalView(
-  settings: Pick<ResortSettings, 'portalContent' | 'checkInTime' | 'checkOutTime'>,
+  settings: Pick<ResortSettings, 'portalContent' | 'checkInTime' | 'checkOutTime' | 'officeHours'>,
   urlOf: ImageUrlResolver,
 ) {
   const { heroImageUrlOrPath, featuredSlides, welcomeModal, ...content }: PortalContent = settings.portalContent;
@@ -25,6 +25,8 @@ export function toGuestPortalView(
     featuredSlides: featuredSlides.map((slide) => toSlideView(slide, urlOf)),
     welcomeModal: toWelcomeView(welcomeModal, urlOf),
     stayTimes: { checkInTime: settings.checkInTime, checkOutTime: settings.checkOutTime },
+    /** When the Resort Host answers (Settings › office hours, resort time). */
+    hostHours: { ...settings.officeHours },
   };
 }
 

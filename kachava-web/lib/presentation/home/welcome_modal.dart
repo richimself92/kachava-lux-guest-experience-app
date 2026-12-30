@@ -9,8 +9,9 @@ import '../../core/theme/kachava_theme.dart';
 import '../../domain/portal_content.dart';
 import 'welcome_carousel.dart';
 
-/// How the guest left the welcome.
-enum WelcomeChoice { personalize, explore }
+/// How the guest left the welcome: the next step, the experiences, the
+/// Resort Host, or closed (explore on their own).
+enum WelcomeChoice { personalize, experiences, host, explore }
 
 /// Opens the welcome with a quiet ~220ms fade (none when the platform asks
 /// for reduced motion). Esc, the close button and the barrier dismiss it.
@@ -35,7 +36,7 @@ Future<WelcomeChoice?> showWelcomeModal(
   );
 }
 
-/// The story on top, the service photographs, then the two ways forward.
+/// The story on top, the service photographs, then three ways forward.
 class WelcomeModalView extends StatefulWidget {
   const WelcomeModalView({
     super.key,
@@ -334,11 +335,28 @@ class _WelcomeModalViewState extends State<WelcomeModalView> {
           child: Text(widget.primaryLabel ?? _l10n.welcomePrimary),
         ),
         const SizedBox(height: 6),
-        TextButton(
-          key: const Key('welcome-modal-dismiss'),
-          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          onPressed: () => Navigator.of(context).pop(WelcomeChoice.explore),
-          child: Text(_l10n.welcomeSecondary),
-        ),
+        Row(children: [
+          Expanded(
+              child: _secondary('welcome-modal-experiences',
+                  _l10n.welcomeExperiences, WelcomeChoice.experiences)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _secondary(
+                  'welcome-modal-host', _l10n.welcomeHost, WelcomeChoice.host)),
+        ]),
       ];
+
+  /// A quiet action beside its pair; long labels wrap to two lines.
+  Widget _secondary(String key, String label, WelcomeChoice choice) =>
+      TextButton(
+        key: Key(key),
+        style: TextButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: () => Navigator.of(context).pop(choice),
+        child: Text(label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis),
+      );
 }

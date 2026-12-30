@@ -6,8 +6,7 @@ import 'l10n.dart';
 extension WelcomeL10n on L10n {
   String _w(String en, String esText) => es ? esText : en;
 
-  String get welcomePrimary =>
-      _w('Personalize my stay', 'Personalizar mi estancia');
+  String get welcomePrimary => _w('Plan my arrival', 'Planear mi llegada');
 
   /// The primary button names what it opens: the stay's next task.
   String welcomePrimaryFor(JourneyTask? next) => switch (next) {
@@ -19,8 +18,10 @@ extension WelcomeL10n on L10n {
         JourneyTask(step: 2) => _w('Plan my stay', 'Planear mi estancia'),
         _ => welcomePrimary,
       };
-  String get welcomeSecondary =>
-      _w('Explore my villa portal', 'Explorar mi portal');
+  String get welcomeExperiences =>
+      _w('Explore experiences', 'Explorar experiencias');
+  String get welcomeHost =>
+      _w('Contact my Resort Host', 'Contactar a mi Resort Host');
   String get welcomeReplay => _w('Discover your stay', 'Descubre tu estancia');
   String get previousSlide => _w('Previous', 'Anterior');
   String get nextSlide => _w('Next', 'Siguiente');

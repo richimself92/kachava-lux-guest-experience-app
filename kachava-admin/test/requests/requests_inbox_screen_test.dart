@@ -7,6 +7,7 @@ import 'package:kachava_admin_dashboard/domain/admin_trip.dart';
 import 'package:kachava_admin_dashboard/domain/catalog_values.dart';
 import 'package:kachava_admin_dashboard/domain/inbox_item.dart';
 import 'package:kachava_admin_dashboard/domain/service_request.dart';
+import 'package:kachava_admin_dashboard/domain/stay_dates.dart';
 import 'package:kachava_admin_dashboard/presentation/requests/request_inbox_scope.dart';
 import 'package:kachava_admin_dashboard/presentation/requests/requests_inbox_screen.dart';
 
@@ -20,7 +21,9 @@ const _bread = ServiceRequestLine(
 const _gooseDown = ServiceRequestLine(
     name: LocalizedText(en: 'Goose down', es: 'Pluma de ganso'), quantity: 1);
 
-ServiceRequest _named(ServiceRequest r, String service) => ServiceRequest(
+ServiceRequest _named(ServiceRequest r, String service,
+        {String? stayId, StayDates? stayDates}) =>
+    ServiceRequest(
       id: r.id,
       isOrder: r.isOrder,
       guestName: r.guestName,
@@ -35,7 +38,8 @@ ServiceRequest _named(ServiceRequest r, String service) => ServiceRequest(
       section: r.section,
       notes: r.notes,
       createdAt: r.createdAt,
-      stayId: 'stay-${r.id}',
+      stayId: stayId ?? 'stay-${r.id}',
+      stayDates: stayDates,
     );
 
 void main() {
@@ -43,6 +47,7 @@ void main() {
   late FakeTripRepository trips;
   late FakeProviderRepository providers;
   late GuestActivityWatcher watcher;
+  late List<String> openedStays;
 
   setUp(() {
     requests = FakeServiceRequestRepository()
@@ -81,6 +86,7 @@ void main() {
     ]);
     providers = FakeProviderRepository([testProvider('p1', 'Cancun Cars')]);
     watcher = GuestActivityWatcher();
+    openedStays = [];
   });
 
   tearDown(() => watcher.dispose());
@@ -101,6 +107,7 @@ void main() {
           resortTime: const ResortTime(
               timeZone: 'America/Cancun', resolver: testZoneResolver),
           now: () => testNow,
+          onOpenReservation: openedStays.add,
         ),
       ),
     ));
@@ -131,6 +138,47 @@ void main() {
     // Unread stripes on new rows only.
     expect(find.byKey(const Key('inbox-unread-req_1')), findsOneWidget);
     expect(find.byKey(const Key('inbox-unread-req_3')), findsNothing);
+  });
+
+  testWidgets('test_inbox_groupsRequestsByReservation', (tester) async {
+    const dates = StayDates('2026-11-20', '2026-11-25');
+    requests.requests[0] =
+        _named(requests.requests[0], 'Villa stocking', stayDates: dates);
+    // An older, confirmed request of the same reservation as req_1.
+    requests.requests.add(_named(
+        testRequest(4,
+            usageType: 'BOOKING',
+            section: 'WELLNESS',
+            status: RequestStatusValues.confirmed,
+            createdAt: testNow.subtract(const Duration(hours: 5))),
+        'Yoga',
+        stayId: 'stay-req_1',
+        stayDates: dates));
+    await pump(tester, const Size(1440, 900));
+
+    final header = find.byKey(const Key('group-requests-inbox-stay-req_1'));
+    expect(header, findsOneWidget);
+    expect(
+        find.descendant(
+            of: header,
+            matching: find.text('Guest 1 · Villa 1 · Nov 20 – Nov 25')),
+        findsOneWidget);
+    // req_4 follows req_1 in its reservation, ahead of the other rows.
+    final first = tester.getTopLeft(row('req_1')).dy;
+    final second = tester.getTopLeft(row('req_4')).dy;
+    expect(tester.getTopLeft(header).dy < first, isTrue);
+    expect(second - first, 48);
+    expect(second < tester.getTopLeft(row('trip-t1')).dy, isTrue);
+    // A reservation without known dates names its guest and villa.
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('group-requests-inbox-stay-req_2')),
+            matching: find.text('Guest 2 · Villa 2')),
+        findsOneWidget);
+    // The reservation line opens the guest's profile: all its requests.
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(openedStays, ['stay-req_1']);
   });
 
   testWidgets('test_orderDetail_showsLines_andNextStepsCallTheTransition',

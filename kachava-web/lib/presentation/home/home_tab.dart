@@ -82,13 +82,21 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> _openWelcome() async {
     final choice = await showWelcomeModal(context, _c);
     _c.markWelcomeSeen();
-    if (!mounted || choice != WelcomeChoice.personalize) return;
+    if (!mounted) return;
+    if (choice == WelcomeChoice.experiences) return _openExperiences();
+    if (choice == WelcomeChoice.host) return widget.onMessageHost();
+    if (choice != WelcomeChoice.personalize) return;
     final next = _c.journey?.next;
     if (next != null) return widget.onOpenTask(next);
     if (_scroll.hasClients) {
       _scroll.animateTo(0,
           duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     }
+  }
+
+  void _openExperiences() {
+    final open = widget.onOpenSection;
+    open == null ? widget.onOpenServices() : open('EXPERIENCES');
   }
 
   /// "Not now" is stored on the stay; the row moves only after the server

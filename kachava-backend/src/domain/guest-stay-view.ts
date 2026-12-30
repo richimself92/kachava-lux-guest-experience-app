@@ -20,6 +20,29 @@ import {
 } from './models/domain.models';
 import { messagePhotoPath } from './conversations/conversation-rules';
 
+/** Label a new stay shows until staff assign a Resort Host. */
+export const UNASSIGNED_HOST_LABEL = 'HOST ADMIN';
+
+/**
+ * A staff name as the guest may read it: the placeholder host and staff logins (emails) read
+ * empty, and the guest app shows "Resort Host" instead.
+ */
+export function guestFacingName(name: string | null | undefined): string {
+  const value = (name ?? '').trim();
+  if (!value || value === UNASSIGNED_HOST_LABEL || value.includes('@')) return '';
+  return value;
+}
+
+function toGuestHostView(host: HostInfo) {
+  const view = pick(host, HOST_KEYS);
+  return {
+    ...view,
+    name: guestFacingName(view.name),
+    shortName: guestFacingName(view.shortName),
+    role: guestFacingName(view.role),
+  };
+}
+
 /**
  * ADR-007 guest-safe projection. Every list below is an explicit ALLOW-list: a field added to the
  * stay model stays hidden from guests until it is added here on purpose (with a test).
@@ -127,7 +150,9 @@ export function toGuestConciergeRequestView(
     ...pick(request, CONCIERGE_KEYS),
     messages: (request.messages ?? []).map((m, index) => {
       const path = messagePhotoPath(request, index);
-      return { ...pick(m, MESSAGE_KEYS), photoUrl: path ? photoUrlOf(path) : null };
+      const message = pick(m, MESSAGE_KEYS);
+      const senderName = m.sender === 'GUEST' ? message.senderName : guestFacingName(message.senderName);
+      return { ...message, senderName, photoUrl: path ? photoUrlOf(path) : null };
     }),
   };
 }
@@ -183,7 +208,7 @@ export function toGuestStayView(stay: StayAggregate, photoUrlOf: PhotoUrlResolve
     skippedTaskIds: [...(stay.skippedTaskIds ?? [])],
     completedTaskIds: [...(stay.completedTaskIds ?? [])],
     guestProfile: pick(stay.guestProfile, GUEST_PROFILE_KEYS),
-    hostInfo: pick(stay.hostInfo, HOST_KEYS),
+    hostInfo: toGuestHostView(stay.hostInfo),
     villaAccess: pick(stay.villaAccess, beforeArrival(stay) ? PRE_ARRIVAL_ACCESS_KEYS : VILLA_ACCESS_KEYS),
     flightTransfer: toGuestTransferView(stay.flightTransfer),
     personalization: toGuestPersonalizationView(stay.personalization),

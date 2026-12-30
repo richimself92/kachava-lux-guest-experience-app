@@ -67,6 +67,18 @@ enum OfferedWhen {
 
 enum PricingMode { included, fixed, perPerson, perUnit, perHour, onRequest }
 
+/// What a transport price covers: one trip, or one vehicle (all its seats).
+enum TransportPriceBasis {
+  perTrip,
+  perVehicle;
+
+  static TransportPriceBasis? parse(String raw) => switch (raw) {
+        'PER_TRIP' => perTrip,
+        'PER_VEHICLE' => perVehicle,
+        _ => null,
+      };
+}
+
 class CatalogImage {
   const CatalogImage({required this.url, this.alt = LocalizedText.empty});
 
@@ -359,6 +371,7 @@ class CatalogService {
     this.multipleChoice = false,
     this.changeDeadlineHours,
     this.airportCodes = const [],
+    this.priceBasis,
     this.meetingPoint = LocalizedText.empty,
     this.healthQuestions = const [],
     this.questions = const [],
@@ -402,6 +415,7 @@ class CatalogService {
       multipleChoice: asString(preference['selection']) == 'MULTIPLE',
       changeDeadlineHours: asInt(preference['changeDeadlineHours']),
       airportCodes: asStringList(transport['airportCodes']),
+      priceBasis: TransportPriceBasis.parse(asString(transport['priceBasis'])),
       meetingPoint: LocalizedText.fromJson(experience['meetingPoint']),
       healthQuestions: asJsonList(wellness['healthQuestions'])
           .map(LocalizedText.fromJson)
@@ -456,6 +470,9 @@ class CatalogService {
 
   /// TRIP services: airports configured in Settings that this service serves.
   final List<String> airportCodes;
+
+  /// Transport: what a vehicle's price covers; `null` when not set.
+  final TransportPriceBasis? priceBasis;
   final LocalizedText meetingPoint;
   final List<LocalizedText> healthQuestions;
 
@@ -518,6 +535,7 @@ class CatalogService {
         multipleChoice: multipleChoice,
         changeDeadlineHours: changeDeadlineHours,
         airportCodes: airportCodes,
+        priceBasis: priceBasis,
         meetingPoint: meetingPoint,
         healthQuestions: healthQuestions,
         questions: questions,

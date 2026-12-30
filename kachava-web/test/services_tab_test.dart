@@ -22,9 +22,9 @@ void main() {
     expect(find.text('5 services'), findsOneWidget);
     expect(find.text('Massage'), findsOneWidget);
     expect(find.text('Short spa'), findsOneWidget);
-    expect(find.text('\$120 / person'), findsOneWidget);
+    expect(find.text('\$120 USD / person'), findsOneWidget);
     expect(find.text('Included ✓'), findsOneWidget);
-    expect(find.text('\$4-12 / item'), findsOneWidget);
+    expect(find.text('\$4–12 USD / item'), findsOneWidget);
     expect(find.text('24 h ahead'), findsOneWidget);
     await unmount(tester);
   });

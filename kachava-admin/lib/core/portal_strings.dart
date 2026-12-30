@@ -71,12 +71,37 @@ class PortalStrings {
   String get remove => _t('Remove', 'Quitar');
   String get noSlides => _t('No slides yet', 'Aún no hay slides');
 
+  // Guest information
+  String get guestInfo =>
+      _t('Guest information', 'Información para el huésped');
+  String get guestInfoTip => _t(
+      'Frequent questions and emergency numbers, shown in the guest directory.',
+      'Preguntas frecuentes y números de emergencia, en el directorio del huésped.');
+  String get question => _t('Question', 'Pregunta');
+  String get answer => _t('Answer', 'Respuesta');
+  String questionNumber(int n) => _t('Question $n', 'Pregunta $n');
+  String get addFaq => _t('Add question', 'Agregar pregunta');
+  String get emergencyNumbers =>
+      _t('Emergency numbers', 'Números de emergencia');
+  String numberLabel(int n) => _t('Number $n', 'Número $n');
+  String get addNumber => _t('Add number', 'Agregar número');
+  String get contactName => _t('Name', 'Nombre');
+  String get phone => _t('Phone', 'Teléfono');
+
   // Contact & socials
   String get contact => _t('Contact & socials', 'Contacto y redes');
   String get messagingPhone => _t('Messaging phone', 'Teléfono de mensajes');
   String get reservationsEmail =>
       _t('Reservations email', 'Correo de reservaciones');
   String get footerFinePrint => _t('Footer fine print', 'Texto legal del pie');
+  String get urgentPhone => _t('Urgent phone', 'Teléfono urgente');
+  String get urgentPhoneTip => _t(
+      'Guests call it when something cannot wait. Empty hides the button.',
+      'El huésped llama si algo no puede esperar. Vacío oculta el botón.');
+  String get responseTime => _t('Reply time', 'Tiempo de respuesta');
+  String get responseTimeTip => _t(
+      'Shown under the Resort Host, e.g. "Usually within 15 minutes".',
+      'Se muestra bajo el Resort Host, ej. "Normalmente en 15 minutos".');
 
   // Validation
   String get fullLink =>

@@ -280,14 +280,7 @@ class _TripsTabState extends State<TripsTab> {
       AdminFilterOption(p.next7Days.encode(), _s.next7Days),
       AdminFilterOption(p.last7Days.encode(), _s.last7Days),
     ];
-    final current =
-        TripDateRange.parse(_list.query.filters[TripDateRange.filterKey]);
-    if (current != null && options.every((o) => o.value != current.encode())) {
-      String label(String d) => ResortTime.dayLabel(d, isEs: widget.isEs);
-      options.add(AdminFilterOption(
-          current.encode(), '${label(current.from)} – ${label(current.to)}'));
-    }
-    return AdminListFilter(
-        key: TripDateRange.filterKey, label: _s.dates, options: options);
+    return dateRangeFilter(
+        label: _s.dates, presets: options, isEs: widget.isEs);
   }
 }

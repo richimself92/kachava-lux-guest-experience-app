@@ -250,6 +250,12 @@ class _FilterChipMenu extends StatelessWidget {
   final String allLabel;
   final ValueChanged<String?> onSelected;
 
+  Future<void> _select(BuildContext context, String v) async {
+    if (v != AdminFilterPick.menuValue) return onSelected(v.isEmpty ? null : v);
+    final chosen = await filter.pick!.choose(context, value);
+    if (chosen != null) onSelected(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final current = filter.labelFor(value);
@@ -258,7 +264,7 @@ class _FilterChipMenu extends StatelessWidget {
       borderRadius: KachavaTokens.radius,
       child: PopupMenuButton<String>(
         tooltip: '',
-        onSelected: (v) => onSelected(v.isEmpty ? null : v),
+        onSelected: (v) => _select(context, v),
         itemBuilder: (_) => [
           PopupMenuItem(value: '', child: Text(allLabel)),
           for (final o in filter.options)
@@ -266,6 +272,9 @@ class _FilterChipMenu extends StatelessWidget {
                 value: o.value,
                 checked: o.value == value,
                 child: Text(o.label)),
+          if (filter.pick case final pick?)
+            PopupMenuItem(
+                value: AdminFilterPick.menuValue, child: Text(pick.label)),
         ],
         child: Container(
           height: 40,

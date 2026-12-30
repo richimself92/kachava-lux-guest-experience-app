@@ -195,6 +195,7 @@ class _PortalShellState extends State<PortalShell> {
               HostTab(
                   controller: _c,
                   photoPicker: widget.photoPicker,
+                  links: widget.links,
                   prefill: _hostPrefill),
             ],
           ),

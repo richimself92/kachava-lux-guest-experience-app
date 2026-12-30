@@ -291,13 +291,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       AdminFilterOption(p.next7Days.encode(), t.next7Days),
       AdminFilterOption(p.last7Days.encode(), t.last7Days),
     ];
-    final current =
-        TripDateRange.parse(_list.query.filters[TripDateRange.filterKey]);
-    if (current != null && options.every((o) => o.value != current.encode())) {
-      options.add(AdminFilterOption(
-          current.encode(), _s.range(current.from, current.to)));
-    }
-    return AdminListFilter(
-        key: TripDateRange.filterKey, label: _s.dates, options: options);
+    return dateRangeFilter(
+        label: _s.dates, presets: options, isEs: widget.isEs);
   }
 }

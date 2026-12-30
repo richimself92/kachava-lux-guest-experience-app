@@ -10,13 +10,17 @@ import {
 } from '../../domain/ports/repository.ports';
 import { RequestRef } from '../../domain/requests/request-transitions';
 import { ServiceRequestEntry } from '../../domain/requests/service-requests';
+import { loadStayDates, StayDates } from '../../domain/stays/stay-dates';
 import { requestUsageType } from '../../domain/tasks/task-sources';
 import { sourceTaskId, Task } from '../../domain/tasks/task.models';
 import { TaskAutomation } from '../tasks/task-automation.service';
 import { RequestListQueryDto, TransitionRequestDto } from './request.dto';
 
-/** Wire shape: the queue entry plus `id` and the id of its (possible) task. */
-export type RequestView = ServiceRequestEntry & { id: string; taskId: string };
+/**
+ * Wire shape: the queue entry plus `id`, the id of its (possible) task and, in lists, its stay's
+ * dates (the inbox groups requests by reservation).
+ */
+export type RequestView = ServiceRequestEntry & { id: string; taskId: string; stayDates?: StayDates | null };
 
 const REQUEST_LIST_SPEC = {
   sortable: ['at', 'queue'],
@@ -57,7 +61,11 @@ export class RequestsService {
       pageSize: query.pageSize,
       direction: query.sort.direction,
     });
-    return new PaginatedResult(page.data.map(toView), page.meta);
+    const dates = await loadStayDates((id) => this.stays.findByStayId(id), page.data.map((e) => e.stayId));
+    return new PaginatedResult(
+      page.data.map((entry) => ({ ...toView(entry), stayDates: dates.get(entry.stayId) ?? null })),
+      page.meta,
+    );
   }
 
   async get(requestId: string): Promise<RequestView> {

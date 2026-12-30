@@ -49,7 +49,7 @@ class _QuickActionsState extends State<QuickActions> {
             () => showMapSheet(context, _l10n, portal, widget.links)),
       if (portal.hasDirectory)
         _row('action-directory', Icons.menu_book_outlined, _l10n.directory,
-            () => showDirectorySheet(context, _l10n, portal)),
+            () => showDirectorySheet(context, _l10n, portal, widget.links)),
     ];
     return Column(
       key: const Key('quick-actions'),

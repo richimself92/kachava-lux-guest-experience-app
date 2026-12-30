@@ -12,6 +12,21 @@ export interface FeaturedSlide {
   externalUrl: string | null;
 }
 
+/** A question guests often ask, answered by the resort. */
+export interface FaqEntry {
+  question: LocalizedText;
+  answer: LocalizedText;
+}
+
+/** A number guests may need in an emergency (Red Cross, clinic, police...). */
+export interface EmergencyContact {
+  label: LocalizedText;
+  phone: string;
+}
+
+export const FAQ_MAX = 30;
+export const EMERGENCY_CONTACTS_MAX = 10;
+
 export interface MapDirections {
   address: LocalizedText;
   coordinatesLabel: string;
@@ -27,6 +42,10 @@ export interface ContactAndSocials {
   youtube: string;
   spotify: string;
   footerFinePrint: LocalizedText;
+  /** A number guests call when something cannot wait; '' hides the button. */
+  urgentPhone: string;
+  /** How soon the Resort Host answers, in the resort's words ("Usually within 15 minutes"). */
+  responseTime: LocalizedText;
 }
 
 /**
@@ -60,6 +79,9 @@ export interface PortalContent {
   featuredSlides: FeaturedSlide[];
   contactAndSocials: ContactAndSocials;
   welcomeModal: WelcomeModal;
+  /** Guest information: frequent questions and emergency numbers; empty until set. */
+  faq: FaqEntry[];
+  emergencyContacts: EmergencyContact[];
 }
 
 export const FEATURED_SLIDES_MAX = 12;
@@ -81,10 +103,13 @@ export function emptyPortalContent(): PortalContent {
     mapDirections: { address: emptyText(), coordinatesLabel: '', mapUrl: '' },
     featuredSlides: [],
     contactAndSocials: {
+      urgentPhone: '', responseTime: emptyText(),
       messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
       spotify: '', footerFinePrint: emptyText(),
     },
     welcomeModal: { enabled: false, ...emptyWelcomeCopy(), slides: [], packageCopy: emptyWelcomeCopy() },
+    faq: [],
+    emergencyContacts: [],
   };
 }
 
@@ -94,7 +119,12 @@ type Input<T> = { [K in keyof T]?: T[K] extends LocalizedText ? TextInput : T[K]
 type SlideInput = Input<FeaturedSlide> & { targetServiceId?: string | null; externalUrl?: string | null };
 
 export interface PortalContentInput
-  extends Omit<Input<PortalContent>, 'mapDirections' | 'featuredSlides' | 'contactAndSocials' | 'welcomeModal'> {
+  extends Omit<
+    Input<PortalContent>,
+    'mapDirections' | 'featuredSlides' | 'contactAndSocials' | 'welcomeModal' | 'faq' | 'emergencyContacts'
+  > {
+  faq?: Input<FaqEntry>[];
+  emergencyContacts?: Input<EmergencyContact>[];
   mapDirections?: Input<MapDirections>;
   featuredSlides?: SlideInput[];
   contactAndSocials?: Input<ContactAndSocials>;
@@ -124,8 +154,16 @@ export function normalizePortalContent(input: PortalContentInput): PortalContent
     featuredSlides: slides,
     contactAndSocials: normalizeContacts(input.contactAndSocials),
     welcomeModal: normalizeWelcome(input.welcomeModal),
+    faq: (input.faq ?? [])
+      .map((e) => ({ question: trimText(e.question), answer: trimText(e.answer) }))
+      .filter((e) => hasText(e.question) || hasText(e.answer)),
+    emergencyContacts: (input.emergencyContacts ?? [])
+      .map((c) => ({ label: trimText(c.label), phone: trim(c.phone) }))
+      .filter((c) => c.phone !== ''),
   };
 }
+
+const hasText = (text: LocalizedText): boolean => text.en !== '' || text.es !== '';
 
 /** Absent = disabled and empty (a PATCH replaces the whole portal block). */
 function normalizeWelcome(modal: PortalContentInput['welcomeModal']): WelcomeModal {
@@ -163,6 +201,8 @@ function normalizeContacts(c: Input<ContactAndSocials> | undefined): ContactAndS
     youtube: trim(c?.youtube),
     spotify: trim(c?.spotify),
     footerFinePrint: trimText(c?.footerFinePrint),
+    urgentPhone: trim(c?.urgentPhone),
+    responseTime: trimText(c?.responseTime),
   };
 }
 

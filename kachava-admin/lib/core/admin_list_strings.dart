@@ -12,6 +12,7 @@ class AdminListStrings {
   String get filters => _t('Filters', 'Filtros');
   String get all => _t('All', 'Todos');
   String get clearAll => _t('Clear all', 'Borrar todo');
+  String get chooseDates => _t('Choose dates…', 'Elegir fechas…');
   String get clear => _t('Clear', 'Borrar');
   String get apply => _t('Apply', 'Aplicar');
   String get sort => _t('Sort', 'Ordenar');

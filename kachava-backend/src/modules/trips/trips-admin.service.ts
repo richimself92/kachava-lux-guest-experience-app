@@ -29,6 +29,7 @@ import { filterTrips } from '../../domain/trips/trip-listing';
 import { flightChanged, requireLeadHours, unconfirmedDueCutoff } from '../../domain/trips/trip-rules';
 import { transitionTrip, TripTransitionCommand } from '../../domain/trips/trip-transitions';
 import { AdminTripView, toAdminTripView } from '../../domain/trips/trip-views';
+import { loadStayDates } from '../../domain/stays/stay-dates';
 import { Trip } from '../../domain/trips/trip.models';
 import { TaskAutomation } from '../tasks/task-automation.service';
 import { TripFactory } from './trip-factory.service';
@@ -119,12 +120,17 @@ export class TripsAdminService {
     return this.view(updated, await this.settings.get());
   }
 
-  private page(trips: Trip[], query: ListQuery, settings: ResortSettings): PaginatedResult<AdminTripView> {
+  /** A page of trips, each with its stay's dates (the Requests inbox groups by reservation). */
+  private async page(trips: Trip[], query: ListQuery, settings: ResortSettings): Promise<PaginatedResult<AdminTripView>> {
     const page = paginateInMemory(trips, { ...query, q: undefined }, {
       searchText: () => '',
       sortValue: (trip) => trip.pickupAt,
     });
-    return new PaginatedResult(page.data.map((trip) => this.view(trip, settings)), page.meta);
+    const dates = await loadStayDates((id) => this.stays.findByStayId(id), page.data.map((t) => t.stayId));
+    return new PaginatedResult(
+      page.data.map((trip) => ({ ...this.view(trip, settings), stayDates: dates.get(trip.stayId) ?? null })),
+      page.meta,
+    );
   }
 
   private view(trip: Trip, settings: ResortSettings): AdminTripView {

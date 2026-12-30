@@ -32,6 +32,12 @@ class L10n {
   String get tabHost => _t('Host', 'Host');
   String get myRequests => _t('My requests', 'Mis solicitudes');
   String get resortHost => 'Resort Host';
+
+  /// "Available 9:00 AM – 6:00 PM" (resort time).
+  String hostAvailable(String start, String end) => _t(
+      'Available ${time(start)} – ${time(end)}',
+      'Disponible ${time(start)} – ${time(end)}');
+  String get urgentCall => _t('Urgent? Call', '¿Urgente? Llama');
   String get languageToggle => _t('Language', 'Idioma');
   String get includedInPackage =>
       _t('Included in your package ✓', 'Incluido en tu paquete ✓');
@@ -137,26 +143,42 @@ class L10n {
   String get noItems => _t('No options yet', 'Sin opciones aún');
   String photoOf(int i, int n) => '$i/$n';
 
+  /// "\$120 USD / person", "\$40–75 USD", "Included ✓", "On request":
+  /// every amount in USD, then its unit.
   String price(ServicePricing p, (double, double)? range) {
-    String usd(double v) =>
-        '\$${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2)}';
     if (p.mode == PricingMode.included) return _t('Included ✓', 'Incluido ✓');
-    if (p.mode == PricingMode.onRequest) return _t('On request', 'A consultar');
+    if (p.mode == PricingMode.onRequest) return onRequest;
     final base = p.amount != null
-        ? usd(p.amount!)
+        ? _amount(p.amount!)
         : range == null
             ? null
             : range.$1 == range.$2
-                ? usd(range.$1)
-                : '${usd(range.$1)}-${usd(range.$2).substring(1)}';
-    if (base == null) return _t('On request', 'A consultar');
+                ? _amount(range.$1)
+                : '${_amount(range.$1)}–${_amount(range.$2).substring(1)}';
+    if (base == null) return onRequest;
     return switch (p.mode) {
-      PricingMode.perPerson => _t('$base / person', '$base / persona'),
-      PricingMode.perUnit => _t('$base / item', '$base / unidad'),
-      PricingMode.perHour => _t('$base / hour', '$base / hora'),
+      PricingMode.perPerson => _t('$base USD / person', '$base USD / persona'),
+      PricingMode.perUnit => _t('$base USD / item', '$base USD / unidad'),
+      PricingMode.perHour => _t('$base USD / hour', '$base USD / hora'),
       _ => '$base USD',
     };
   }
+
+  String get onRequest => _t('On request', 'A consultar');
+
+  /// A vehicle's price and what it covers: "\$95 USD / vehicle".
+  String vehiclePrice(double usd, TransportPriceBasis? basis) =>
+      switch (basis) {
+        TransportPriceBasis.perVehicle =>
+          _t('${money(usd)} / vehicle', '${money(usd)} / vehículo'),
+        TransportPriceBasis.perTrip =>
+          _t('${money(usd)} / trip', '${money(usd)} / viaje'),
+        null => money(usd),
+      };
+
+  /// "\$120", "\$12.50" (whole dollars without cents).
+  static String _amount(double v) =>
+      '\$${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2)}';
 
   String money(double v) =>
       '\$${v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2)} USD';

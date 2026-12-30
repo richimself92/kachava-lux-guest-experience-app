@@ -78,7 +78,7 @@ void main() {
       JourneyTask task(int step, {CoreTask? core}) => JourneyTask(
           id: 'x', step: step, slot: 1, state: TaskState.pending, core: core);
       const en = L10n(Lang.en), es = L10n(Lang.es);
-      expect(en.welcomePrimaryFor(task(1)), 'Personalize my stay');
+      expect(en.welcomePrimaryFor(task(1)), 'Plan my arrival');
       expect(en.welcomePrimaryFor(task(2)), 'Plan my stay');
       expect(en.welcomePrimaryFor(task(3, core: CoreTask.departure)),
           'Prepare my departure');
@@ -107,8 +107,10 @@ void main() {
     expect(find.text('A villa is only the beginning.'), findsOneWidget);
     expect(find.text('Private ride'), findsOneWidget);
     expect(find.text('1 / 3'), findsOneWidget);
-    expect(find.text('Personalize my stay'), findsOneWidget);
-    expect(find.text('Explore my villa portal'), findsOneWidget);
+    // Three clear ways forward (Edgar, item 1).
+    expect(find.text('Plan my arrival'), findsOneWidget);
+    expect(find.text('Explore experiences'), findsOneWidget);
+    expect(find.text('Contact my Resort Host'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -119,7 +121,7 @@ void main() {
     Size(360, 740)
   ]) {
     testWidgets(
-        'a ${size.width.toInt()}×${size.height.toInt()} phone shows story, photo and both buttons without scrolling',
+        'a ${size.width.toInt()}×${size.height.toInt()} phone shows story, photo and the three actions without scrolling',
         (tester) async {
       const story = 'Your private villa in the Riviera Maya jungle is only the '
           'beginning. From the moment you land until your last sunset, our '
@@ -133,7 +135,8 @@ void main() {
         find.text(story),
         find.byKey(const Key('welcome-carousel')),
         find.byKey(const Key('welcome-modal-primary')),
-        find.byKey(const Key('welcome-modal-dismiss')),
+        find.byKey(const Key('welcome-modal-experiences')),
+        find.byKey(const Key('welcome-modal-host')),
       ]) {
         final rect = tester.getRect(finder);
         expect(
@@ -160,8 +163,9 @@ void main() {
     expect(
         find.text('Te damos la bienvenida a Kachava Lux, Ana'), findsOneWidget);
     expect(find.text('Traslado privado'), findsOneWidget);
-    expect(find.text('Personalizar mi estancia'), findsOneWidget);
-    expect(find.text('Explorar mi portal'), findsOneWidget);
+    expect(find.text('Planear mi llegada'), findsOneWidget);
+    expect(find.text('Explorar experiencias'), findsOneWidget);
+    expect(find.text('Contactar a mi Resort Host'), findsOneWidget);
     await unmount(tester);
   });
 
@@ -185,7 +189,7 @@ void main() {
   testWidgets('it opens again every time the app opens', (tester) async {
     final prefs = MemoryDevicePrefs();
     await pumpPortal(tester, api: _api(), prefs: prefs);
-    await _tap(tester, 'welcome-modal-dismiss');
+    await _tap(tester, 'welcome-modal-close');
     expect(_modal(), findsNothing);
     expect(find.byKey(const Key('screen-home')), findsOneWidget);
 
@@ -197,7 +201,7 @@ void main() {
   testWidgets('once closed it stays closed while the app is open',
       (tester) async {
     await pumpPortal(tester, api: _api());
-    await _tap(tester, 'welcome-modal-dismiss');
+    await _tap(tester, 'welcome-modal-close');
     await tester.tap(find.text('Services'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Home'));
@@ -216,9 +220,29 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('"Explore experiences" opens the Experiences section',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-modal-experiences');
+    expect(_modal(), findsNothing);
+    expect(
+        find.byKey(const Key('services-back')).hitTestable(), findsOneWidget);
+    expect(find.text('Experiences').hitTestable(), findsWidgets);
+    await unmount(tester);
+  });
+
+  testWidgets('"Contact my Resort Host" opens the conversation',
+      (tester) async {
+    await pumpPortal(tester, api: _api());
+    await _tap(tester, 'welcome-modal-host');
+    expect(_modal(), findsNothing);
+    expect(find.byKey(const Key('host-input')).hitTestable(), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('the replay trigger on Home opens it again', (tester) async {
     await pumpPortal(tester, api: _api());
-    await _tap(tester, 'welcome-modal-dismiss');
+    await _tap(tester, 'welcome-modal-close');
     final replay = find.byKey(const Key('welcome-modal-replay'));
     await tester.ensureVisible(replay);
     await tester.pumpAndSettle();

@@ -8,6 +8,7 @@ import '../../domain/json_draft.dart';
 import '../components/components.dart';
 import '../services/draft_choice_fields.dart' show DraftSwitch;
 import '../services/draft_text_fields.dart';
+import 'settings_portal_guest_info.dart';
 import 'settings_portal_slides.dart';
 import 'settings_portal_validators.dart';
 
@@ -42,9 +43,14 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
       Map<String, dynamic>.from(_initial['welcomeModal'] as Map? ?? const {});
   late final JsonDraft _draft = JsonDraft({..._initial}
     ..remove('featuredSlides')
+    ..remove('faq')
+    ..remove('emergencyContacts')
     ..['welcomeModal'] = ({..._welcome}..remove('slides')));
   late final List<JsonDraft> _slides = _drafts(_initial['featuredSlides']);
   late final List<JsonDraft> _welcomeSlides = _drafts(_welcome['slides']);
+  late final List<JsonDraft> _faq = _drafts(_initial['faq']);
+  late final List<JsonDraft> _emergency =
+      _drafts(_initial['emergencyContacts']);
   List<ServiceOption> _services = const [];
   bool _saving = false;
 
@@ -79,6 +85,8 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
     return {
       ...json,
       'featuredSlides': [for (final s in _slides) s.json],
+      'faq': [for (final e in _faq) e.json],
+      'emergencyContacts': [for (final c in _emergency) c.json],
       'welcomeModal': {
         ...Map<String, dynamic>.from(json['welcomeModal'] as Map? ?? const {}),
         'slides': [for (final s in _welcomeSlides) s.json],
@@ -132,6 +140,11 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
                 ..._welcomeBanner(),
                 ..._welcomeModal(),
                 ..._directory(),
+                _section(_s.guestInfo, info: _s.guestInfoTip),
+                SettingsPortalGuestInfo(
+                    faq: _faq,
+                    emergencyContacts: _emergency,
+                    isEs: widget.isEs),
                 ..._map(),
                 ..._featured(),
                 ..._contact(),
@@ -260,6 +273,10 @@ class _SettingsPortalTabState extends State<SettingsPortalTab> {
   List<Widget> _contact() => [
         _section(_s.contact),
         _text('contactAndSocials.messagingPhone', _s.messagingPhone),
+        _text('contactAndSocials.urgentPhone', _s.urgentPhone,
+            tip: _s.urgentPhoneTip),
+        _localized('contactAndSocials.responseTime', _s.responseTime),
+        Text(_s.responseTimeTip, style: Theme.of(context).textTheme.bodySmall),
         _text('contactAndSocials.reservationsEmail', _s.reservationsEmail,
             validator: _v.email),
         for (final (key, label) in const [

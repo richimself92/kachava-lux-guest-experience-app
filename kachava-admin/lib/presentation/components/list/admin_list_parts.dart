@@ -6,6 +6,7 @@ import '../../../domain/list_query.dart';
 import '../../../domain/paged_result.dart';
 import '../admin_data_table.dart';
 import '../focus_ring.dart';
+import 'list_grouping.dart';
 
 /// "Rows per page 25 · 1–25 of 132 · ‹ ›" (`ux-patterns.md` §1.4).
 class AdminPaginationBar extends StatelessWidget {
@@ -159,6 +160,7 @@ class AdminCompactList<T> extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.content,
+    this.grouping,
   });
 
   final String entity;
@@ -172,55 +174,63 @@ class AdminCompactList<T> extends StatelessWidget {
   final Widget? Function(T item)? trailing;
   final ValueChanged<T>? onTap;
 
+  /// Header lines between groups of rows (e.g. by reservation).
+  final ListGrouping<T>? grouping;
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final entries = listEntries(items, grouping);
     return ListView.builder(
       key: Key('compact-$entity'),
-      itemCount: items.length,
-      itemBuilder: (context, i) {
-        final item = items[i];
-        final second = subtitle?.call(item) ?? '';
-        final trail = trailing?.call(item);
-        return FocusRing(
-          borderRadius: KachavaTokens.radius,
-          child: InkWell(
-            key: Key('row-$entity-${rowId(item)}'),
-            onTap: onTap == null ? null : () => onTap!(item),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: KachavaTokens.space4,
-                  vertical: KachavaTokens.space2),
-              decoration: const BoxDecoration(
-                  border:
-                      Border(bottom: BorderSide(color: KachavaTokens.line))),
-              child: Row(children: [
-                Expanded(
-                  child: content?.call(item) ??
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TruncatedText(title(item),
-                              style: text.bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w500)),
-                          if (second.isNotEmpty)
-                            TruncatedText(second,
-                                style: text.bodyMedium
-                                    ?.copyWith(color: KachavaTokens.muted)),
-                        ],
-                      ),
-                ),
-                if (trail != null) ...[
-                  const SizedBox(width: KachavaTokens.space2),
-                  trail,
-                ],
-              ]),
-            ),
-          ),
-        );
+      itemCount: entries.length,
+      itemBuilder: (context, i) => switch (entries[i]) {
+        ListGroupHeader(:final groupKey, :final label, :final onTap) =>
+          ListGroupHeaderLine(
+              entity: entity, groupKey: groupKey, label: label, onTap: onTap),
+        ListRowEntry(:final item) => _row(context, item),
       },
+    );
+  }
+
+  Widget _row(BuildContext context, T item) {
+    final text = Theme.of(context).textTheme;
+    final second = subtitle?.call(item) ?? '';
+    final trail = trailing?.call(item);
+    return FocusRing(
+      borderRadius: KachavaTokens.radius,
+      child: InkWell(
+        key: Key('row-$entity-${rowId(item)}'),
+        onTap: onTap == null ? null : () => onTap!(item),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(
+              horizontal: KachavaTokens.space4, vertical: KachavaTokens.space2),
+          decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: KachavaTokens.line))),
+          child: Row(children: [
+            Expanded(
+              child: content?.call(item) ??
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TruncatedText(title(item),
+                          style: text.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w500)),
+                      if (second.isNotEmpty)
+                        TruncatedText(second,
+                            style: text.bodyMedium
+                                ?.copyWith(color: KachavaTokens.muted)),
+                    ],
+                  ),
+            ),
+            if (trail != null) ...[
+              const SizedBox(width: KachavaTokens.space2),
+              trail,
+            ],
+          ]),
+        ),
+      ),
     );
   }
 }

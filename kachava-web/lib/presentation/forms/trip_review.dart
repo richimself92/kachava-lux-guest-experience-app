@@ -109,7 +109,7 @@ class TripReview extends StatelessWidget {
           ? l10n.includedInPackage
           : v.priceUSD == null
               ? null
-              : l10n.money(v.priceUSD!));
+              : l10n.vehiclePrice(v.priceUSD!, service.priceBasis));
 }
 
 /// No vehicle is covered by the stay.
@@ -264,7 +264,7 @@ class TripGroup extends StatelessWidget {
           else if (v.packageOnly)
             l10n.includedInPackage
           else if (v.priceUSD != null)
-            l10n.money(v.priceUSD!)
+            l10n.vehiclePrice(v.priceUSD!, service.priceBasis)
           else
             l10n.vehicleOnRequest,
         ].join(' · '),

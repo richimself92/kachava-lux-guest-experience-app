@@ -200,6 +200,12 @@ describe('Admin trips (/admin/trips)', () => {
       expect(idsOf(desc)).toEqual([ids.bruno, ids.late, ids.soon]);
     });
 
+    it('test_list_namesEachTripsStayDates', async () => {
+      const [first] = (await list('?pageSize=1')).body.data;
+
+      expect(first.stayDates).toEqual({ checkIn: '2026-12-01', checkOut: '2026-12-04' });
+    });
+
     it('test_list_filtersByStatusTypeProviderAndVilla', async () => {
       expect(idsOf(await list('?status=SENT_TO_PROVIDER'))).toEqual([ids.bruno]);
       expect(idsOf(await list('?type=LOCAL'))).toEqual([ids.soon]);

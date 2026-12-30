@@ -37,6 +37,8 @@ const portalContent = () => ({
     youtube: '',
     spotify: 'https://spotify.test/playlist',
     footerFinePrint: text('© Resort', '© Resort'),
+    urgentPhone: '+52 984 000 0000',
+    responseTime: text('Usually within 15 minutes', 'Normalmente en 15 minutos'),
   },
 });
 
@@ -79,8 +81,10 @@ describe('Guest portal content (settings → guest stay view)', () => {
       featuredSlides: [],
       contactAndSocials: {
         messagingPhone: '', reservationsEmail: '', instagram: '', tiktok: '', facebook: '', youtube: '',
-        spotify: '', footerFinePrint: text('', ''),
+        spotify: '', footerFinePrint: text('', ''), urgentPhone: '', responseTime: text('', ''),
       },
+      faq: [],
+      emergencyContacts: [],
       welcomeModal: {
         enabled: false, eyebrow: text('', ''), headline: text('', ''), story: text('', ''), slides: [],
         packageCopy: { eyebrow: text('', ''), headline: text('', ''), story: text('', '') },
@@ -114,6 +118,31 @@ describe('Guest portal content (settings → guest stay view)', () => {
     expect(res.status).toBe(400);
   });
 
+  it('test_faqAndEmergencyContacts_saveTrimmed_dropBlankRows_andReachTheGuest', async () => {
+    const res = await patch({
+      portalContent: {
+        ...portalContent(),
+        faq: [
+          { question: text(' Is the pool heated? ', '¿La alberca es climatizada?'), answer: text('Yes.', 'Sí.') },
+          { question: text('', ''), answer: text('', '') },
+        ],
+        emergencyContacts: [
+          { label: text('Red Cross', 'Cruz Roja'), phone: ' 065 ' },
+          { label: text('', ''), phone: '' },
+        ],
+      },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.portalContent.faq).toEqual([
+      { question: text('Is the pool heated?', '¿La alberca es climatizada?'), answer: text('Yes.', 'Sí.') },
+    ]);
+    expect(res.body.data.portalContent.emergencyContacts).toEqual([{ label: text('Red Cross', 'Cruz Roja'), phone: '065' }]);
+    const portal = (await request(t.server()).get(await createStay())).body.data.portal;
+    expect(portal.faq).toHaveLength(1);
+    expect(portal.emergencyContacts).toEqual([{ label: text('Red Cross', 'Cruz Roja'), phone: '065' }]);
+  });
+
   it('test_patchPortalContent_duplicateSlideIds_is422', async () => {
     const slide = portalContent().featuredSlides[0];
     const res = await patch({ portalContent: { ...portalContent(), featuredSlides: [slide, slide] } });
@@ -135,7 +164,10 @@ describe('Guest portal content (settings → guest stay view)', () => {
     expect(data.portal.houseRules.en).toBe('Quiet hours 11 PM–7 AM.');
     expect(data.portal.contactAndSocials).toMatchObject({
       reservationsEmail: 'stay@resort.test', instagram: 'https://instagram.test/resort',
+      urgentPhone: '+52 984 000 0000', responseTime: text('Usually within 15 minutes', 'Normalmente en 15 minutos'),
     });
+    // The Resort Host's hours (Settings › office hours) reach the guest.
+    expect(data.portal.hostHours).toEqual({ start: '09:00', end: '18:00' });
   });
 
   it('test_guestStayView_resolvesSlideAndHeroImages', async () => {
