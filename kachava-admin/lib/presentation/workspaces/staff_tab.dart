@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../application/image_upload_deps.dart';
 import '../../application/list_query_store.dart';
 import '../../application/paged_list_controller.dart';
 import '../../core/staff_strings.dart';
@@ -19,12 +20,16 @@ class StaffTab extends StatefulWidget {
     required this.onChanged,
     required this.isEs,
     this.queries,
+    this.photoUploads,
   });
 
   static const String storeKey = 'staff';
   static const ListQuery initialQuery = ListQuery(sort: ListSort('fullName'));
 
   final StaffRosterRepository repository;
+
+  /// Profile photo uploads; `null` hides the photo field.
+  final ImageUploadDeps? photoUploads;
 
   /// Runs after any server-confirmed change (e.g. reload the pickers).
   final VoidCallback onChanged;
@@ -105,6 +110,7 @@ class _StaffTabState extends State<StaffTab> {
         onClose: close,
         onChanged: _afterChange,
         isEs: widget.isEs,
+        photoUploads: widget.photoUploads,
       ),
       isEs: widget.isEs,
     );

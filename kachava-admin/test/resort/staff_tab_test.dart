@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachava_admin_dashboard/application/image_upload_deps.dart';
 import 'package:kachava_admin_dashboard/application/resort_settings_controller.dart';
 import 'package:kachava_admin_dashboard/core/admin_theme.dart';
 import 'package:kachava_admin_dashboard/domain/staff_member.dart';
@@ -7,6 +8,7 @@ import 'package:kachava_admin_dashboard/presentation/workspaces/settings_workspa
 
 import '../support/fake_resort_repositories.dart';
 import '../support/fake_staff_roster.dart';
+import '../support/fake_uploads.dart';
 
 void main() {
   late FakeStaffRoster roster;
@@ -20,7 +22,8 @@ void main() {
   Future<void> pumpStaff(WidgetTester tester,
       {Size size = const Size(1440, 900),
       bool isEs = false,
-      bool wired = true}) async {
+      bool wired = true,
+      ImageUploadDeps? uploads}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -36,6 +39,7 @@ void main() {
           isEs: isEs,
           staff: wired ? roster : null,
           onStaffChanged: () => changes++,
+          photoUploads: uploads,
         ),
       ),
     ));
@@ -135,6 +139,28 @@ void main() {
 
     expect(find.text('Email already used'), findsOneWidget);
     expect(changes, 0);
+  });
+
+  testWidgets('a profile photo uploads to the staff folder and saves',
+      (tester) async {
+    roster.staff.add(testMember(1));
+    final signer = FakeUploadSigner();
+    await pumpStaff(tester,
+        uploads: ImageUploadDeps(
+            signer: signer,
+            transport: FakeSignedUploadTransport(),
+            picker: FakeImageFilePicker(pickedImage(name: 'lucia.png'))));
+    await tester.tap(find.byKey(const Key('row-staff-staff_1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('upload-staff-photo-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(signer.calls.single['folder'], 'staff');
+    expect(roster.updated.single.photoPath, 'staff/lucia.png');
+    expect(roster.updated.single.toWriteJson()['photoPath'], 'staff/lucia.png');
   });
 
   testWidgets('edit and deactivate from the detail', (tester) async {

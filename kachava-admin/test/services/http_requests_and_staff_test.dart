@@ -160,6 +160,7 @@ void main() {
         'email': 'lucia@resort.test',
         'phone': '',
         'role': '',
+        'photoPath': '',
       });
 
       await repo.update(page.items.single);

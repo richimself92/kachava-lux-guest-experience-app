@@ -22,6 +22,7 @@ class StaffStrings {
   String get department => t('Department', 'Departamento');
   String get email => t('Email', 'Email');
   String get phone => t('Phone', 'Teléfono');
+  String get photo => t('Profile photo', 'Foto de perfil');
   String get jobTitle => t('Job title', 'Puesto');
   String get active => t('Active', 'Activo');
   String get inactive => t('Inactive', 'Inactivo');

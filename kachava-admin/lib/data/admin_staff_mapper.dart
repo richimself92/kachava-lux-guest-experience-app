@@ -30,6 +30,8 @@ class AdminStaffMapper {
       email: _text(m['email']),
       phone: _text(m['phone']),
       isActive: m['isActive'] != false,
+      photoPath: _text(m['photoPath']),
+      photoUrl: _text(m['photoUrl']),
     );
   }
 

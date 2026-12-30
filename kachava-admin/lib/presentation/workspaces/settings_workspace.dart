@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../application/image_upload_deps.dart';
 import '../../application/list_query_store.dart';
 import '../../application/resort_settings_controller.dart';
 import '../../core/reservation_source_strings.dart';
@@ -41,6 +42,7 @@ class SettingsWorkspace extends StatefulWidget {
     required this.isEs,
     this.staff,
     this.onStaffChanged,
+    this.photoUploads,
     this.queries,
     this.zoneResolver,
     this.loadServiceOptions,
@@ -56,6 +58,9 @@ class SettingsWorkspace extends StatefulWidget {
 
   /// Runs after a roster change (reload the owner pickers).
   final VoidCallback? onStaffChanged;
+
+  /// Staff profile photo uploads; `null` hides the photo field.
+  final ImageUploadDeps? photoUploads;
   final ListQueryStore? queries;
 
   /// Resort time of the last Cloudbeds sync (platform resolver by default).
@@ -74,9 +79,9 @@ class SettingsWorkspace extends StatefulWidget {
 
 class _SettingsWorkspaceState extends State<SettingsWorkspace>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(
-      length: widget.inclusions == null ? 4 : 5, vsync: this)
-    ..addListener(_onTab);
+  late final TabController _tabs =
+      TabController(length: widget.inclusions == null ? 4 : 5, vsync: this)
+        ..addListener(_onTab);
 
   void _onTab() {
     if (!_tabs.indexIsChanging) setState(() {});
@@ -148,6 +153,7 @@ class _SettingsWorkspaceState extends State<SettingsWorkspace>
     return StaffTab(
       repository: roster,
       onChanged: widget.onStaffChanged ?? () {},
+      photoUploads: widget.photoUploads,
       queries: widget.queries,
       isEs: widget.isEs,
     );
@@ -264,7 +270,8 @@ class _SettingsFormState extends State<_SettingsForm> {
       _validateOffice(value!, other: _officeEnd);
 
   /// Both times; or none, on a server that sent none.
-  String? _validateOffice(String value, {required TextEditingController other}) {
+  String? _validateOffice(String value,
+      {required TextEditingController other}) {
     final ok = value.isNotEmpty ||
         (other.text.trim().isEmpty && widget.initial.officeHours == null);
     return ok ? null : _s.timeFormat;

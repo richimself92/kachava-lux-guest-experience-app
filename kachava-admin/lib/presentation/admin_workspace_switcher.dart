@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../application/image_upload_deps.dart';
 import '../application/admin_shell_controller.dart';
 import '../application/request_inbox_source.dart';
 import '../application/notification_bell_controller.dart';
@@ -311,6 +312,7 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
           isEs: _isEs,
           staff: controller.staffRoster,
           onStaffChanged: controller.loadStaff,
+          photoUploads: _photoUploads(context),
           queries: controller.listQueries,
           zoneResolver: zoneResolver,
           loadServiceOptions: _serviceOptions(context),
@@ -320,6 +322,14 @@ class AdminWorkspaceSwitcher extends StatelessWidget {
               : null,
         );
     }
+  }
+
+  /// The catalog's signed upload chain, reused for staff photos.
+  ImageUploadDeps? _photoUploads(BuildContext context) {
+    final deps = ServiceCatalogScope.maybeOf(context);
+    if (deps == null) return null;
+    return ImageUploadDeps(
+        signer: deps.signer, transport: deps.transport, picker: deps.picker);
   }
 
   /// Catalog services (first 100, by name) a guest Home slide can open.

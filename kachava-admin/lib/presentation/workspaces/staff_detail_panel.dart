@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../application/image_upload_deps.dart';
+import '../../domain/uploads.dart';
 import '../../core/staff_strings.dart';
 import '../../core/theme/kachava_tokens.dart';
 import '../../domain/staff_member.dart';
@@ -17,7 +19,11 @@ class StaffDetailPanel extends StatefulWidget {
     required this.onClose,
     required this.onChanged,
     required this.isEs,
+    this.photoUploads,
   });
+
+  /// Profile photo uploads; `null` hides the photo field.
+  final ImageUploadDeps? photoUploads;
 
   /// `null` creates a new staff member.
   final StaffMember? member;
@@ -40,6 +46,7 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
   late String _emailText = _m?.email ?? '';
   late String _phone = _m?.phone ?? '';
   late String _jobTitle = _m?.role ?? '';
+  late String _photoPath = _m?.photoPath ?? '';
 
   StaffStrings get _s => StaffStrings(widget.isEs);
 
@@ -55,6 +62,7 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
       email: _emailText.trim(),
       phone: _phone.trim(),
       isActive: _m?.isActive ?? true,
+      photoPath: _photoPath,
     );
     if (_m == null) {
       await widget.repository.create(draft);
@@ -63,6 +71,25 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
     }
     widget.onChanged();
     showAdminToastOn(messenger, _s.saved);
+  }
+
+  /// Upload (JPEG/PNG/WebP <= 5 MB) to `catalog/staff/`; the guest sees it
+  /// when this member is their Resort Host.
+  Widget _photo(ImageUploadDeps uploads) {
+    final m = _m;
+    return AdminImageUploadField(
+      id: 'staff-photo',
+      label: _s.photo,
+      folder: 'staff',
+      signer: uploads.signer,
+      transport: uploads.transport,
+      picker: uploads.picker,
+      initialValue: m == null || m.photoPath.isEmpty
+          ? null
+          : UploadedImage(storagePath: m.photoPath, publicUrl: m.photoUrl),
+      onChanged: (image) => _photoPath = image?.storagePath ?? '',
+      isEs: widget.isEs,
+    );
   }
 
   Future<void> _toggleActive() async {
@@ -139,6 +166,7 @@ class _StaffDetailPanelState extends State<StaffDetailPanel> {
               child: StatusChip(label: _s.inactive, tone: StatusTone.neutral),
             ),
           ),
+        if (widget.photoUploads case final uploads?) _photo(uploads),
         AdminTextFormField(
           label: _s.name,
           isRequired: true,

@@ -37,6 +37,8 @@ class StaffMember {
     required this.email,
     required this.phone,
     this.isActive = true,
+    this.photoPath = '',
+    this.photoUrl = '',
   });
 
   final String staffId;
@@ -49,6 +51,13 @@ class StaffMember {
   final String phone;
   final bool isActive;
 
+  /// Profile photo (`catalog/staff/...`); '' = none. Guests see the
+  /// assigned Resort Host's photo.
+  final String photoPath;
+
+  /// Public URL of [photoPath] for previews; '' = none.
+  final String photoUrl;
+
   /// Editable fields of `POST/PATCH /admin/staff` (`isActive` via PATCH).
   Map<String, dynamic> toWriteJson() => {
         'fullName': fullName,
@@ -57,6 +66,7 @@ class StaffMember {
         'email': email,
         'phone': phone,
         'role': role,
+        'photoPath': photoPath,
       };
 }
 
