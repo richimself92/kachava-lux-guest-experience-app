@@ -242,5 +242,7 @@ export interface StaffMember {
   email: string;
   phone: string;
   avatarUrl: string;
+  /** Profile photo uploaded in Settings › Staff (`catalog/staff/...`); '' or absent = none. */
+  photoPath?: string;
   isActive: boolean;
 }

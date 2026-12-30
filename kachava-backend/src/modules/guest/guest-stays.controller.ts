@@ -37,6 +37,8 @@ import {
   CatalogImageStoragePort,
   SETTINGS_REPOSITORY_PORT,
   SettingsRepositoryPort,
+  STAFF_ROSTER_REPOSITORY_PORT,
+  StaffRosterRepositoryPort,
   VILLA_REPOSITORY_PORT,
   VillaRepositoryPort,
 } from '../../domain/ports/repository.ports';
@@ -84,7 +86,16 @@ export class GuestStaysController {
     @Inject(SETTINGS_REPOSITORY_PORT) private readonly settings: SettingsRepositoryPort,
     private readonly checkIns: GuestCheckInService,
     private readonly slots: BookingSlotCapacity,
+    @Inject(STAFF_ROSTER_REPOSITORY_PORT) private readonly staff: StaffRosterRepositoryPort,
   ) {}
+
+  /** The assigned Resort Host's photo (Settings › Staff); '' when none. */
+  private async hostPhotoUrl(stay: StayAggregate): Promise<string> {
+    const staffId = stay.hostInfo.staffId;
+    if (!staffId) return '';
+    const path = (await this.staff.findById(staffId))?.photoPath ?? '';
+    return path ? this.images.publicUrl(path) : '';
+  }
 
   /** Signed PUT for the passport / ID photo of the digital check-in. */
   @Post('digital-checkin/upload-url')
@@ -133,8 +144,10 @@ export class GuestStaysController {
     const settings = await this.settings.get();
     const checkInOptions = toCheckInOptionsView(stay, settings);
     const portal = toGuestPortalView(settings, urlOf);
+    const avatarUrl = (await this.hostPhotoUrl(stay)) || view.hostInfo.avatarUrl;
     return {
       ...view, villa, checkInOptions, portal, transferOptions: toGuestTransferOptions(settings),
+      hostInfo: { ...view.hostInfo, avatarUrl },
       petPolicy: toGuestPetPolicy(settings.stayPolicies),
       realtime: guestRealtimeChannels(await this.realtime.ensureStayChannel(stay)),
     };

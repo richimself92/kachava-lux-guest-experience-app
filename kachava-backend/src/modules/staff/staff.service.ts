@@ -4,12 +4,17 @@ import { paginateInMemory, PaginatedResult, toListQuery } from '../../common/lis
 import { definedFields } from '../../common/validation/patch';
 import { EntityConflictError, EntityNotFoundError } from '../../domain/domain-errors';
 import { StaffMember } from '../../domain/models/domain.models';
-import { STAFF_ROSTER_REPOSITORY_PORT, StaffRosterRepositoryPort } from '../../domain/ports/repository.ports';
+import {
+  CATALOG_IMAGE_STORAGE_PORT,
+  CatalogImageStoragePort,
+  STAFF_ROSTER_REPOSITORY_PORT,
+  StaffRosterRepositoryPort,
+} from '../../domain/ports/repository.ports';
 import { describeAssignments, StaffAssignments } from './staff-assignments';
 import { CreateStaffDto, StaffListQueryDto, UpdateStaffDto } from './staff.dto';
 
-/** Wire shape: the staff member plus `id`. */
-export type StaffView = StaffMember & { id: string };
+/** Wire shape: the staff member plus `id`, and the public URL of their photo (null when none). */
+export type StaffView = StaffMember & { id: string; photoPath: string; photoUrl: string | null };
 
 const STAFF_LIST_SPEC = {
   sortable: ['fullName', 'department', 'rbacRole', 'email'],
@@ -17,9 +22,6 @@ const STAFF_LIST_SPEC = {
 };
 type SortableField = 'fullName' | 'department' | 'rbacRole' | 'email';
 
-function toView(staff: StaffMember): StaffView {
-  return { id: staff.staffId, ...staff };
-}
 
 function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? '';
@@ -34,7 +36,13 @@ export class StaffService {
   constructor(
     @Inject(STAFF_ROSTER_REPOSITORY_PORT) private readonly roster: StaffRosterRepositoryPort,
     private readonly assignments: StaffAssignments,
+    @Inject(CATALOG_IMAGE_STORAGE_PORT) private readonly images: CatalogImageStoragePort,
   ) {}
+
+  private toView = (staff: StaffMember): StaffView => {
+    const photoPath = staff.photoPath ?? '';
+    return { id: staff.staffId, ...staff, photoPath, photoUrl: photoPath ? this.images.publicUrl(photoPath) : null };
+  };
 
   async list(dto: StaffListQueryDto): Promise<PaginatedResult<StaffView>> {
     const query = toListQuery(dto, STAFF_LIST_SPEC);
@@ -47,11 +55,11 @@ export class StaffService {
       searchText: (s) => `${s.fullName} ${s.email} ${s.phone} ${s.role}`,
       sortValue: (s, field) => s[field as SortableField],
     });
-    return new PaginatedResult(page.data.map(toView), page.meta);
+    return new PaginatedResult(page.data.map(this.toView), page.meta);
   }
 
   async get(staffId: string): Promise<StaffView> {
-    return toView(await this.require(staffId));
+    return this.toView(await this.require(staffId));
   }
 
   async create(dto: CreateStaffDto): Promise<StaffView> {
@@ -71,7 +79,7 @@ export class StaffService {
       avatarUrl: '',
       isActive: true,
     });
-    return toView(created);
+    return this.toView(created);
   }
 
   async update(staffId: string, dto: UpdateStaffDto): Promise<StaffView> {
@@ -81,6 +89,7 @@ export class StaffService {
       patch.email = patch.email.trim().toLowerCase();
       await this.assertEmailFree(patch.email, staffId);
     }
+    if (patch.photoPath !== undefined) patch.photoPath = patch.photoPath.trim();
     if (patch.fullName !== undefined) {
       patch.fullName = patch.fullName.trim();
       patch.shortName = firstName(patch.fullName);
@@ -88,7 +97,7 @@ export class StaffService {
     for (const field of ['phone', 'role'] as const) {
       if (patch[field] !== undefined) patch[field] = patch[field]!.trim();
     }
-    return toView(await this.roster.update(staffId, (current) => ({ ...current, ...patch })));
+    return this.toView(await this.roster.update(staffId, (current) => ({ ...current, ...patch })));
   }
 
   /**

@@ -5,11 +5,12 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { ListQueryDto } from '../../common/listing/list-query';
 import { QueryBoolean } from '../../common/listing/query-transforms';
-import { EMAIL_MAX, SHORT_TEXT_MAX } from '../../common/validation/field-limits';
+import { EMAIL_MAX, SHORT_TEXT_MAX, URL_MAX } from '../../common/validation/field-limits';
 import { Department, DEPARTMENTS, RBAC_ROLES, RbacRole } from '../../domain/models/domain.models';
 
 export class CreateStaffDto {
@@ -39,6 +40,9 @@ export class CreateStaffDto {
   @MaxLength(SHORT_TEXT_MAX)
   role?: string;
 }
+
+/** '' (no photo) or a catalog upload in the staff folder. */
+const STAFF_PHOTO_PATH = /^(catalog\/staff\/[A-Za-z0-9._\/-]+)?$/;
 
 export class UpdateStaffDto {
   @IsOptional()
@@ -73,6 +77,13 @@ export class UpdateStaffDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  /** Profile photo: a `catalog/staff/...` upload, or '' to remove it. */
+  @IsOptional()
+  @IsString()
+  @Matches(STAFF_PHOTO_PATH, { message: 'photoPath must be an upload under catalog/staff/' })
+  @MaxLength(URL_MAX)
+  photoPath?: string;
 }
 
 /** `?isActive=&rbacRole=&department=&q=&page=&pageSize=&sort=`; no `isActive` lists everyone. */

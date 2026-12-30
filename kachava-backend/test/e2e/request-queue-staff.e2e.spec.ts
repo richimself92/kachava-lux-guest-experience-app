@@ -283,6 +283,26 @@ describe('Request queue and staff roster', () => {
       expect((await request(t.server()).patch(`${ADMIN}/staff/nobody`).set(admin).send({ phone: '1' })).status).toBe(404);
     });
 
+    it('test_photo_savesAStaffUpload_andTheAssignedHostShowsItToTheGuest', async () => {
+      const id = (await create({})).body.data.id;
+      const patchStaff = (body: object) => request(t.server()).patch(`${ADMIN}/staff/${id}`).set(admin).send(body);
+
+      const saved = await patchStaff({ photoPath: 'catalog/staff/lucia.jpg' });
+      const outside = await patchStaff({ photoPath: 'private/stays/x.jpg' });
+
+      expect(saved.body.data.photoPath).toBe('catalog/staff/lucia.jpg');
+      expect(saved.body.data.photoUrl).toContain('catalog/staff/lucia.jpg');
+      expect(outside.status).toBe(400);
+      const created = await createVillaAndStay(t, { villaName: 'Villa Sol', guestName: 'Ana Ruiz' });
+      await request(t.server()).patch(`${ADMIN}/stays/${created.stayId}`).set(admin)
+        .send({ resortHostName: 'Lucia', resortHostStaffId: id });
+      const guest = await request(t.server()).get(`/api/v1/stays/${created.guestTokenUuid}`);
+      expect(guest.body.data.hostInfo.avatarUrl).toContain('catalog/staff/lucia.jpg');
+
+      const cleared = await patchStaff({ photoPath: '' });
+      expect(cleared.body.data).toMatchObject({ photoPath: '', photoUrl: null });
+    });
+
     describe('delete', () => {
       const remove = (id: string, headers = admin) =>
         request(t.server()).delete(`${ADMIN}/staff/${id}`).set(headers);
