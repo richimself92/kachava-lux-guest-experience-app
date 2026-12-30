@@ -13,6 +13,9 @@ import { QueryBoolean } from '../../common/listing/query-transforms';
 import { EMAIL_MAX, SHORT_TEXT_MAX, URL_MAX } from '../../common/validation/field-limits';
 import { Department, DEPARTMENTS, RBAC_ROLES, RbacRole } from '../../domain/models/domain.models';
 
+/** '' (no photo) or a catalog upload in the staff folder. */
+const STAFF_PHOTO_PATH = /^(catalog\/staff\/[A-Za-z0-9._\/-]+)?$/;
+
 export class CreateStaffDto {
   @IsString()
   @IsNotEmpty()
@@ -39,10 +42,14 @@ export class CreateStaffDto {
   @IsString()
   @MaxLength(SHORT_TEXT_MAX)
   role?: string;
-}
 
-/** '' (no photo) or a catalog upload in the staff folder. */
-const STAFF_PHOTO_PATH = /^(catalog\/staff\/[A-Za-z0-9._\/-]+)?$/;
+  /** Profile photo: a `catalog/staff/...` upload. */
+  @IsOptional()
+  @IsString()
+  @Matches(STAFF_PHOTO_PATH, { message: 'photoPath must be an upload under catalog/staff/' })
+  @MaxLength(URL_MAX)
+  photoPath?: string;
+}
 
 export class UpdateStaffDto {
   @IsOptional()

@@ -77,6 +77,7 @@ export class StaffService {
       email,
       phone: dto.phone?.trim() ?? '',
       avatarUrl: '',
+      photoPath: dto.photoPath?.trim() ?? '',
       isActive: true,
     });
     return this.toView(created);

@@ -284,6 +284,8 @@ describe('Request queue and staff roster', () => {
     });
 
     it('test_photo_savesAStaffUpload_andTheAssignedHostShowsItToTheGuest', async () => {
+      const withPhoto = await create({ email: 'marco@resort.test', photoPath: 'catalog/staff/marco.jpg' });
+      expect(withPhoto.body.data.photoUrl).toContain('catalog/staff/marco.jpg');
       const id = (await create({})).body.data.id;
       const patchStaff = (body: object) => request(t.server()).patch(`${ADMIN}/staff/${id}`).set(admin).send(body);
 
